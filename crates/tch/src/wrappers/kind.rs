@@ -174,3 +174,26 @@ unsafe impl Element for bool {
     const KIND: Kind = Kind::Bool;
     const ZERO: Self = false;
 }
+
+/// The quantization scheme of a quantized tensor.
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+pub enum QScheme {
+    PerTensorAffine,
+    PerChannelAffine,
+    PerTensorSymmetric,
+    PerChannelSymmetric,
+    PerChannelAffineFloatQParams,
+}
+
+impl QScheme {
+    pub(super) fn from_c_int(value: libc::c_int) -> crate::Result<Self> {
+        match value {
+            0 => Ok(Self::PerTensorAffine),
+            1 => Ok(Self::PerChannelAffine),
+            2 => Ok(Self::PerTensorSymmetric),
+            3 => Ok(Self::PerChannelSymmetric),
+            4 => Ok(Self::PerChannelAffineFloatQParams),
+            _ => Err(crate::TchError::Torch(format!("unknown quantization scheme: {value}"))),
+        }
+    }
+}

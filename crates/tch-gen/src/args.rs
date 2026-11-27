@@ -27,14 +27,17 @@ impl Arg {
             TensorOptList | TensorList => "tensor",
             ScalarList => "const scalar",
             Bool | Device | ScalarType | ScalarTypeOption => return format!("int {n}"),
-            MemoryFormat => return format!("int8_t {n}"),
+            DeviceIndex => return format!("int8_t {n}"),
+            DeviceOption | BoolOption => return format!("int {n}"),
+            Storage => return format!("storage {n}"),
+            MemoryFormat | RequiredMemoryFormat => return format!("int8_t {n}"),
             BoolArray(_) => return format!("const uint8_t *{n}"),
             Generator => return format!("generator {n}"),
             Stream => return format!("torch_stream {n}"),
             Int64 => return format!("int64_t {n}"),
             Double => return format!("double {n}"),
             Tensor | TensorOption => return format!("tensor {n}"),
-            Scalar => return format!("scalar {n}"),
+            Scalar | ScalarOption => return format!("scalar {n}"),
             Layout | LayoutOption => return format!("int8_t {n}"),
             TensorOptions => return format!("int {n}_kind, int {n}_device"),
             Str => return format!("char* {n}_ptr, int {n}_len"),
@@ -48,15 +51,21 @@ impl Arg {
         let n = &self.name;
         match self.ty {
             Scalar | Tensor => format!("*{n}"),
+            ScalarOption => format!("({n} ? std::optional<at::Scalar>(*{n}) : std::nullopt)"),
             Layout => format!("static_cast<at::Layout>({n})"),
             LayoutOption => format!("({n} == -1 ? c10::nullopt : c10::optional<at::Layout>(static_cast<at::Layout>({n})))"),
             TensorOption => format!("({n} ? ::std::optional<at::Tensor>(*{n}) : ::std::nullopt)"),
             Bool => format!("(bool){n}"),
+            BoolOption => format!("({n} < 0 ? std::nullopt : std::optional<bool>({n} != 0))"),
+            DeviceOption => format!("({n} == INT32_MIN ? std::nullopt : std::optional<at::Device>(device_of_int({n})))"),
+            DeviceIndex => format!("static_cast<at::DeviceIndex>({n})"),
+            Storage => format!("*{n}"),
             BoolArray(len) => {
                 let entries = (0..len).map(|i| format!("{n}[{i}] != 0")).collect::<Vec<_>>().join(", ");
                 format!("std::array<bool, {len}>{{{entries}}}")
             }
             MemoryFormat => format!("({n} < 0 ? std::nullopt : std::optional<at::MemoryFormat>(static_cast<at::MemoryFormat>({n})))"),
+            RequiredMemoryFormat => format!("static_cast<at::MemoryFormat>({n})"),
             Generator => format!("({n} ? std::optional<at::Generator>(*{n}) : std::nullopt)"),
             Stream => format!("*{n}"),
             IntList => format!("torch::IntArrayRef({n}_data, {n}_len)"),
@@ -79,15 +88,17 @@ impl Arg {
     pub fn ffi_decl(&self) -> String {
         let n = &self.name;
         let ty = match self.ty {
-            Bool | Device | ScalarType | ScalarTypeOption => "c_int",
-            Layout | LayoutOption | MemoryFormat => "i8",
+            Bool | BoolOption | Device | DeviceOption | ScalarType | ScalarTypeOption => "c_int",
+            DeviceIndex => "i8",
+            Storage => "*const C_storage",
+            Layout | LayoutOption | MemoryFormat | RequiredMemoryFormat => "i8",
             BoolArray(_) => "*const u8",
             Generator => "*mut C_generator",
             Stream => "*const C_stream",
             Int64 => "i64",
             Double => "f64",
             Tensor | TensorOption => "*mut C_tensor",
-            Scalar => "*mut C_scalar",
+            Scalar | ScalarOption => "*mut C_scalar",
             Str => return format!("{n}_ptr: *const u8, {n}_len: c_int"),
             IntList | IntListOption => return format!("{n}_data: *const i64, {n}_len: c_int"),
             DoubleList => return format!("{n}_data: *const f64, {n}_len: c_int"),
@@ -105,8 +116,13 @@ impl Arg {
     fn rust_decl(&self) -> String {
         let ty = match self.ty {
             Bool => "bool",
+            BoolOption => "Option<bool>",
+            DeviceOption => "Option<Device>",
+            DeviceIndex => "i8",
+            Storage => "&crate::Storage",
             BoolArray(len) => return format!("{}: [bool; {len}]", rust_name(&self.name)),
             MemoryFormat => "Option<crate::MemoryFormat>",
+            RequiredMemoryFormat => "crate::MemoryFormat",
             Generator => "Option<&crate::Generator>",
             Stream => "&crate::CudaStream",
             Int64 if self.name == "reduction" => "crate::Reduction",
@@ -124,6 +140,7 @@ impl Arg {
             Int64Option => "impl Into<Option<i64>>",
             DoubleOption => "impl Into<Option<f64>>",
             Scalar => "S",
+            ScalarOption => "Option<&Scalar>",
             ScalarList => "&[Scalar]",
             ScalarType => "Kind",
             ScalarTypeOption => "impl Into<Option<Kind>>",
@@ -139,12 +156,18 @@ impl Arg {
         match self.ty {
             Tensor => format!("{n}.c_tensor"),
             Scalar => format!("{n}.into().c_scalar"),
+            ScalarOption => format!("{n}.map_or(std::ptr::null_mut(), |value| value.c_scalar)"),
             ScalarList => format!(
                 "{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr(), {n}.len() as i32"
             ),
             Bool => format!("if {n} {{ 1 }} else {{ 0 }}"),
+            BoolOption => format!("{n}.map_or(-1, i32::from)"),
+            DeviceOption => format!("{n}.map_or(i32::MIN, Device::c_int)"),
+            DeviceIndex => n.into_owned(),
+            Storage => format!("{n}.handle"),
             BoolArray(_) => format!("{n}.map(u8::from).as_ptr()"),
             MemoryFormat => format!("{n}.map_or(-1, |format| format as i8)"),
+            RequiredMemoryFormat => format!("{n} as i8"),
             Generator => format!("{n}.map_or(std::ptr::null_mut(), |generator| generator.handle)"),
             Stream => format!("{n}.handle"),
             ScalarType | Device => format!("{n}.c_int()"),
@@ -172,6 +195,9 @@ impl Function {
         let (scope, args) = if self.method {
             let (head, tail) = self.args.split_first().expect("C++ method receiver");
             (format!("{}->", head.name), tail)
+        } else if matches!(self.name.as_str(), "normal" | "normal_out") {
+            // The torch factory overload hides the tensor overloads in namespace at.
+            ("at::".into(), self.args.as_slice())
         } else {
             ("torch::".into(), self.args.as_slice())
         };

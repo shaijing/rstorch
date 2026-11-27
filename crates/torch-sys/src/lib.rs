@@ -27,7 +27,14 @@ pub struct C_event {
     _private: [u8; 0],
 }
 
+#[repr(C)]
+pub struct C_storage {
+    _private: [u8; 0],
+}
+
 extern "C" {
+    pub fn at_tensor_storage(tensor: *mut C_tensor) -> *const C_storage;
+    pub fn at_storage_free(storage: *const C_storage);
     pub fn at_generator_new(device: c_int, seed: u64, use_default: c_int) -> *mut C_generator;
     pub fn at_generator_free(generator: *mut C_generator);
     pub fn at_generator_seed(generator: *mut C_generator, seed: u64);

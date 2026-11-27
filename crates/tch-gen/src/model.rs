@@ -5,34 +5,20 @@ const EXCLUDED_FUNCTIONS: &[&str] = &[
     "softmax_backward_data",
     "clone",
     "copy",
-    "copy_out",
     "copy_",
     "conv_transpose2d_backward_out",
     "conv_transpose3d_backward_out",
     "slow_conv_transpose2d_backward_out",
     "slow_conv_transpose3d_backward_out",
     "slow_conv3d_backward_out",
-    "normal",
-    "_cufft_set_plan_cache_max_size",
-    "_cufft_clear_plan_cache",
     "backward",
     "_amp_non_finite_check_and_unscale_",
     "_cummin_helper",
     "_cummax_helper",
-    "retain_grad",
     "_validate_sparse_coo_tensor_args",
-    "_sparse_semi_structured_addmm",
-    "_backward",
     "size",
     "stride",
     "_assert_async",
-    "gradient",
-    "linalg_vector_norm",
-    "linalg_vector_norm_out",
-    "linalg_matrix_norm",
-    "linalg_matrix_norm_out",
-    "linalg__powsum",
-    "normal_out",
     "bernoulli_out",
     "nested_tensor",
     "arange_out",
@@ -56,8 +42,7 @@ const PREFIXED_FUNCTIONS: &[&str] =
 
 const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm"];
 
-const EXCLUDED_PREFIXES: &[&str] =
-    &["_thnn_", "_th_", "thnn_", "th_", "_nested_tensor", "sym_", "fbgemm_"];
+const EXCLUDED_PREFIXES: &[&str] = &["_thnn_", "_th_", "thnn_", "th_", "sym_", "fbgemm_"];
 
 const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
 
@@ -98,7 +83,12 @@ struct ReturnType {
 pub(crate) enum Type {
     Bool,
     BoolArray(usize),
+    BoolOption,
+    DeviceIndex,
+    DeviceOption,
+    Storage,
     MemoryFormat,
+    RequiredMemoryFormat,
     Generator,
     Stream,
     Int64,
@@ -114,6 +104,7 @@ pub(crate) enum Type {
     TensorList,
     TensorOptions,
     Scalar,
+    ScalarOption,
     ScalarList,
     ScalarType,
     ScalarTypeOption,
@@ -129,6 +120,7 @@ impl Type {
         Some(match ty.to_ascii_lowercase().as_str() {
             "bool" => Bool,
             "at::memoryformat" if nullable => MemoryFormat,
+            "at::memoryformat" => RequiredMemoryFormat,
             "at::generator" if nullable => Generator,
             "at::stream" => Stream,
             ty if ty.starts_with("::std::array<bool,") => {
@@ -154,6 +146,8 @@ impl Type {
             | "const c10::list<c10::optional<at::tensor>> &" => TensorOptList,
             "const at::itensorlistref &" | "at::tensorlist" => TensorList,
             "at::device" => Device,
+            "at::deviceindex" => DeviceIndex,
+            "at::storage" => Storage,
             "const at::scalar &" | "at::scalar" => Scalar,
             "at::arrayref<at::scalar>" => ScalarList,
             "at::scalartype" if nullable => ScalarTypeOption,
@@ -187,6 +181,8 @@ pub(crate) enum Returns {
     Bool,
     Int64,
     Double,
+    Kind,
+    QScheme,
 }
 
 pub(crate) struct Function {
@@ -209,9 +205,17 @@ impl Declaration {
             .contains(&self.name.as_str())
         {
             Some("params")
-        } else if self.operator_name == "_foreach_clone" {
+        } else if matches!(self.name.as_str(), "copy" | "copy_") {
+            // Keep the existing hand-written copy methods and expose the full ATen overloads.
+            Some("non_blocking")
+        } else if matches!(
+            self.operator_name.as_str(),
+            "_foreach_clone" | "clone" | "is_contiguous"
+        ) && self.arguments.iter().any(|arg| arg.dynamic_type == "at::MemoryFormat")
+        {
             Some("memory_format")
-        } else if self.arguments.iter().any(|a| a.dynamic_type == "at::Generator" && a.has_default)
+        } else if !matches!(self.name.as_str(), "normal" | "normal_out")
+            && self.arguments.iter().any(|a| a.dynamic_type == "at::Generator" && a.has_default)
         {
             Some("generator")
         } else {
@@ -223,12 +227,17 @@ impl Declaration {
 
     fn operator(self, expanded: Option<&str>) -> Option<Operator> {
         if self.deprecated
-            || EXCLUDED_FUNCTIONS.contains(&self.name.as_str())
+            || (EXCLUDED_FUNCTIONS.contains(&self.name.as_str())
+                && !(expanded == Some("non_blocking")
+                    || expanded == Some("memory_format")
+                        && matches!(self.name.as_str(), "clone" | "is_contiguous")))
             || EXCLUDED_PREFIXES.iter().any(|prefix| self.name.starts_with(prefix))
             || (![
                 "_flash_attention_forward",
                 "_cudnn_attention_forward",
                 "_efficient_attention_forward",
+                "_jagged_to_padded_dense_forward",
+                "_padded_dense_to_jagged_forward",
             ]
             .contains(&self.name.as_str())
                 && EXCLUDED_SUFFIXES.iter().any(|suffix| self.name.ends_with(suffix)))
@@ -253,18 +262,14 @@ impl Declaration {
                 "bool" => Returns::Bool,
                 "int64_t" => Returns::Int64,
                 "double" => Returns::Double,
+                "at::ScalarType" => Returns::Kind,
+                "at::QScheme" => Returns::QScheme,
                 "at::TensorList" | "dynamic_type: const c10::List<c10::optional<Tensor>> &" => {
                     Returns::Dynamic
                 }
                 _ => return None,
             },
-            values
-                if self.name.starts_with("_fused_adam")
-                    || self.name.starts_with("_fused_adagrad")
-                    || self.name.starts_with("_fused_sgd")
-                    || self.name.starts_with("_amp_foreach")
-                    || self.name.contains("attention") =>
-            {
+            values => {
                 let fields = values
                     .iter()
                     .map(|value| match value.dynamic_type.as_str() {
@@ -276,11 +281,16 @@ impl Declaration {
                     .collect::<Option<Vec<_>>>()?;
                 Returns::Tuple(fields)
             }
-            _ => return None,
         };
 
         let explicit_scalars = WITH_OPTIONAL_SCALAR_ARGS.contains(&self.name.as_str())
             || self.name.starts_with("_foreach_")
+            || self.name.starts_with("linalg_vector_norm")
+            || self.name.starts_with("linalg_matrix_norm")
+            || matches!(
+                self.name.as_str(),
+                "linalg__powsum" | "gradient" | "_sparse_semi_structured_addmm"
+            )
             || matches!(expanded, Some("params" | "generator"));
         let mut args = Vec::new();
         for arg in self.arguments {
@@ -292,15 +302,33 @@ impl Declaration {
                 {
                     continue
                 }
-                Some(Type::MemoryFormat) if expanded != Some("memory_format") => continue,
-                Some(Type::Generator) if default && expanded != Some("generator") => continue,
-                Some(Type::BoolArray(_))
-                    if self.name != "_scaled_dot_product_efficient_attention_backward" =>
+                Some(Type::MemoryFormat | Type::RequiredMemoryFormat)
+                    if default && expanded != Some("memory_format") =>
                 {
-                    if default {
-                        continue;
-                    }
-                    return None;
+                    continue
+                }
+                Some(Type::Generator)
+                    if default
+                        && expanded != Some("generator")
+                        && !matches!(self.name.as_str(), "normal" | "normal_out") =>
+                {
+                    continue
+                }
+                Some(Type::Scalar) if arg.is_nullable && self.name == "gradient" => {
+                    Type::ScalarOption
+                }
+                Some(Type::Bool)
+                    if arg.is_nullable
+                        && (self.name.starts_with("_nested_tensor_from_tensor_list")
+                            || self.name == "_backward") =>
+                {
+                    Type::BoolOption
+                }
+                Some(Type::Device)
+                    if arg.is_nullable
+                        && self.name.starts_with("_nested_tensor_from_tensor_list") =>
+                {
+                    Type::DeviceOption
                 }
                 Some(ty) => ty,
                 None if default => continue,
@@ -308,6 +336,7 @@ impl Declaration {
             };
             let name = match (arg.name.as_str(), ty) {
                 ("self", Type::Scalar) => "self_scalar".into(),
+                ("tensor", Type::Tensor) if self.name == "result_type" => "input_tensor".into(),
                 ("self", Type::TensorList) => "tensors".into(),
                 // The old YAML 1.1 parser interpreted N as false and emitted n.
                 ("N", _) => "n".into(),
@@ -317,8 +346,15 @@ impl Declaration {
         }
 
         let name: String = match self.operator_name.to_ascii_lowercase().as_str() {
+            "copy" if self.name == "copy_out" => "copy_out".into(),
             "scatter_reduce" => "_scatter_reduce".into(),
             "scatter_reduce_" => "_scatter_reduce_".into(),
+            "_slow_conv2d_backward" if self.name == "_slow_conv2d_backward" => {
+                "_slow_conv2d_backward_output_mask".into()
+            }
+            "lstm_mps_backward" if self.name == "lstm_mps_backward" => {
+                "lstm_mps_backward_functional".into()
+            }
             other => other.into(),
         };
         let overload = self.overload_name.to_ascii_lowercase();
@@ -328,7 +364,11 @@ impl Declaration {
             } else {
                 (name.as_str(), "")
             };
-            let overload = if overload.is_empty() { String::new() } else { format!("_{overload}") };
+            let overload = if overload.is_empty() || overload == suffix {
+                String::new()
+            } else {
+                format!("_{overload}")
+            };
             (format!("{base}{overload}_with_{suffix}{ending}"), String::new())
         } else {
             (name, overload)

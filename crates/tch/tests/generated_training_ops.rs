@@ -115,3 +115,95 @@ fn flash_attention_mixed_return() -> tch::Result<()> {
     assert_eq!((max_q, max_k), (8, 8));
     Ok(())
 }
+
+#[test]
+fn generated_norms_gradient_and_normal_sampling() -> tch::Result<()> {
+    let vector = Tensor::from_slice(&[3f32, 4.]);
+    assert_eq!(vector.f_linalg_vector_norm(2, 0, false, None)?.double_value(&[]), 5.);
+    assert_eq!(vector.f_linalg_powsum(2, 0, false, None)?.double_value(&[]), 25.);
+    let matrix = vector.reshape([1, 2]);
+    assert_eq!(
+        matrix.f_linalg_matrix_norm_str_ord("fro", [0, 1], false, None)?.double_value(&[]),
+        5.
+    );
+
+    let spacing = tch::Scalar::float(2.);
+    let ramp = Tensor::from_slice(&[0f32, 2., 4.]);
+    let derivatives = ramp.f_gradient_scalarint(Some(&spacing), 0, 1)?;
+    assert!(derivatives[0].equal(&Tensor::ones_like(&ramp)));
+
+    let generator = Generator::new(Device::Cpu, 1)?;
+    let out = Tensor::empty_like(&vector);
+    assert!(Tensor::f_normal(&vector, 0., Some(&generator))?.equal(&vector));
+    let _ = Tensor::f_normal_tensor_float_out(&out, &vector, 0., Some(&generator))?;
+    assert!(out.equal(&vector));
+    Ok(())
+}
+
+#[test]
+fn generated_backward_mask_controls_outputs() -> tch::Result<()> {
+    let x = Tensor::from_slice(&[1f32, 2., 3.]).view([1, 3]);
+    let weight = Tensor::ones([3], (Kind::Float, Device::Cpu));
+    let bias = Tensor::zeros_like(&weight);
+    let (_, mean, rstd) = x.f_native_layer_norm([3], Some(&weight), Some(&bias), 1e-5)?;
+    let (dx, dw, db) = x.f_native_layer_norm_backward(
+        &Tensor::ones_like(&x),
+        [3],
+        &mean,
+        &rstd,
+        Some(&weight),
+        Some(&bias),
+        [true, false, true],
+    )?;
+    assert!(dx.defined());
+    assert!(!dw.defined());
+    assert!(db.equal(&weight));
+    Ok(())
+}
+
+#[test]
+fn generated_nested_and_jagged_ops() -> tch::Result<()> {
+    let parts = [Tensor::from_slice(&[1f32]), Tensor::from_slice(&[2f32, 3.])];
+    let nested = Tensor::f_internal_nested_tensor_from_tensor_list(
+        &parts,
+        None,
+        None,
+        Some(Device::Cpu),
+        None,
+    )?;
+    let sizes = nested.f_internal_nested_tensor_size()?;
+    assert!(sizes.equal(&Tensor::from_slice(&[1i64, 2]).view([2, 1])));
+    let values = Tensor::from_slice(&[1f32, 2., 3.]);
+    let offsets = [Tensor::from_slice(&[0i64, 1, 3])];
+    let padded = Tensor::f_internal_jagged_to_padded_dense_forward(&values, &offsets, [2], -1.)?;
+    assert!(padded.equal(&Tensor::from_slice(&[1f32, -1., 2., 3.]).view([2, 2])));
+    assert!(Tensor::f_internal_padded_dense_to_jagged_forward(&padded, &offsets, 3)?.equal(&values));
+    Ok(())
+}
+
+#[test]
+fn generated_storage_and_enum_returns() -> tch::Result<()> {
+    let source = Tensor::from_slice(&[1f32, 2., 3.]);
+    let storage = source.f_storage()?;
+    drop(source);
+    let mut view = Tensor::zeros([1], (Kind::Float, Device::Cpu));
+    let _ = view.f_set_source_storage_storage_offset_(&storage, 1, [2], [1])?;
+    drop(storage);
+    assert!(view.equal(&Tensor::from_slice(&[2f32, 3.])));
+    assert_eq!(Tensor::f_promote_types(Kind::Int64, Kind::Float)?, Kind::Float);
+    assert_eq!(Tensor::f_result_type(&view, &Tensor::from(1i64))?, Kind::Float);
+    let quantized = view.f_quantize_per_tensor(0.1, 0, Kind::QInt8)?;
+    assert_eq!(quantized.f_qscheme()?, tch::QScheme::PerTensorAffine);
+    Ok(())
+}
+
+#[test]
+#[cfg(feature = "cuda-tests")]
+fn generated_cufft_cache_queries() -> tch::Result<()> {
+    if tch::Cuda::is_available() {
+        let size = Tensor::f_internal_cufft_get_plan_cache_size(0)?;
+        let max = Tensor::f_internal_cufft_get_plan_cache_max_size(0)?;
+        assert!((0..=max).contains(&size));
+    }
+    Ok(())
+}

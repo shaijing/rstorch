@@ -65,6 +65,8 @@ impl Returns {
             Self::Bool => ("int", "c_int", "bool"),
             Self::Int64 => ("int64_t", "i64", "i64"),
             Self::Double => ("double", "f64", "f64"),
+            Self::Kind => ("int", "c_int", "Kind"),
+            Self::QScheme => ("int", "c_int", "crate::QScheme"),
             _ => unreachable!("expected a primitive return type"),
         }
     }
@@ -184,8 +186,13 @@ fn cpp(functions: &Functions) -> (String, String) {
             }
             primitive => {
                 let (ty, _, _) = primitive.primitive();
+                let value = if matches!(primitive, Returns::Kind | Returns::QScheme) {
+                    format!("static_cast<int>({call})")
+                } else {
+                    call
+                };
                 writeln!(header, "{ty} atg_{name}({args});").unwrap();
-                writeln!(source, "{ty} atg_{name}({args}) {{\n  PROTECT(\n    return {call};\n  )\n  return 0;\n}}\n").unwrap();
+                writeln!(source, "{ty} atg_{name}({args}) {{\n  PROTECT(\n    return {value};\n  )\n  return 0;\n}}\n").unwrap();
             }
         }
     }
@@ -194,7 +201,7 @@ fn cpp(functions: &Functions) -> (String, String) {
 }
 
 fn ffi(functions: &Functions) -> String {
-    let mut out = format!("{RUST_HEADER}#[allow(clippy::all, unused_imports)]\nuse crate::{{C_generator, C_scalar, C_stream, C_tensor}};\nuse libc::c_int;\n\nextern \"C\" {{\n");
+    let mut out = format!("{RUST_HEADER}#[allow(clippy::all, unused_imports)]\nuse crate::{{C_generator, C_scalar, C_storage, C_stream, C_tensor}};\nuse libc::c_int;\n\nextern \"C\" {{\n");
     for (name, f) in functions {
         let args = f.args.iter().map(Arg::ffi_decl).collect::<Vec<_>>().join(", ");
         match &f.returns {
@@ -365,9 +372,13 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
             writeln!(out, "        Ok(({values}))").unwrap();
         }
         primitive => {
-            let result =
-                if matches!(primitive, Returns::Bool) { "return_ != 0" } else { "return_" };
-            writeln!(out, "        let return_;\n        unsafe_torch_err!(\n            return_ = atg_{name}(\n                {args}\n            ));\n        Ok({result})").unwrap();
+            let result = match primitive {
+                Returns::Bool => "Ok(return_ != 0)",
+                Returns::Kind => "Kind::from_c_int(return_)",
+                Returns::QScheme => "crate::QScheme::from_c_int(return_)",
+                _ => "Ok(return_)",
+            };
+            writeln!(out, "        let return_;\n        unsafe_torch_err!(\n            return_ = atg_{name}(\n                {args}\n            ));\n        {result}").unwrap();
         }
     }
 }

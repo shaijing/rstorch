@@ -34,6 +34,13 @@ char *get_and_reset_last_err() {
   return tmp;
 }
 
+storage at_tensor_storage(tensor value) {
+  PROTECT(return new at::Storage(value->storage());)
+  return nullptr;
+}
+
+void at_storage_free(storage value) { delete value; }
+
 void at_manual_seed(int64_t seed) { torch::manual_seed(seed); }
 
 void TensorListDeleter::operator()(tensor *list) const noexcept {

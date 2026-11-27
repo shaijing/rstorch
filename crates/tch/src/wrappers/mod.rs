@@ -17,6 +17,7 @@ pub(crate) mod optimizer;
 #[cfg(feature = "python-extension")]
 pub mod python;
 pub(crate) mod scalar;
+pub(crate) mod storage;
 pub(crate) mod stream;
 pub(crate) mod tensor;
 #[allow(clippy::all)]

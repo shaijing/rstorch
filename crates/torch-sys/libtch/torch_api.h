@@ -13,6 +13,7 @@ extern "C" {
 typedef torch::Tensor *tensor;
 typedef torch::Scalar *scalar;
 typedef at::Generator *generator;
+typedef const at::Storage *storage;
 typedef c10::Stream *torch_stream;
 typedef c10::Event *torch_event;
 typedef torch::optim::Optimizer *optimizer;
@@ -29,6 +30,7 @@ typedef void *tensor;
 typedef void *optimizer;
 typedef void *scalar;
 typedef void *generator;
+typedef const void *storage;
 typedef void *torch_stream;
 typedef void *torch_event;
 typedef void *module;
@@ -56,6 +58,9 @@ void at_cuda_event_wait(torch_event, torch_stream);
 int at_cuda_event_query(torch_event);
 void at_cuda_event_synchronize(torch_event);
 double at_cuda_event_elapsed(torch_event start, torch_event end);
+
+storage at_tensor_storage(tensor);
+void at_storage_free(storage);
 
 char *get_and_reset_last_err(); // thread-local
 void at_manual_seed(int64_t);
