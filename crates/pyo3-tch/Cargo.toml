@@ -1,7 +1,7 @@
 [package]
 name = "pyo3-tch"
 version = "0.26.0"
-edition = "2021"
+edition.workspace = true
 build = "build.rs"
 
 description = "Manipulate PyTorch tensors from a Python extension via PyO3/tch."

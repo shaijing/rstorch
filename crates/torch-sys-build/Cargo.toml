@@ -1,7 +1,7 @@
 [package]
 name = "torch-sys-build"
 version = "0.26.0"
-edition = "2021"
+edition.workspace = true
 license = "MIT OR Apache-2.0"
 description = "Build-time support for the torch-sys LibTorch bindings"
 repository = "https://github.com/LaurentMazare/tch-rs"

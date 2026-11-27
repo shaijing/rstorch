@@ -301,7 +301,7 @@ use libc::c_int;
 "#;
 
 fn ffi(functions: &FunctionGroup<'_>) -> String {
-    let mut out = format!("{RUST_HEADER}extern \"C\" {{\n");
+    let mut out = format!("{RUST_HEADER}unsafe extern \"C\" {{\n");
     for &(name, f) in functions {
         let args = f.args.iter().map(Arg::ffi_decl).collect::<Vec<_>>().join(", ");
         match &f.returns {
@@ -356,14 +356,17 @@ use torch_sys::*;
 "#;
 
 const TENSOR_LIST_HELPER: &str = r#"#[allow(dead_code)]
+// The caller supplies a malloc-allocated, null-terminated list of owned tensor handles.
 unsafe fn take_tensor_list(list: *mut *mut C_tensor) -> Vec<Tensor> {
     let mut tensors = Vec::new();
     let mut cursor = list;
-    while !(*cursor).is_null() {
-        tensors.push(Tensor { c_tensor: *cursor });
-        cursor = cursor.add(1);
+    unsafe {
+        while !(*cursor).is_null() {
+            tensors.push(Tensor { c_tensor: *cursor });
+            cursor = cursor.add(1);
+        }
+        libc::free(list.cast());
     }
-    libc::free(list.cast());
     tensors
 }
 

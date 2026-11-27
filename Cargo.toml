@@ -1,5 +1,5 @@
 [workspace]
-resolver = "2"
+resolver = "3"
 members = [
     "crates/tch",
     "crates/tch-gen",
@@ -10,3 +10,6 @@ members = [
     "crates/tch/examples/python-extension",
 ]
 default-members = ["crates/tch"]
+
+[workspace.package]
+edition = "2024"

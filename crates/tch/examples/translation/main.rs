@@ -123,7 +123,7 @@ impl Model {
             state = state_;
         }
         let enc_outputs = Tensor::stack(&enc_outputs, 1);
-        let use_teacher_forcing: bool = rng.gen();
+        let use_teacher_forcing: bool = rng.r#gen();
         let mut loss = Tensor::from(0f32).to_device(self.device);
         let mut prev = self.decoder_start.shallow_clone();
         for &s in target.iter() {

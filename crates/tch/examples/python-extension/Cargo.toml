@@ -2,7 +2,7 @@
 name = "tch-ext"
 version = "0.26.0"
 authors = ["Laurent Mazare <lmazare@gmail.com>"]
-edition = "2021"
+edition.workspace = true
 build = "build.rs"
 
 description = "Sample Python extension using tch to interact with PyTorch."

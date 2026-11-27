@@ -32,7 +32,7 @@ pub struct C_storage {
     _private: [u8; 0],
 }
 
-extern "C" {
+unsafe extern "C" {
     pub fn at_tensor_storage(tensor: *mut C_tensor) -> *const C_storage;
     pub fn at_storage_free(storage: *const C_storage);
     pub fn at_generator_new(device: c_int, seed: u64, use_default: c_int) -> *mut C_generator;
@@ -56,7 +56,7 @@ extern "C" {
     pub fn at_cuda_event_elapsed(start: *mut C_event, end: *mut C_event) -> f64;
 }
 
-extern "C" {
+unsafe extern "C" {
     pub fn ats_int(v: i64) -> *mut C_scalar;
     pub fn ats_float(v: f64) -> *mut C_scalar;
     pub fn ats_to_int(arg: *mut C_scalar) -> i64;
@@ -70,7 +70,7 @@ pub struct C_tensor {
     _private: [u8; 0],
 }
 
-extern "C" {
+unsafe extern "C" {
     pub fn at_new_tensor() -> *mut C_tensor;
     pub fn at_shallow_clone(arg: *mut C_tensor) -> *mut C_tensor;
     pub fn at_copy_(dst: *mut C_tensor, src: *mut C_tensor);
@@ -208,7 +208,7 @@ pub mod c_generated {
     include!(concat!(env!("OUT_DIR"), "/c_generated.rs"));
 }
 
-extern "C" {
+unsafe extern "C" {
     pub fn get_and_reset_last_err() -> *mut c_char;
 }
 
@@ -217,7 +217,7 @@ pub struct C_optimizer {
     _private: [u8; 0],
 }
 
-extern "C" {
+unsafe extern "C" {
     pub fn ato_adam(
         lr: f64,
         beta1: f64,
@@ -279,7 +279,7 @@ pub struct CModule_ {
     _private: [u8; 0],
 }
 
-extern "C" {
+unsafe extern "C" {
     // Constructors
     pub fn ati_none() -> *mut CIValue;
     pub fn ati_bool(b: c_int) -> *mut CIValue;
