@@ -3,4 +3,4 @@
 mod autocast;
 mod grad_scaling;
 
-pub use autocast::autocast;
+pub use autocast::{autocast, autocast_with, AutocastOptions};

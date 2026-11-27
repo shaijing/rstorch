@@ -86,8 +86,18 @@ void at__amp_non_finite_check_and_unscale(tensor, tensor, tensor);
 void at_autocast_clear_cache();
 int at_autocast_decrement_nesting();
 int at_autocast_increment_nesting();
-bool at_autocast_is_enabled();
-bool at_autocast_set_enabled(bool b);
+int at_autocast_is_enabled();
+int at_autocast_set_enabled(int enabled);
+
+typedef struct {
+  int dtype;
+  int enabled;
+  int cache_enabled;
+} at_autocast_state;
+
+void at_autocast_enter(int device, int dtype, int enabled, int cache_enabled,
+                       at_autocast_state *previous);
+void at_autocast_exit(int device, const at_autocast_state *previous);
 
 void at_backward(tensor, int, int);
 int at_requires_grad(tensor);
