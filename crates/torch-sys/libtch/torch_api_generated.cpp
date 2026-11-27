@@ -1216,6 +1216,1883 @@ void atg__foobar_out(tensor *out__, tensor out, tensor self, int arg1, int arg2,
   )
 }
 
+tensor *atg__foreach_abs(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_abs(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_abs_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_abs_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_abs_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_abs_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_acos(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_acos(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_acos_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_acos_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_acos_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_acos_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_add(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_add(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_add_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_add_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_add_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_add(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_add_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    torch::_foreach_add_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+  )
+}
+
+void atg__foreach_add_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    torch::_foreach_add_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+  )
+}
+
+void atg__foreach_add_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_add_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_add_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_add(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_add_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_add_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_add_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_add_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_add_tensor(tensor *tensors_data, int tensors_len, tensor other, scalar alpha) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_add(of_carray_tensor(tensors_data, tensors_len), *other, *alpha);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_add_tensor_(tensor *tensors_data, int tensors_len, tensor other, scalar alpha) {
+  PROTECT(
+    torch::_foreach_add_(of_carray_tensor(tensors_data, tensors_len), *other, *alpha);
+  )
+}
+
+void atg__foreach_add_tensor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor other, scalar alpha) {
+  PROTECT(
+    torch::_foreach_add_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *other, *alpha);
+  )
+}
+
+tensor *atg__foreach_addcdiv(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcdiv(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcdiv_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    torch::_foreach_addcdiv_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+  )
+}
+
+void atg__foreach_addcdiv_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    torch::_foreach_addcdiv_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+  )
+}
+
+tensor *atg__foreach_addcdiv_scalarlist(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcdiv(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcdiv_scalarlist_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_addcdiv_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_addcdiv_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_addcdiv_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_addcdiv_tensor(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcdiv(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcdiv_tensor_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    torch::_foreach_addcdiv_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+  )
+}
+
+void atg__foreach_addcdiv_tensor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    torch::_foreach_addcdiv_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+  )
+}
+
+tensor *atg__foreach_addcmul(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcmul(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcmul_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    torch::_foreach_addcmul_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+  )
+}
+
+void atg__foreach_addcmul_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, scalar value) {
+  PROTECT(
+    torch::_foreach_addcmul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *value);
+  )
+}
+
+tensor *atg__foreach_addcmul_scalarlist(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcmul(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcmul_scalarlist_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_addcmul_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_addcmul_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_addcmul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_addcmul_tensor(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_addcmul(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_addcmul_tensor_(tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    torch::_foreach_addcmul_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+  )
+}
+
+void atg__foreach_addcmul_tensor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensor1_data, int tensor1_len, tensor *tensor2_data, int tensor2_len, tensor scalars) {
+  PROTECT(
+    torch::_foreach_addcmul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensor1_data, tensor1_len), of_carray_tensor(tensor2_data, tensor2_len), *scalars);
+  )
+}
+
+tensor *atg__foreach_asin(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_asin(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_asin_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_asin_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_asin_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_asin_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_atan(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_atan(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_atan_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_atan_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_atan_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_atan_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_ceil(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_ceil(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_ceil_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_ceil_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_ceil_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_ceil_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_clamp_max(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_max(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_max_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_clamp_max_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_clamp_max_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_max(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_max_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_clamp_max_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_clamp_max_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_clamp_max_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_clamp_max_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_clamp_max_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_clamp_max_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_max(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_max_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_clamp_max_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_clamp_max_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_clamp_max_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_clamp_min(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_min(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_min_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_clamp_min_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_clamp_min_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_min(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_min_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_clamp_min_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_clamp_min_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_clamp_min_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_clamp_min_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_clamp_min_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_clamp_min_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clamp_min(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clamp_min_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_clamp_min_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_clamp_min_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_clamp_min_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_clone(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_clone(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_clone_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_clone_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_copy(tensor *tensors_data, int tensors_len, tensor *src_data, int src_len, int non_blocking) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_copy(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(src_data, src_len), (bool)non_blocking);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_copy_(tensor *tensors_data, int tensors_len, tensor *src_data, int src_len, int non_blocking) {
+  PROTECT(
+    torch::_foreach_copy_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(src_data, src_len), (bool)non_blocking);
+  )
+}
+
+void atg__foreach_copy_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *src_data, int src_len, int non_blocking) {
+  PROTECT(
+    torch::_foreach_copy_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(src_data, src_len), (bool)non_blocking);
+  )
+}
+
+tensor *atg__foreach_cos(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_cos(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_cos_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_cos_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_cos_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_cos_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_cosh(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_cosh(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_cosh_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_cosh_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_cosh_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_cosh_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_div(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_div(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_div_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_div_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_div_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_div(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_div_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_div_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_div_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_div_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_div_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_div_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_div_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_div(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_div_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_div_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_div_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_div_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_div_tensor(tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_div(of_carray_tensor(tensors_data, tensors_len), *other);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_div_tensor_(tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    torch::_foreach_div_(of_carray_tensor(tensors_data, tensors_len), *other);
+  )
+}
+
+void atg__foreach_div_tensor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    torch::_foreach_div_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *other);
+  )
+}
+
+tensor *atg__foreach_erf(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_erf(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_erf_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_erf_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_erf_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_erf_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_erfc(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_erfc(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_erfc_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_erfc_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_erfc_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_erfc_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_exp(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_exp(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_exp_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_exp_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_exp_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_exp_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_expm1(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_expm1(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_expm1_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_expm1_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_expm1_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_expm1_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_floor(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_floor(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_floor_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_floor_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_floor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_floor_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_frac(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_frac(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_frac_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_frac_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_frac_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_frac_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_lerp(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, tensor *weights_data, int weights_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_lerp(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_tensor(weights_data, weights_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_lerp_(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, tensor *weights_data, int weights_len) {
+  PROTECT(
+    torch::_foreach_lerp_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_tensor(weights_data, weights_len));
+  )
+}
+
+void atg__foreach_lerp_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, tensor *weights_data, int weights_len) {
+  PROTECT(
+    torch::_foreach_lerp_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_tensor(weights_data, weights_len));
+  )
+}
+
+tensor *atg__foreach_lerp_scalar(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, scalar weight) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_lerp(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), *weight);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_lerp_scalar_(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, scalar weight) {
+  PROTECT(
+    torch::_foreach_lerp_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), *weight);
+  )
+}
+
+void atg__foreach_lerp_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, scalar weight) {
+  PROTECT(
+    torch::_foreach_lerp_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), *weight);
+  )
+}
+
+tensor *atg__foreach_lerp_scalarlist(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, const scalar *weight_data, int weight_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_lerp(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_scalar(weight_data, weight_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_lerp_scalarlist_(tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, const scalar *weight_data, int weight_len) {
+  PROTECT(
+    torch::_foreach_lerp_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_scalar(weight_data, weight_len));
+  )
+}
+
+void atg__foreach_lerp_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *tensors1_data, int tensors1_len, const scalar *weight_data, int weight_len) {
+  PROTECT(
+    torch::_foreach_lerp_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(tensors1_data, tensors1_len), of_carray_scalar(weight_data, weight_len));
+  )
+}
+
+tensor *atg__foreach_lgamma(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_lgamma(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_lgamma_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_lgamma_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_lgamma_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_lgamma_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_log(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_log(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+tensor *atg__foreach_log10(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_log10(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_log10_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log10_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_log10_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log10_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_log1p(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_log1p(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_log1p_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log1p_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_log1p_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log1p_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_log2(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_log2(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_log2_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log2_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_log2_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log2_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_log_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_log_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_log_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_max(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_max(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_max_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_max_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_maximum(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_maximum(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_maximum_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_maximum_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_maximum_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_maximum(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_maximum_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_maximum_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_maximum_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_maximum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_maximum_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_maximum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_maximum_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_maximum(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_maximum_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_maximum_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_maximum_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_maximum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_minimum(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_minimum(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_minimum_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_minimum_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_minimum_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_minimum(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_minimum_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_minimum_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_minimum_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_minimum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_minimum_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_minimum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_minimum_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_minimum(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_minimum_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_minimum_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_minimum_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_minimum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_mm(tensor *tensors_data, int tensors_len, tensor *mat2_data, int mat2_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_mm(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(mat2_data, mat2_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+tensor *atg__foreach_mul(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_mul(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_mul_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_mul_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_mul_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_mul(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_mul_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_mul_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_mul_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len) {
+  PROTECT(
+    torch::_foreach_mul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len));
+  )
+}
+
+void atg__foreach_mul_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_mul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_mul_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_mul(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_mul_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_mul_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_mul_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_mul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_mul_tensor(tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_mul(of_carray_tensor(tensors_data, tensors_len), *other);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_mul_tensor_(tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    torch::_foreach_mul_(of_carray_tensor(tensors_data, tensors_len), *other);
+  )
+}
+
+void atg__foreach_mul_tensor_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor other) {
+  PROTECT(
+    torch::_foreach_mul_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *other);
+  )
+}
+
+tensor *atg__foreach_neg(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_neg(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_neg_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_neg_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_neg_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_neg_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_norm(tensor *tensors_data, int tensors_len, scalar ord, int dtype) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_norm(of_carray_tensor(tensors_data, tensors_len), *ord, dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(dtype)));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_norm_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar ord, int dtype) {
+  PROTECT(
+    torch::_foreach_norm_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *ord, dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(dtype)));
+  )
+}
+
+tensor *atg__foreach_pow(tensor *tensors_data, int tensors_len, tensor *exponent_data, int exponent_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_pow(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(exponent_data, exponent_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_pow_(tensor *tensors_data, int tensors_len, tensor *exponent_data, int exponent_len) {
+  PROTECT(
+    torch::_foreach_pow_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(exponent_data, exponent_len));
+  )
+}
+
+void atg__foreach_pow_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *exponent_data, int exponent_len) {
+  PROTECT(
+    torch::_foreach_pow_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(exponent_data, exponent_len));
+  )
+}
+
+tensor *atg__foreach_pow_scalar(tensor *tensors_data, int tensors_len, scalar exponent) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_pow(of_carray_tensor(tensors_data, tensors_len), *exponent);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_pow_scalar_(tensor *tensors_data, int tensors_len, scalar exponent) {
+  PROTECT(
+    torch::_foreach_pow_(of_carray_tensor(tensors_data, tensors_len), *exponent);
+  )
+}
+
+void atg__foreach_pow_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar exponent) {
+  PROTECT(
+    torch::_foreach_pow_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *exponent);
+  )
+}
+
+tensor *atg__foreach_pow_scalarandtensor(scalar self_scalar, tensor *exponent_data, int exponent_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_pow(*self_scalar, of_carray_tensor(exponent_data, exponent_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+tensor *atg__foreach_pow_scalarlist(tensor *tensors_data, int tensors_len, const scalar *exponent_data, int exponent_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_pow(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(exponent_data, exponent_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_pow_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *exponent_data, int exponent_len) {
+  PROTECT(
+    torch::_foreach_pow_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(exponent_data, exponent_len));
+  )
+}
+
+void atg__foreach_pow_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *exponent_data, int exponent_len) {
+  PROTECT(
+    torch::_foreach_pow_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(exponent_data, exponent_len));
+  )
+}
+
+tensor *atg__foreach_powsum(tensor *tensors_data, int tensors_len, scalar ord, int dtype) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_powsum(of_carray_tensor(tensors_data, tensors_len), *ord, dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(dtype)));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_powsum_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar ord, int dtype) {
+  PROTECT(
+    torch::_foreach_powsum_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *ord, dtype < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType(dtype)));
+  )
+}
+
+tensor *atg__foreach_reciprocal(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_reciprocal(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_reciprocal_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_reciprocal_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_reciprocal_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_reciprocal_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_round(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_round(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_round_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_round_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_round_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_round_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_rsqrt(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_rsqrt(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_rsqrt_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_rsqrt_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_rsqrt_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_rsqrt_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sigmoid(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sigmoid(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sigmoid_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sigmoid_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_sigmoid_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sigmoid_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sign(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sign(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sign_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sign_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_sign_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sign_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sin(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sin(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sin_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sin_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_sin_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sin_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sinh(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sinh(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sinh_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sinh_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_sinh_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sinh_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sqrt(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sqrt(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sqrt_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sqrt_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_sqrt_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_sqrt_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_sub(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sub(of_carray_tensor(tensors_data, tensors_len), *scalar);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sub_(tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_sub_(of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_sub_list(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sub(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sub_list_(tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    torch::_foreach_sub_(of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+  )
+}
+
+void atg__foreach_sub_list_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, tensor *other_data, int other_len, scalar alpha) {
+  PROTECT(
+    torch::_foreach_sub_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_tensor(other_data, other_len), *alpha);
+  )
+}
+
+void atg__foreach_sub_scalar_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, scalar scalar) {
+  PROTECT(
+    torch::_foreach_sub_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), *scalar);
+  )
+}
+
+tensor *atg__foreach_sub_scalarlist(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_sub(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_sub_scalarlist_(tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_sub_(of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+void atg__foreach_sub_scalarlist_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len, const scalar *scalars_data, int scalars_len) {
+  PROTECT(
+    torch::_foreach_sub_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len), of_carray_scalar(scalars_data, scalars_len));
+  )
+}
+
+tensor *atg__foreach_tan(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_tan(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_tan_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_tan_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_tan_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_tan_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_tanh(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_tanh(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_tanh_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_tanh_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_tanh_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_tanh_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_trunc(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_trunc(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_trunc_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_trunc_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_trunc_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_trunc_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+tensor *atg__foreach_zero(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    auto outputs__ = torch::_foreach_zero(of_carray_tensor(tensors_data, tensors_len));
+    int sz = outputs__.size();
+    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));
+    for (int i = 0; i < sz; ++i)
+      out__[i] = new torch::Tensor(outputs__[i]);
+    out__[sz] = nullptr;
+    return out__;
+  )
+  return nullptr;
+}
+
+void atg__foreach_zero_(tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_zero_(of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
+void atg__foreach_zero_out(tensor *out_data, int out_len, tensor *tensors_data, int tensors_len) {
+  PROTECT(
+    torch::_foreach_zero_out(of_carray_tensor(out_data, out_len), of_carray_tensor(tensors_data, tensors_len));
+  )
+}
+
 void atg__functional_assert_async(tensor *out__, tensor self, char* assert_msg_ptr, int assert_msg_len, tensor dep_token) {
   PROTECT(
     auto outputs__ = torch::_functional_assert_async(*self, std::string(assert_msg_ptr, assert_msg_len), *dep_token);

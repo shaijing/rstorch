@@ -3,10 +3,32 @@ use anyhow::Result;
 use half::f16;
 use std::convert::{TryFrom, TryInto};
 use std::f32;
-use tch::{Device, TchError, Tensor};
+use tch::{Device, Scalar, TchError, Tensor};
 
 mod test_utils;
 use test_utils::*;
+
+#[test]
+fn foreach_add() -> Result<()> {
+    let tensors = [Tensor::from_slice(&[1i64, 2]), Tensor::from_slice(&[3i64, 4])];
+    let scalars = [Scalar::int(10), Scalar::int(20)];
+    let added = Tensor::f_internal_foreach_add_scalarlist(&tensors, &scalars)?;
+    assert_eq!(added.len(), 2);
+    assert_eq!(vec_i64_from(&added[0]), [11, 12]);
+    assert_eq!(vec_i64_from(&added[1]), [23, 24]);
+    assert_eq!(vec_i64_from(&tensors[0]), [1, 2]);
+    assert!(Tensor::f_internal_foreach_add_scalarlist(&tensors, &scalars[..1]).is_err());
+
+    let out = [Tensor::zeros_like(&tensors[0]), Tensor::zeros_like(&tensors[1])];
+    Tensor::f_internal_foreach_add_list_out(&out, &tensors, &tensors, 2)?;
+    assert_eq!(vec_i64_from(&out[0]), [3, 6]);
+    assert_eq!(vec_i64_from(&out[1]), [9, 12]);
+
+    Tensor::f_internal_foreach_add_(&tensors, 5)?;
+    assert_eq!(vec_i64_from(&tensors[0]), [6, 7]);
+    assert_eq!(vec_i64_from(&tensors[1]), [8, 9]);
+    Ok(())
+}
 
 #[test]
 #[cfg(feature = "cuda-tests")]

@@ -39,6 +39,14 @@ vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len) {
   return result;
 }
 
+vector<torch::Scalar> of_carray_scalar(const scalar *values, int len) {
+  vector<torch::Scalar> result;
+  result.reserve(len);
+  for (int i = 0; i < len; ++i)
+    result.push_back(*values[i]);
+  return result;
+}
+
 c10::List<c10::optional<torch::Tensor>> of_carray_tensor_opt(torch::Tensor **vs,
                                                              int len) {
   vector<c10::optional<torch::Tensor>> result;

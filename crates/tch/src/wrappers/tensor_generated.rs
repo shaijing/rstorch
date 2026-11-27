@@ -2010,6 +2010,1297 @@ impl Tensor {
         self.f_internal_foobar_out(out, arg1, arg2, arg3).unwrap()
     }
 
+    pub fn internal_foreach_abs<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_abs(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_abs_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_abs_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_abs_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_abs_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_acos<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_acos(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_acos_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_acos_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_acos_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_acos_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_add<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_add(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_add_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_add_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_add_list<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_add_list(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_add_list_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_add_list_(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_add_list_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_add_list_out(out, tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_add_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_add_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_add_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_add_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_add_scalarlist_<T: Borrow<Tensor>>(tensors: &[T], scalars: &[Scalar]) {
+        Tensor::f_internal_foreach_add_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_add_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_add_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_add_tensor<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &Tensor,
+        alpha: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_add_tensor(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_add_tensor_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &Tensor,
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_add_tensor_(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_add_tensor_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        other: &Tensor,
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_add_tensor_out(out, tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcdiv(tensors, tensor1, tensor2, value).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) {
+        Tensor::f_internal_foreach_addcdiv_(tensors, tensor1, tensor2, value).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) {
+        Tensor::f_internal_foreach_addcdiv_scalar_out(out, tensors, tensor1, tensor2, value)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcdiv_scalarlist(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_addcdiv_scalarlist_(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_addcdiv_scalarlist_out(out, tensors, tensor1, tensor2, scalars)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_tensor<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcdiv_tensor(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_tensor_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_addcdiv_tensor_(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcdiv_tensor_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_addcdiv_tensor_out(out, tensors, tensor1, tensor2, scalars)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_addcmul<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcmul(tensors, tensor1, tensor2, value).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) {
+        Tensor::f_internal_foreach_addcmul_(tensors, tensor1, tensor2, value).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        value: S,
+    ) {
+        Tensor::f_internal_foreach_addcmul_scalar_out(out, tensors, tensor1, tensor2, value)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcmul_scalarlist(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_addcmul_scalarlist_(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_addcmul_scalarlist_out(out, tensors, tensor1, tensor2, scalars)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_tensor<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_addcmul_tensor(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_tensor_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_addcmul_tensor_(tensors, tensor1, tensor2, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_addcmul_tensor_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensor1: &[T],
+        tensor2: &[T],
+        scalars: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_addcmul_tensor_out(out, tensors, tensor1, tensor2, scalars)
+            .unwrap()
+    }
+
+    pub fn internal_foreach_asin<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_asin(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_asin_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_asin_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_asin_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_asin_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_atan<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_atan(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_atan_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_atan_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_atan_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_atan_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_ceil<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_ceil(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_ceil_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_ceil_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_ceil_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_ceil_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_max(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_clamp_max_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_list<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_max_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_clamp_max_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+    ) {
+        Tensor::f_internal_foreach_clamp_max_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_clamp_max_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_max_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_clamp_max_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_max_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_clamp_max_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_min(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_clamp_min_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_list<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_min_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_clamp_min_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+    ) {
+        Tensor::f_internal_foreach_clamp_min_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_clamp_min_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clamp_min_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_clamp_min_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clamp_min_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_clamp_min_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_clone<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_clone(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_clone_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_clone_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_copy<T: Borrow<Tensor>>(
+        tensors: &[T],
+        src: &[T],
+        non_blocking: bool,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_copy(tensors, src, non_blocking).unwrap()
+    }
+
+    pub fn internal_foreach_copy_<T: Borrow<Tensor>>(tensors: &[T], src: &[T], non_blocking: bool) {
+        Tensor::f_internal_foreach_copy_(tensors, src, non_blocking).unwrap()
+    }
+
+    pub fn internal_foreach_copy_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        src: &[T],
+        non_blocking: bool,
+    ) {
+        Tensor::f_internal_foreach_copy_out(out, tensors, src, non_blocking).unwrap()
+    }
+
+    pub fn internal_foreach_cos<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_cos(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_cos_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_cos_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_cos_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_cos_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_cosh<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_cosh(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_cosh_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_cosh_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_cosh_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_cosh_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_div<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_div(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_div_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_div_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_div_list<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_div_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_div_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_div_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_div_list_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_div_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_div_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_div_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_div_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_div_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_div_scalarlist_<T: Borrow<Tensor>>(tensors: &[T], scalars: &[Scalar]) {
+        Tensor::f_internal_foreach_div_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_div_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_div_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_div_tensor<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &Tensor,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_div_tensor(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_div_tensor_<T: Borrow<Tensor>>(tensors: &[T], other: &Tensor) {
+        Tensor::f_internal_foreach_div_tensor_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_div_tensor_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_div_tensor_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_erf<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_erf(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_erf_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_erf_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_erf_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_erf_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_erfc<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_erfc(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_erfc_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_erfc_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_erfc_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_erfc_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_exp<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_exp(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_exp_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_exp_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_exp_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_exp_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_expm1<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_expm1(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_expm1_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_expm1_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_expm1_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_expm1_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_floor<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_floor(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_floor_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_floor_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_floor_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_floor_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_frac<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_frac(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_frac_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_frac_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_frac_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_frac_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_lerp<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensors1: &[T],
+        weights: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_lerp(tensors, tensors1, weights).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_<T: Borrow<Tensor>>(tensors: &[T], tensors1: &[T], weights: &[T]) {
+        Tensor::f_internal_foreach_lerp_(tensors, tensors1, weights).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensors1: &[T],
+        weights: &[T],
+    ) {
+        Tensor::f_internal_foreach_lerp_list_out(out, tensors, tensors1, weights).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalar<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensors1: &[T],
+        weight: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_lerp_scalar(tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalar_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        tensors1: &[T],
+        weight: S,
+    ) {
+        Tensor::f_internal_foreach_lerp_scalar_(tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        tensors1: &[T],
+        weight: S,
+    ) {
+        Tensor::f_internal_foreach_lerp_scalar_out(out, tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensors1: &[T],
+        weight: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_lerp_scalarlist(tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        tensors1: &[T],
+        weight: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_lerp_scalarlist_(tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lerp_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        tensors1: &[T],
+        weight: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_lerp_scalarlist_out(out, tensors, tensors1, weight).unwrap()
+    }
+
+    pub fn internal_foreach_lgamma<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_lgamma(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_lgamma_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_lgamma_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_lgamma_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_lgamma_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_log(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log10<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_log10(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log10_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_log10_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log10_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_log10_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log1p<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_log1p(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log1p_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_log1p_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log1p_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_log1p_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log2<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_log2(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log2_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_log2_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log2_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_log2_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_log_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_log_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_log_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_max<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_max(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_max_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_max_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_maximum<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_maximum(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_maximum_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_list<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_maximum_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_maximum_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+    ) {
+        Tensor::f_internal_foreach_maximum_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_maximum_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_maximum_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_maximum_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_maximum_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_maximum_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_minimum<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_minimum(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_minimum_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_list<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_minimum_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_minimum_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+    ) {
+        Tensor::f_internal_foreach_minimum_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_minimum_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_minimum_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_scalarlist_<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_minimum_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_minimum_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_minimum_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_mm<T: Borrow<Tensor>>(tensors: &[T], mat2: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_mm(tensors, mat2).unwrap()
+    }
+
+    pub fn internal_foreach_mul<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_mul(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_mul_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_mul_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_mul_list<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_mul_list(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_mul_list_<T: Borrow<Tensor>>(tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_mul_list_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_mul_list_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T], other: &[T]) {
+        Tensor::f_internal_foreach_mul_list_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_mul_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_mul_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_mul_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_mul_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_mul_scalarlist_<T: Borrow<Tensor>>(tensors: &[T], scalars: &[Scalar]) {
+        Tensor::f_internal_foreach_mul_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_mul_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_mul_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_mul_tensor<T: Borrow<Tensor>>(
+        tensors: &[T],
+        other: &Tensor,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_mul_tensor(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_mul_tensor_<T: Borrow<Tensor>>(tensors: &[T], other: &Tensor) {
+        Tensor::f_internal_foreach_mul_tensor_(tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_mul_tensor_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        other: &Tensor,
+    ) {
+        Tensor::f_internal_foreach_mul_tensor_out(out, tensors, other).unwrap()
+    }
+
+    pub fn internal_foreach_neg<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_neg(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_neg_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_neg_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_neg_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_neg_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_norm<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        ord: S,
+        dtype: impl Into<Option<Kind>>,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_norm(tensors, ord, dtype).unwrap()
+    }
+
+    pub fn internal_foreach_norm_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        ord: S,
+        dtype: impl Into<Option<Kind>>,
+    ) {
+        Tensor::f_internal_foreach_norm_scalar_out(out, tensors, ord, dtype).unwrap()
+    }
+
+    pub fn internal_foreach_pow<T: Borrow<Tensor>>(tensors: &[T], exponent: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_pow(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_<T: Borrow<Tensor>>(tensors: &[T], exponent: &[T]) {
+        Tensor::f_internal_foreach_pow_(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_list_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        exponent: &[T],
+    ) {
+        Tensor::f_internal_foreach_pow_list_out(out, tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalar<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        exponent: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_pow_scalar(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalar_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        exponent: S,
+    ) {
+        Tensor::f_internal_foreach_pow_scalar_(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        exponent: S,
+    ) {
+        Tensor::f_internal_foreach_pow_scalar_out(out, tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalarandtensor<T: Borrow<Tensor>, S: Into<Scalar>>(
+        self_scalar: S,
+        exponent: &[T],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_pow_scalarandtensor(self_scalar, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        exponent: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_pow_scalarlist(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalarlist_<T: Borrow<Tensor>>(tensors: &[T], exponent: &[Scalar]) {
+        Tensor::f_internal_foreach_pow_scalarlist_(tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_pow_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        exponent: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_pow_scalarlist_out(out, tensors, exponent).unwrap()
+    }
+
+    pub fn internal_foreach_powsum<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        ord: S,
+        dtype: impl Into<Option<Kind>>,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_powsum(tensors, ord, dtype).unwrap()
+    }
+
+    pub fn internal_foreach_powsum_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        ord: S,
+        dtype: impl Into<Option<Kind>>,
+    ) {
+        Tensor::f_internal_foreach_powsum_scalar_out(out, tensors, ord, dtype).unwrap()
+    }
+
+    pub fn internal_foreach_reciprocal<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_reciprocal(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_reciprocal_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_reciprocal_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_reciprocal_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_reciprocal_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_round<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_round(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_round_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_round_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_round_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_round_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_rsqrt<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_rsqrt(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_rsqrt_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_rsqrt_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_rsqrt_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_rsqrt_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sigmoid<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sigmoid(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sigmoid_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_sigmoid_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sigmoid_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_sigmoid_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sign<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sign(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sign_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_sign_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sign_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_sign_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sin<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sin(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sin_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_sin_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sin_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_sin_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sinh<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sinh(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sinh_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_sinh_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sinh_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_sinh_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sqrt<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sqrt(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sqrt_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_sqrt_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sqrt_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_sqrt_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_sub<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        scalar: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sub(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_sub_<T: Borrow<Tensor>, S: Into<Scalar>>(tensors: &[T], scalar: S) {
+        Tensor::f_internal_foreach_sub_(tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_sub_list<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sub_list(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_sub_list_<T: Borrow<Tensor>, S: Into<Scalar>>(
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_sub_list_(tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_sub_list_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        other: &[T],
+        alpha: S,
+    ) {
+        Tensor::f_internal_foreach_sub_list_out(out, tensors, other, alpha).unwrap()
+    }
+
+    pub fn internal_foreach_sub_scalar_out<T: Borrow<Tensor>, S: Into<Scalar>>(
+        out: &[T],
+        tensors: &[T],
+        scalar: S,
+    ) {
+        Tensor::f_internal_foreach_sub_scalar_out(out, tensors, scalar).unwrap()
+    }
+
+    pub fn internal_foreach_sub_scalarlist<T: Borrow<Tensor>>(
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_sub_scalarlist(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_sub_scalarlist_<T: Borrow<Tensor>>(tensors: &[T], scalars: &[Scalar]) {
+        Tensor::f_internal_foreach_sub_scalarlist_(tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_sub_scalarlist_out<T: Borrow<Tensor>>(
+        out: &[T],
+        tensors: &[T],
+        scalars: &[Scalar],
+    ) {
+        Tensor::f_internal_foreach_sub_scalarlist_out(out, tensors, scalars).unwrap()
+    }
+
+    pub fn internal_foreach_tan<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_tan(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_tan_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_tan_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_tan_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_tan_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_tanh<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_tanh(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_tanh_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_tanh_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_tanh_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_tanh_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_trunc<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_trunc(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_trunc_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_trunc_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_trunc_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_trunc_out(out, tensors).unwrap()
+    }
+
+    pub fn internal_foreach_zero<T: Borrow<Tensor>>(tensors: &[T]) -> Vec<Tensor> {
+        Tensor::f_internal_foreach_zero(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_zero_<T: Borrow<Tensor>>(tensors: &[T]) {
+        Tensor::f_internal_foreach_zero_(tensors).unwrap()
+    }
+
+    pub fn internal_foreach_zero_out<T: Borrow<Tensor>>(out: &[T], tensors: &[T]) {
+        Tensor::f_internal_foreach_zero_out(out, tensors).unwrap()
+    }
+
     pub fn internal_functional_assert_async(&self, assert_msg: &str, dep_token: &Tensor) -> Tensor {
         self.f_internal_functional_assert_async(assert_msg, dep_token).unwrap()
     }

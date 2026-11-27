@@ -289,6 +289,7 @@ bool tch_read_stream_read(void *stream_ptr, uint8_t *buf, size_t size, size_t *n
 };
 
 std::vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len);
+std::vector<torch::Scalar> of_carray_scalar(const scalar *values, int len);
 at::Device device_of_int(int d);
 c10::List<c10::optional<torch::Tensor>> of_carray_tensor_opt(torch::Tensor **vs, int len);
 #endif

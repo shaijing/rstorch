@@ -93,7 +93,6 @@ let excluded_prefixes =
   ; "_th_"
   ; "thnn_"
   ; "th_"
-  ; "_foreach"
   ; "_amp_foreach"
   ; "_nested_tensor"
   ; "_fused_adam"
@@ -143,6 +142,7 @@ module Func = struct
     | TensorList
     | TensorOptions (* Tensor kind and device *)
     | Scalar
+    | ScalarList
     | ScalarType
     | ScalarTypeOption
     | Device
@@ -180,6 +180,7 @@ module Func = struct
     | "const at::itensorlistref &" | "at::tensorlist" -> Some TensorList
     | "at::device" -> Some Device
     | "const at::scalar &" | "at::scalar" -> Some Scalar
+    | "at::arrayref<at::scalar>" -> Some ScalarList
     | "at::scalartype" -> if is_nullable then Some ScalarTypeOption else Some ScalarType
     | "c10::string_view" -> Some String
     | "at::layout" -> Some (if is_nullable then LayoutOption else Layout)
@@ -193,6 +194,7 @@ module Func = struct
       | DoubleList -> Printf.sprintf "double *%s_data, int %s_len" arg_name arg_name
       | TensorOptList | TensorList ->
         Printf.sprintf "tensor *%s_data, int %s_len" arg_name arg_name
+      | ScalarList -> Printf.sprintf "const scalar *%s_data, int %s_len" arg_name arg_name
       | TensorOptions -> Printf.sprintf "int %s_kind, int %s_device" arg_name arg_name
       | String -> Printf.sprintf "char* %s_ptr, int %s_len" arg_name arg_name
       | Int64Option -> Printf.sprintf "int64_t %s_v, uint8_t %s_null" arg_name arg_name
@@ -218,6 +220,7 @@ module Func = struct
           | DoubleList
           | TensorOptList
           | TensorList
+          | ScalarList
           | TensorOptions -> assert false
         in
         Printf.sprintf "%s %s" simple_type_cstring arg_name)
@@ -249,6 +252,7 @@ module Func = struct
       | String -> Printf.sprintf "std::string(%s_ptr, %s_len)" arg_name arg_name
       | TensorOptList ->
         Printf.sprintf "of_carray_tensor_opt(%s_data, %s_len)" arg_name arg_name
+      | ScalarList -> Printf.sprintf "of_carray_scalar(%s_data, %s_len)" arg_name arg_name
       | TensorList -> Printf.sprintf "of_carray_tensor(%s_data, %s_len)" arg_name arg_name
       | TensorOptions ->
         Printf.sprintf
@@ -325,6 +329,7 @@ module Func = struct
       | Tensor -> single_param "*mut C_tensor"
       | TensorOption -> single_param "*mut C_tensor"
       | Scalar -> single_param "*mut C_scalar"
+      | ScalarList -> Printf.sprintf "%s_data: *const *mut C_scalar, %s_len: c_int" an an
       | ScalarType | ScalarTypeOption -> single_param "c_int"
       | Device -> single_param "c_int"
       | String -> Printf.sprintf "%s_ptr: *const u8, %s_len: c_int" an an
@@ -403,6 +408,7 @@ module Func = struct
           | Int64Option -> "impl Into<Option<i64>>"
           | DoubleOption -> "impl Into<Option<f64>>"
           | Scalar -> "S"
+          | ScalarList -> "&[Scalar]"
           | ScalarType -> "Kind"
           | ScalarTypeOption -> "impl Into<Option<Kind>>"
           | Device -> "Device"
@@ -456,6 +462,10 @@ module Func = struct
       match arg.arg_type with
       | Tensor -> Printf.sprintf "%s.c_tensor" name
       | Scalar -> Printf.sprintf "%s.into().c_scalar" name
+      | ScalarList ->
+        Printf.sprintf
+          "%s.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr(), %s.len() as i32"
+          name name
       | Bool -> Printf.sprintf "if %s { 1 } else { 0 }" name
       | ScalarType -> Printf.sprintf "%s.c_int()" name
       | ScalarTypeOption -> Printf.sprintf "%s.into().map_or(-1, |s| s.c_int())" name
@@ -571,6 +581,7 @@ let read_yaml filename =
                    let arg_name =
                      match arg_name, arg_type with
                      | "self", Scalar -> "self_scalar"
+                     | "self", TensorList -> "tensors"
                      | _, _ -> arg_name
                    in
                    Some { Func.arg_name; arg_type; default_value }
@@ -578,7 +589,9 @@ let read_yaml filename =
                    if Option.is_some default_value then None else raise Not_a_simple_arg)
              in
              let args =
-               args ~with_optional_scalar_args:(Set.mem with_optional_scalar_args name)
+               args ~with_optional_scalar_args:
+                 (Set.mem with_optional_scalar_args name
+                  || String.is_prefix name ~prefix:"_foreach_")
              in
              Some [ { Func.name; operator_name; overload_name; args; returns; kind } ]
            with

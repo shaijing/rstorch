@@ -1265,6 +1265,1257 @@ extern "C" {
         arg2_: c_int,
         arg3_: c_int,
     );
+    pub fn atg__foreach_abs(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_abs_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_abs_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_acos(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_acos_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_acos_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_add(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_add_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_add_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_add_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_add_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_add_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_add_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_add_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_add_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_add_tensor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+        alpha_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_add_tensor_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_add_tensor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_addcdiv(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcdiv_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    );
+    pub fn atg__foreach_addcdiv_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    );
+    pub fn atg__foreach_addcdiv_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcdiv_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_addcdiv_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_addcdiv_tensor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcdiv_tensor_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    );
+    pub fn atg__foreach_addcdiv_tensor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    );
+    pub fn atg__foreach_addcmul(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcmul_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    );
+    pub fn atg__foreach_addcmul_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        value_: *mut C_scalar,
+    );
+    pub fn atg__foreach_addcmul_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcmul_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_addcmul_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_addcmul_tensor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_addcmul_tensor_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    );
+    pub fn atg__foreach_addcmul_tensor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensor1_data: *const *mut C_tensor,
+        tensor1_len: c_int,
+        tensor2_data: *const *mut C_tensor,
+        tensor2_len: c_int,
+        scalars_: *mut C_tensor,
+    );
+    pub fn atg__foreach_asin(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_asin_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_asin_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_atan(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_atan_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_atan_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_ceil(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_ceil_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_ceil_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_clamp_max(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_max_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_clamp_max_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_max_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_clamp_max_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_clamp_max_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_clamp_max_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_max_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_clamp_max_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_clamp_min(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_min_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_clamp_min_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_min_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_clamp_min_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_clamp_min_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_clamp_min_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clamp_min_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_clamp_min_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_clone(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_clone_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_copy(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        src_data: *const *mut C_tensor,
+        src_len: c_int,
+        non_blocking_: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_copy_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        src_data: *const *mut C_tensor,
+        src_len: c_int,
+        non_blocking_: c_int,
+    );
+    pub fn atg__foreach_copy_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        src_data: *const *mut C_tensor,
+        src_len: c_int,
+        non_blocking_: c_int,
+    );
+    pub fn atg__foreach_cos(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_cos_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_cos_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_cosh(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_cosh_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_cosh_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_div(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_div_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_div_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_div_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_div_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_div_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_div_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_div_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_div_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_div_tensor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_div_tensor_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    );
+    pub fn atg__foreach_div_tensor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    );
+    pub fn atg__foreach_erf(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_erf_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_erf_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_erfc(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_erfc_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_erfc_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_exp(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_exp_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_exp_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_expm1(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_expm1_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_expm1_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_floor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_floor_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_floor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_frac(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_frac_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_frac_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_lerp(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weights_data: *const *mut C_tensor,
+        weights_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_lerp_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weights_data: *const *mut C_tensor,
+        weights_len: c_int,
+    );
+    pub fn atg__foreach_lerp_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weights_data: *const *mut C_tensor,
+        weights_len: c_int,
+    );
+    pub fn atg__foreach_lerp_scalar(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_lerp_scalar_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_: *mut C_scalar,
+    );
+    pub fn atg__foreach_lerp_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_: *mut C_scalar,
+    );
+    pub fn atg__foreach_lerp_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_data: *const *mut C_scalar,
+        weight_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_lerp_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_data: *const *mut C_scalar,
+        weight_len: c_int,
+    );
+    pub fn atg__foreach_lerp_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        tensors1_data: *const *mut C_tensor,
+        tensors1_len: c_int,
+        weight_data: *const *mut C_scalar,
+        weight_len: c_int,
+    );
+    pub fn atg__foreach_lgamma(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_lgamma_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_lgamma_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_log(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_log10(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_log10_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_log10_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_log1p(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_log1p_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_log1p_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_log2(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_log2_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_log2_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_log_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_log_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_max(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_max_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_maximum(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_maximum_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_maximum_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_maximum_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_maximum_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_maximum_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_maximum_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_maximum_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_maximum_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_minimum(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_minimum_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_minimum_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_minimum_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_minimum_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_minimum_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_minimum_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_minimum_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_minimum_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_mm(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        mat2_data: *const *mut C_tensor,
+        mat2_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_mul(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_mul_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_mul_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_mul_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_mul_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+    );
+    pub fn atg__foreach_mul_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_mul_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_mul_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_mul_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_mul_tensor(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_mul_tensor_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    );
+    pub fn atg__foreach_mul_tensor_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_: *mut C_tensor,
+    );
+    pub fn atg__foreach_neg(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_neg_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_neg_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_norm(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        ord_: *mut C_scalar,
+        dtype_: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_norm_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        ord_: *mut C_scalar,
+        dtype_: c_int,
+    );
+    pub fn atg__foreach_pow(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_tensor,
+        exponent_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_pow_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_tensor,
+        exponent_len: c_int,
+    );
+    pub fn atg__foreach_pow_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_tensor,
+        exponent_len: c_int,
+    );
+    pub fn atg__foreach_pow_scalar(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_pow_scalar_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_: *mut C_scalar,
+    );
+    pub fn atg__foreach_pow_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_: *mut C_scalar,
+    );
+    pub fn atg__foreach_pow_scalarandtensor(
+        self_scalar_: *mut C_scalar,
+        exponent_data: *const *mut C_tensor,
+        exponent_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_pow_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_scalar,
+        exponent_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_pow_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_scalar,
+        exponent_len: c_int,
+    );
+    pub fn atg__foreach_pow_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        exponent_data: *const *mut C_scalar,
+        exponent_len: c_int,
+    );
+    pub fn atg__foreach_powsum(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        ord_: *mut C_scalar,
+        dtype_: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_powsum_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        ord_: *mut C_scalar,
+        dtype_: c_int,
+    );
+    pub fn atg__foreach_reciprocal(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_reciprocal_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_reciprocal_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_round(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_round_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_round_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_rsqrt(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_rsqrt_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_rsqrt_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sigmoid(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sigmoid_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_sigmoid_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sign(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sign_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_sign_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sin(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sin_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_sin_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sinh(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sinh_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_sinh_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sqrt(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sqrt_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_sqrt_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_sub(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sub_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_sub_list(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sub_list_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_sub_list_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        other_data: *const *mut C_tensor,
+        other_len: c_int,
+        alpha_: *mut C_scalar,
+    );
+    pub fn atg__foreach_sub_scalar_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalar_: *mut C_scalar,
+    );
+    pub fn atg__foreach_sub_scalarlist(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_sub_scalarlist_(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_sub_scalarlist_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+        scalars_data: *const *mut C_scalar,
+        scalars_len: c_int,
+    );
+    pub fn atg__foreach_tan(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_tan_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_tan_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_tanh(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_tanh_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_tanh_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_trunc(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_trunc_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_trunc_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
+    pub fn atg__foreach_zero(
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    ) -> *mut *mut C_tensor;
+    pub fn atg__foreach_zero_(tensors_data: *const *mut C_tensor, tensors_len: c_int);
+    pub fn atg__foreach_zero_out(
+        out_data: *const *mut C_tensor,
+        out_len: c_int,
+        tensors_data: *const *mut C_tensor,
+        tensors_len: c_int,
+    );
     pub fn atg__functional_assert_async(
         out__: *mut *mut C_tensor,
         self_: *mut C_tensor,
