@@ -1,6 +1,47 @@
 use tch::{Device, Generator, Kind, MemoryFormat, Tensor};
 
 #[test]
+fn generated_assert_async() -> tch::Result<()> {
+    Tensor::from(1i64).f_internal_assert_async()?;
+    let error =
+        Tensor::from(0i64).f_internal_assert_async_msg("expected a nonzero tensor").unwrap_err();
+    assert!(error.to_string().contains("expected a nonzero tensor"));
+    Ok(())
+}
+
+#[test]
+fn generated_cumulative_extrema_helpers() -> tch::Result<()> {
+    let input = Tensor::from_slice(&[3i64, 1, 4, 2]);
+    let values = Tensor::zeros([4], (Kind::Int64, Device::Cpu));
+    let indices = Tensor::zeros_like(&values);
+
+    input.f_internal_cummin_helper(&values, &indices, 0)?;
+    assert!(values.equal(&Tensor::from_slice(&[3i64, 1, 1, 1])));
+    assert!(indices.equal(&Tensor::from_slice(&[0i64, 1, 1, 1])));
+
+    input.f_internal_cummax_helper(&values, &indices, 0)?;
+    assert!(values.equal(&Tensor::from_slice(&[3i64, 3, 4, 4])));
+    assert!(indices.equal(&Tensor::from_slice(&[0i64, 0, 2, 2])));
+    Ok(())
+}
+
+#[test]
+fn generated_sparse_coo_validation() -> tch::Result<()> {
+    let indices = Tensor::from_slice(&[0i64, 1]).reshape([1, 2]);
+    let values = Tensor::from_slice(&[1f32, 2.]);
+    Tensor::f_internal_validate_sparse_coo_tensor_args(&indices, &values, [2], true, false)?;
+    assert!(Tensor::f_internal_validate_sparse_coo_tensor_args(
+        &indices,
+        &values,
+        [1],
+        true,
+        false,
+    )
+    .is_err());
+    Ok(())
+}
+
+#[test]
 fn generator_state_replays_sampling() -> tch::Result<()> {
     let mut generator = Generator::new(Device::Cpu, 123)?;
     let state = generator.state()?;
