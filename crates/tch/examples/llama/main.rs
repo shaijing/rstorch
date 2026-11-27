@@ -8,7 +8,7 @@
 // https://huggingface.co/hf-internal-testing/llama-tokenizer/blob/main/tokenizer.json
 //
 // In order to convert the llama weights to a .safetensors file, run:
-// python examples/llama/convert_checkpoint.py ..../LLaMA/7B/consolidated.00.pth
+// python crates/tch/examples/llama/convert_checkpoint.py ..../LLaMA/7B/consolidated.00.pth
 use anyhow::Result;
 use clap::Parser;
 use tch::nn::{self, Module};

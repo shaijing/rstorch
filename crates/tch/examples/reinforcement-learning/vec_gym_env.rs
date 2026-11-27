@@ -21,7 +21,8 @@ impl VecGymEnv {
         let py = gil.python();
         let sys = py.import("sys")?;
         let path = sys.get(py, "path")?;
-        let _ = path.call_method(py, "append", ("examples/reinforcement-learning",), None)?;
+        let module_dir = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/reinforcement-learning");
+        let _ = path.call_method(py, "append", (module_dir,), None)?;
         let gym = py.import("atari_wrappers")?;
         let env = gym.call(py, "make", (name, img_dir, nprocesses), None)?;
         let action_space = env.getattr(py, "action_space")?;

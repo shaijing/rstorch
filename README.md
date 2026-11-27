@@ -16,6 +16,16 @@ rust bindings could then be developed on top of this. The
 The code generation part for the C api on top of libtorch comes from
 [ocaml-torch](https://github.com/LaurentMazare/ocaml-torch).
 
+## Workspace layout
+
+- `crates/tch` contains the Rust API, integration tests, and examples.
+- `crates/torch-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
+- `crates/pyo3-tch` contains the PyO3 integration.
+
+From the repository root, `cargo test` and `cargo run --example basics`
+select `tch` by default. Run `make gen` from the root to regenerate the
+bindings from the PyTorch declarations in `third_party/pytorch`.
+
 ## Getting Started
 
 This crate requires the C++ PyTorch library (libtorch) in version *v2.13.0* to be available on

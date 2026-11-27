@@ -23,5 +23,5 @@ You can load and run the saved model in Python.
 You can run the script by the following command. 
 Please ensure that `torch` and `torchvision` are installed in your environment before running.
 ```bash
-python ./examples/jit-trace/test.py
+python crates/tch/examples/jit-trace/test.py
 ```

@@ -6,8 +6,8 @@ clean: .FORCE
 
 gen: .FORCE
 	dune exec gen/gen.exe
-	rustfmt src/wrappers/tensor_fallible_generated.rs
-	rustfmt src/wrappers/tensor_generated.rs
-	rustfmt torch-sys/src/c_generated.rs
+	rustfmt crates/tch/src/wrappers/tensor_fallible_generated.rs
+	rustfmt crates/tch/src/wrappers/tensor_generated.rs
+	rustfmt crates/torch-sys/src/c_generated.rs
 
 .FORCE:
