@@ -356,17 +356,36 @@ impl SystemInfo {
     }
 
     fn make(&self, out_dir: &Path) {
-        println!("cargo:rerun-if-changed=libtch/torch_python.cpp");
-        println!("cargo:rerun-if-changed=libtch/torch_python.h");
-        println!("cargo:rerun-if-changed=libtch/torch_api.cpp");
-        println!("cargo:rerun-if-changed=libtch/torch_api.h");
-        println!("cargo:rerun-if-changed=libtch/stb_image_write.h");
-        println!("cargo:rerun-if-changed=libtch/stb_image_resize.h");
-        println!("cargo:rerun-if-changed=libtch/stb_image.h");
-        let mut c_files =
-            vec![PathBuf::from("libtch/torch_api.cpp"), out_dir.join("torch_api_generated.cpp")];
+        println!("cargo:rerun-if-changed=cpp");
+        let mut c_files: Vec<PathBuf> = [
+            "cpp/torch/amp/autocast.cpp",
+            "cpp/torch/amp/unscale.cpp",
+            "cpp/torch/autograd/grad.cpp",
+            "cpp/torch/backends/context.cpp",
+            "cpp/torch/cuda/context.cpp",
+            "cpp/torch/cuda/event.cpp",
+            "cpp/torch/cuda/stream.cpp",
+            "cpp/torch/device.cpp",
+            "cpp/torch/error.cpp",
+            "cpp/torch/jit/graph_executor.cpp",
+            "cpp/torch/jit/ivalue.cpp",
+            "cpp/torch/jit/module.cpp",
+            "cpp/torch/jit/tracer.cpp",
+            "cpp/torch/optim/optimizer.cpp",
+            "cpp/torch/parallel.cpp",
+            "cpp/torch/random/generator.cpp",
+            "cpp/torch/scalar.cpp",
+            "cpp/torch/serialize/archive.cpp",
+            "cpp/torch/storage.cpp",
+            "cpp/torch/tensor.cpp",
+            "cpp/vision/image.cpp",
+        ]
+        .into_iter()
+        .map(PathBuf::from)
+        .collect();
+        c_files.push(out_dir.join("torch_api_generated.cpp"));
         if cfg!(feature = "python-extension") {
-            c_files.push(PathBuf::from("libtch/torch_python.cpp"))
+            c_files.push(PathBuf::from("cpp/torch/python/torch_python.cpp"));
         }
 
         match self.os {
@@ -379,7 +398,7 @@ impl SystemInfo {
                     .cpp(true)
                     .pic(true)
                     .warnings(false)
-                    .include("libtch")
+                    .include("cpp")
                     .includes(&self.libtorch_include_dirs)
                     .flag(format!("-Wl,-rpath={}", self.libtorch_lib_dir.display()))
                     .flag("-std=c++17")
@@ -396,7 +415,7 @@ impl SystemInfo {
                     .cpp(true)
                     .pic(true)
                     .warnings(false)
-                    .include("libtch")
+                    .include("cpp")
                     .includes(&self.libtorch_include_dirs)
                     .flag("/std:c++17")
                     .flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT")
