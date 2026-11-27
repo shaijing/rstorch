@@ -8,8 +8,8 @@ pub struct LayerNormConfig {
     pub cudnn_enabled: bool,
     pub eps: f64,
     pub elementwise_affine: bool,
-    pub ws_init: super::Init,
-    pub bs_init: super::Init,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: crate::nn::Init,
 }
 
 impl Default for LayerNormConfig {
@@ -18,8 +18,8 @@ impl Default for LayerNormConfig {
             cudnn_enabled: true,
             eps: 1e-5,
             elementwise_affine: true,
-            ws_init: super::Init::Const(1.),
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::Init::Const(1.),
+            bs_init: crate::nn::Init::Const(0.),
         }
     }
 }
@@ -33,7 +33,7 @@ pub struct LayerNorm {
     pub normalized_shape: Vec<i64>,
 }
 
-pub fn layer_norm<'a, T: Borrow<super::Path<'a>>>(
+pub fn layer_norm<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     normalized_shape: Vec<i64>,
     config: LayerNormConfig,

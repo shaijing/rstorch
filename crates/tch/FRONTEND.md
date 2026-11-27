@@ -1,0 +1,34 @@
+# PyTorch frontend map
+
+Use this map to find the Rust equivalent of a PyTorch Python module. Check the
+`Tensor` methods before treating a missing frontend module as a missing
+operator. Run `just gen` from the workspace root to inspect the generated
+`tensor_generated/` and `tensor_fallible_generated/` files under
+`target/tch-generated/`. Bindings use the bundled PyTorch 2.13 declarations.
+
+| PyTorch Python frontend | tch source | Entry points and coverage |
+| --- | --- | --- |
+| `torch.Tensor`, `torch.functional` | [tensor/](src/tensor/) | `tch::Tensor` combines handwritten methods and generated ATen bindings. Python free functions may be associated functions or methods on `Tensor`. |
+| `torch.nn.modules`, `torch.nn.init` | [nn/modules/](src/nn/modules/), [nn/init.rs](src/nn/init.rs), [nn/var_store.rs](src/nn/var_store.rs) | `tch::nn` exposes layers, containers, initialization and the `VarStore` parameter registry. `tch::nn::modules` groups layers and module traits. |
+| `torch.optim` | [optim/](src/optim/) | SGD, Adam, AdamW and RMSprop. The same types and constructors are also available through `tch::nn`. |
+| `torch.autograd` | [autograd/](src/autograd/) | Backward calls are on `Tensor`. Gradient tracking controls are exposed by `tch::autograd` and at the crate root. |
+| `torch.amp` | [amp/](src/amp/) | `tch::amp::autocast` and lower-level unscale operations. The high-level `GradScaler` is a coverage gap. |
+| `torch.cuda` | [cuda/](src/cuda/) | CUDA availability, stream and event handles. `Device` also represents CPU, CUDA, MPS and Vulkan devices. |
+| `torch.random` | [random.rs](src/random.rs) | `Generator` and global seeding. Sampling operators are on `Tensor`. |
+| `torch.jit` | [jit/](src/jit/) | `CModule`, `TrainableCModule` and `IValue`. |
+| `torch.serialization`, `torch.storage` | [serialization/](src/serialization/), [storage.rs](src/storage.rs) | Tensor and archive I/O, NumPy and safetensors formats, and a storage handle. Serialization entry points remain on types such as `Tensor`, `VarStore` and `CModule`. |
+| `torch.utils.data` | [utils/data/](src/utils/data/) | Tensor batching and text data utilities, also available as `tch::data`. Python's general `Dataset`/`DataLoader` API has no direct counterpart here. |
+
+## Frontend gaps to check separately
+
+| PyTorch area | Existing tch functionality | Frontend gap |
+| --- | --- | --- |
+| `torch.nn.functional` and layers | `Tensor` exposes operations such as dropout, pooling, loss functions and scaled dot-product attention. | No `nn::functional` namespace. Layer wrappers such as `MultiheadAttention` and `TransformerEncoder` are separate gaps. |
+| `torch.fft`, `torch.linalg`, `torch.special`, `torch.sparse`, `torch.nested` | Generated methods include FFT, SVD, special functions, sparse COO construction and nested tensor operations. | These operator families do not have matching public frontend namespaces. Check individual signatures before assessing operator coverage. |
+| `torch.optim.lr_scheduler` | Optimizers expose learning-rate setters. | No scheduler frontend. |
+| `torch.distributed`, `torch.fx`, `torch.export`, `torch.compile` | TorchScript loading, execution and tracing through `tch::jit`. | These Python frontends have no corresponding tch modules. TorchScript support covers a different workflow. |
+
+[tch::vision](src/vision/) contains models, image I/O and datasets. Its Python
+counterpart is primarily [torchvision](https://github.com/pytorch/vision),
+which is maintained separately from the
+[PyTorch Python frontend](https://github.com/pytorch/pytorch/tree/main/torch).

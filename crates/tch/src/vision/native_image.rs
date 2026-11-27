@@ -1,6 +1,6 @@
-use super::tensor::Tensor;
-use super::utils::path_to_cstring;
+use crate::utils::path_to_cstring;
 use crate::TchError;
+use crate::Tensor;
 use libc::c_int;
 use std::path::Path;
 

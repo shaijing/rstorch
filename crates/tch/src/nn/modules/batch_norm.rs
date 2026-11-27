@@ -9,8 +9,8 @@ pub struct BatchNormConfig {
     pub eps: f64,
     pub momentum: f64,
     pub affine: bool,
-    pub ws_init: super::Init,
-    pub bs_init: super::Init,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: crate::nn::Init,
 }
 
 impl Default for BatchNormConfig {
@@ -20,8 +20,8 @@ impl Default for BatchNormConfig {
             eps: 1e-5,
             momentum: 0.1,
             affine: true,
-            ws_init: super::Init::Uniform { lo: 0., up: 1. },
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::Init::Uniform { lo: 0., up: 1. },
+            bs_init: crate::nn::Init::Const(0.),
         }
     }
 }
@@ -37,7 +37,7 @@ pub struct BatchNorm {
     pub nd: usize,
 }
 
-fn batch_norm<'a, T: Borrow<super::Path<'a>>>(
+fn batch_norm<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     nd: usize,
     out_dim: i64,
@@ -65,7 +65,7 @@ fn batch_norm<'a, T: Borrow<super::Path<'a>>>(
 ///
 /// The input shape is assumed to be (N, C, L). Normalization
 /// is performed over the first batch dimension N.
-pub fn batch_norm1d<'a, T: Borrow<super::Path<'a>>>(
+pub fn batch_norm1d<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     out_dim: i64,
     config: BatchNormConfig,
@@ -77,7 +77,7 @@ pub fn batch_norm1d<'a, T: Borrow<super::Path<'a>>>(
 ///
 /// The input shape is assumed to be (N, C, H, W). Normalization
 /// is performed over the first batch dimension N.
-pub fn batch_norm2d<'a, T: Borrow<super::Path<'a>>>(
+pub fn batch_norm2d<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     out_dim: i64,
     config: BatchNormConfig,
@@ -89,7 +89,7 @@ pub fn batch_norm2d<'a, T: Borrow<super::Path<'a>>>(
 ///
 /// The input shape is assumed to be (N, C, D, H, W). Normalization
 /// is performed over the first batch dimension N.
-pub fn batch_norm3d<'a, T: Borrow<super::Path<'a>>>(
+pub fn batch_norm3d<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     out_dim: i64,
     config: BatchNormConfig,

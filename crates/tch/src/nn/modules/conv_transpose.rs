@@ -1,5 +1,5 @@
 //! A two dimension transposed convolution layer.
-use super::Path;
+use crate::nn::Path;
 use crate::Tensor;
 use std::borrow::Borrow;
 
@@ -13,8 +13,8 @@ pub struct ConvTransposeConfigND<ND> {
     pub groups: i64,
     pub bias: bool,
     pub dilation: ND,
-    pub ws_init: super::Init,
-    pub bs_init: super::Init,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: crate::nn::Init,
 }
 
 /// A transposed convolution configuration using the same values on each dimension.
@@ -29,8 +29,8 @@ impl Default for ConvTransposeConfig {
             dilation: 1,
             groups: 1,
             bias: true,
-            ws_init: super::init::DEFAULT_KAIMING_UNIFORM,
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            bs_init: crate::nn::Init::Const(0.),
         }
     }
 }
@@ -53,7 +53,7 @@ pub type ConvTranspose2D = ConvTransposeND<[i64; 2]>;
 /// A three dimension transposed convolution layer.
 pub type ConvTranspose3D = ConvTransposeND<[i64; 3]>;
 
-fn conv_transpose<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<super::Path<'a>>>(
+fn conv_transpose<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     out_dim: i64,
@@ -71,7 +71,7 @@ fn conv_transpose<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<super::Path<'a>>
 trait Create: std::convert::AsRef<[i64]> + std::marker::Sized {
     fn make_array(i: i64) -> Self;
 
-    fn conv_transpose<'a, T: Borrow<super::Path<'a>>>(
+    fn conv_transpose<'a, T: Borrow<crate::nn::Path<'a>>>(
         vs: T,
         in_dim: i64,
         out_dim: i64,

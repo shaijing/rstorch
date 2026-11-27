@@ -1,5 +1,5 @@
 //! Utility functions to manipulate images.
-use crate::wrappers::image::{load_hwc, load_hwc_from_mem, resize_hwc, save_hwc};
+use super::native_image::{load_hwc, load_hwc_from_mem, resize_hwc, save_hwc};
 use crate::{Device, TchError, Tensor};
 use std::io;
 use std::path::Path;

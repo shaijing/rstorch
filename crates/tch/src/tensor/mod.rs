@@ -2,16 +2,22 @@
 use crate::{Device, Kind, TchError};
 
 mod convert;
+mod core;
+#[allow(clippy::all)]
+mod tensor_fallible_generated {
+    include!(concat!(env!("OUT_DIR"), "/tensor_fallible_generated.rs"));
+}
+#[allow(clippy::all)]
+mod tensor_generated {
+    include!(concat!(env!("OUT_DIR"), "/tensor_generated.rs"));
+}
 pub mod display;
 pub mod index;
 mod iter;
-mod npy;
 mod ops;
-mod safetensors;
 
-pub use super::wrappers::tensor::{
-    autocast, no_grad, no_grad_guard, with_grad, NoGradGuard, Reduction, Tensor,
-};
+pub(crate) use core::add_callback;
+pub use core::{Reduction, Tensor};
 pub use index::{IndexOp, NewAxis, TensorIndexer};
 
 pub trait Shape {

@@ -5,14 +5,18 @@ use std::borrow::Borrow;
 /// Configuration for a linear layer.
 #[derive(Debug, Clone, Copy)]
 pub struct LinearConfig {
-    pub ws_init: super::Init,
-    pub bs_init: Option<super::Init>,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: Option<crate::nn::Init>,
     pub bias: bool,
 }
 
 impl Default for LinearConfig {
     fn default() -> Self {
-        LinearConfig { ws_init: super::init::DEFAULT_KAIMING_UNIFORM, bs_init: None, bias: true }
+        LinearConfig {
+            ws_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            bs_init: None,
+            bias: true,
+        }
     }
 }
 
@@ -24,7 +28,7 @@ pub struct Linear {
 }
 
 /// Creates a new linear layer.
-pub fn linear<'a, T: Borrow<super::Path<'a>>>(
+pub fn linear<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     out_dim: i64,
@@ -34,7 +38,7 @@ pub fn linear<'a, T: Borrow<super::Path<'a>>>(
     let bs = if c.bias {
         let bs_init = c.bs_init.unwrap_or_else(|| {
             let bound = 1.0 / (in_dim as f64).sqrt();
-            super::Init::Uniform { lo: -bound, up: bound }
+            crate::nn::Init::Uniform { lo: -bound, up: bound }
         });
         Some(vs.var("bias", &[out_dim], bs_init))
     } else {

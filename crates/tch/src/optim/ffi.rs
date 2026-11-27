@@ -1,5 +1,5 @@
-use super::tensor::Tensor;
 use crate::TchError;
+use crate::Tensor;
 
 pub struct COptimizer {
     c_optimizer: *mut torch_sys::C_optimizer,

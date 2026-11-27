@@ -1,7 +1,7 @@
 //! Variable stores.
 use super::Init;
+use crate::serialization::ReadSeekAdapter;
 use crate::tensor::Tensor;
-use crate::wrappers::stream::ReadSeekAdapter;
 use crate::{Device, Kind, TchError};
 use std::collections::hash_map::Entry::{Occupied, Vacant};
 use std::collections::HashMap;

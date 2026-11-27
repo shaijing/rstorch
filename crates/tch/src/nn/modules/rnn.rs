@@ -59,10 +59,10 @@ pub struct RNNConfig {
     pub train: bool,
     pub bidirectional: bool,
     pub batch_first: bool,
-    pub w_ih_init: super::Init,
-    pub w_hh_init: super::Init,
-    pub b_ih_init: Option<super::Init>,
-    pub b_hh_init: Option<super::Init>,
+    pub w_ih_init: crate::nn::Init,
+    pub w_hh_init: crate::nn::Init,
+    pub b_ih_init: Option<crate::nn::Init>,
+    pub b_hh_init: Option<crate::nn::Init>,
 }
 
 impl Default for RNNConfig {
@@ -74,15 +74,15 @@ impl Default for RNNConfig {
             train: true,
             bidirectional: false,
             batch_first: true,
-            w_ih_init: super::init::DEFAULT_KAIMING_UNIFORM,
-            w_hh_init: super::init::DEFAULT_KAIMING_UNIFORM,
-            b_ih_init: Some(super::Init::Const(0.)),
-            b_hh_init: Some(super::Init::Const(0.)),
+            w_ih_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            w_hh_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            b_ih_init: Some(crate::nn::Init::Const(0.)),
+            b_hh_init: Some(crate::nn::Init::Const(0.)),
         }
     }
 }
 
-fn rnn_weights<'a, T: Borrow<super::Path<'a>>>(
+fn rnn_weights<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     hidden_dim: i64,
@@ -140,7 +140,7 @@ pub struct LSTM {
 }
 
 /// Creates a LSTM layer.
-pub fn lstm<'a, T: Borrow<super::Path<'a>>>(
+pub fn lstm<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     hidden_dim: i64,
@@ -225,7 +225,7 @@ pub struct GRU {
 }
 
 /// Creates a new GRU layer.
-pub fn gru<'a, T: Borrow<super::Path<'a>>>(
+pub fn gru<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     hidden_dim: i64,

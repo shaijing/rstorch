@@ -1,5 +1,5 @@
 //! N-dimensional convolution layers.
-use super::Path;
+use crate::nn::Path;
 use crate::{TchError, Tensor};
 use std::borrow::Borrow;
 
@@ -48,8 +48,8 @@ pub struct ConvConfigND<ND> {
     pub dilation: ND,
     pub groups: i64,
     pub bias: bool,
-    pub ws_init: super::Init,
-    pub bs_init: super::Init,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: crate::nn::Init,
     pub padding_mode: PaddingMode,
 }
 
@@ -64,8 +64,8 @@ impl Default for ConvConfig {
             dilation: 1,
             groups: 1,
             bias: true,
-            ws_init: super::init::DEFAULT_KAIMING_UNIFORM,
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            bs_init: crate::nn::Init::Const(0.),
             padding_mode: PaddingMode::Zeros,
         }
     }
@@ -79,8 +79,8 @@ impl Default for ConvConfigND<[i64; 2]> {
             dilation: [1, 1],
             groups: 1,
             bias: true,
-            ws_init: super::init::DEFAULT_KAIMING_UNIFORM,
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::init::DEFAULT_KAIMING_UNIFORM,
+            bs_init: crate::nn::Init::Const(0.),
             padding_mode: PaddingMode::Zeros,
         }
     }
@@ -111,7 +111,7 @@ pub type Conv2D = Conv<[i64; 2]>;
 pub type Conv3D = Conv<[i64; 3]>;
 
 /// Creates a new convolution layer for any number of dimensions.
-pub fn conv<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<super::Path<'a>>>(
+pub fn conv<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     in_dim: i64,
     out_dim: i64,
@@ -136,7 +136,7 @@ pub fn conv<'a, ND: std::convert::AsRef<[i64]>, T: Borrow<super::Path<'a>>>(
 trait Create: std::convert::AsRef<[i64]> + std::marker::Sized {
     fn make_array(i: i64) -> Self;
 
-    fn conv<'a, T: Borrow<super::Path<'a>>>(
+    fn conv<'a, T: Borrow<crate::nn::Path<'a>>>(
         vs: T,
         in_dim: i64,
         out_dim: i64,

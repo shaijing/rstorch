@@ -32,3 +32,5 @@ pub mod dinov2;
 
 #[cfg(feature = "image")]
 mod rust_image;
+
+mod native_image;

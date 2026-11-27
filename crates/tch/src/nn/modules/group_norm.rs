@@ -9,8 +9,8 @@ pub struct GroupNormConfig {
     pub cudnn_enabled: bool,
     pub eps: f64,
     pub affine: bool,
-    pub ws_init: super::Init,
-    pub bs_init: super::Init,
+    pub ws_init: crate::nn::Init,
+    pub bs_init: crate::nn::Init,
 }
 
 impl Default for GroupNormConfig {
@@ -19,8 +19,8 @@ impl Default for GroupNormConfig {
             cudnn_enabled: true,
             eps: 1e-5,
             affine: true,
-            ws_init: super::Init::Const(1.),
-            bs_init: super::Init::Const(0.),
+            ws_init: crate::nn::Init::Const(1.),
+            bs_init: crate::nn::Init::Const(0.),
         }
     }
 }
@@ -35,7 +35,7 @@ pub struct GroupNorm {
     pub num_channels: i64,
 }
 
-pub fn group_norm<'a, T: Borrow<super::Path<'a>>>(
+pub fn group_norm<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     num_groups: i64,
     num_channels: i64,

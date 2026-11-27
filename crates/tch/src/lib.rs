@@ -1,35 +1,47 @@
 #[macro_use]
 extern crate lazy_static;
 
-pub mod data;
+#[macro_use]
+pub mod utils;
 
+pub mod amp;
+pub mod autograd;
+pub mod cuda;
+mod device;
 mod error;
-pub use error::TchError;
-pub type Result<T> = std::result::Result<T, error::TchError>;
-
-pub(crate) mod wrappers;
-pub use wrappers::device::{Cuda, Device};
-pub use wrappers::execution::{CudaEvent, CudaStream, Generator};
-pub use wrappers::jit::{self, CModule, IValue, TrainableCModule};
-pub use wrappers::kind::{self, Kind, QScheme};
-pub use wrappers::layout::Layout;
-pub use wrappers::memory_format::MemoryFormat;
-pub use wrappers::optimizer::COptimizer;
+pub mod jit;
+pub mod kind;
+mod layout;
+mod memory_format;
+pub mod nn;
+pub mod optim;
 #[cfg(feature = "python-extension")]
-pub use wrappers::python;
-pub use wrappers::scalar::Scalar;
-pub use wrappers::storage::Storage;
-pub use wrappers::utils;
-pub use wrappers::{
+pub mod python;
+pub mod random;
+mod scalar;
+mod serialization;
+mod storage;
+mod tensor;
+pub mod vision;
+
+pub use amp::autocast;
+pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};
+pub use cuda::{Cuda, CudaEvent, CudaStream};
+pub use device::Device;
+pub use error::TchError;
+pub use jit::{CModule, IValue, TrainableCModule};
+pub use kind::{Kind, QScheme};
+pub use layout::Layout;
+pub use memory_format::MemoryFormat;
+pub use optim::COptimizer;
+pub use random::Generator;
+pub use scalar::Scalar;
+pub use storage::Storage;
+pub use tensor::{display, index, IndexOp, NewAxis, Reduction, Shape, Tensor, TensorIndexer};
+pub use utils::data;
+pub use utils::{
     get_num_interop_threads, get_num_threads, manual_seed, set_num_interop_threads,
     set_num_threads, QEngine,
 };
 
-mod tensor;
-pub use tensor::{
-    autocast, display, index, no_grad, no_grad_guard, with_grad, IndexOp, NewAxis, NoGradGuard,
-    Reduction, Shape, Tensor, TensorIndexer,
-};
-
-pub mod nn;
-pub mod vision;
+pub type Result<T> = std::result::Result<T, TchError>;

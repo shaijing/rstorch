@@ -1,6 +1,6 @@
 //! Optimizers to be used for gradient-descent based training.
-use super::var_store::{VarStore, Variables};
-use crate::wrappers::optimizer::COptimizer;
+use super::COptimizer;
+use crate::nn::{VarStore, Variables};
 use crate::{TchError, Tensor};
 use std::sync::{Arc, Mutex};
 

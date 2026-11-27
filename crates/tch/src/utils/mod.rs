@@ -1,3 +1,7 @@
+pub mod data;
+
+pub use crate::random::manual_seed;
+
 use crate::TchError;
 use libc::c_char;
 use std::io;
@@ -26,7 +30,7 @@ pub(super) fn read_and_clean_error() -> Result<(), TchError> {
 macro_rules! unsafe_torch {
     ($e:expr) => {{
         let v = unsafe { $e };
-        crate::wrappers::utils::read_and_clean_error().unwrap();
+        $crate::utils::read_and_clean_error().unwrap();
         v
     }};
 }
@@ -34,7 +38,7 @@ macro_rules! unsafe_torch {
 macro_rules! unsafe_torch_err {
     ($e:expr) => {{
         let v = unsafe { $e };
-        crate::wrappers::utils::read_and_clean_error()?;
+        $crate::utils::read_and_clean_error()?;
         v
     }};
 }
@@ -52,11 +56,6 @@ pub(super) fn path_to_cstring<T: AsRef<std::path::Path>>(
             "path {path:?} cannot be converted to UTF-8"
         )))),
     }
-}
-
-/// Sets the random seed used by torch.
-pub fn manual_seed(seed: i64) {
-    unsafe_torch!(torch_sys::at_manual_seed(seed))
 }
 
 /// Get the number of threads used by torch for inter-op parallelism.

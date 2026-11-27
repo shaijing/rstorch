@@ -18,7 +18,8 @@ The original code generation rules for the C API on top of LibTorch come from
 
 ## Workspace layout
 
-- `crates/tch` contains the Rust API, integration tests, and examples.
+- `crates/tch` contains the Rust API, integration tests, and examples. See the
+  [PyTorch frontend map](crates/tch/FRONTEND.md) for module locations and coverage gaps.
 - `crates/torch-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
 - `crates/pyo3-tch` contains the PyO3 integration.
 

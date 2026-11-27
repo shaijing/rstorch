@@ -7,7 +7,7 @@ use std::borrow::Borrow;
 pub struct EmbeddingConfig {
     pub sparse: bool,
     pub scale_grad_by_freq: bool,
-    pub ws_init: super::Init,
+    pub ws_init: crate::nn::Init,
     pub padding_idx: i64,
 }
 
@@ -16,7 +16,7 @@ impl Default for EmbeddingConfig {
         EmbeddingConfig {
             sparse: false,
             scale_grad_by_freq: false,
-            ws_init: super::Init::Randn { mean: 0., stdev: 1. },
+            ws_init: crate::nn::Init::Randn { mean: 0., stdev: 1. },
             padding_idx: -1,
         }
     }
@@ -32,7 +32,7 @@ pub struct Embedding {
     config: EmbeddingConfig,
 }
 
-pub fn embedding<'a, T: Borrow<super::Path<'a>>>(
+pub fn embedding<'a, T: Borrow<crate::nn::Path<'a>>>(
     vs: T,
     num_embeddings: i64,
     embedding_dim: i64,
