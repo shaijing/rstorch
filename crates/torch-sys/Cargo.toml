@@ -16,18 +16,14 @@ features = ["doc-only"]
 
 [features]
 doc-only = []
-download-libtorch = ["serde", "serde_json", "ureq"]
+download-libtorch = ["serde", "serde_json", "ureq", "torch-sys-build/download-libtorch"]
+serde = ["torch-sys-build/serde"]
+serde_json = ["torch-sys-build/serde_json"]
+ureq = ["torch-sys-build/ureq"]
 python-extension = []
 
 [dependencies]
 libc = "0.2.0"
 
 [build-dependencies]
-anyhow = "^1.0.60"
-cc = "1.2"
-serde = { version = "1.0", features = ["derive"], optional = true }
-serde_json = { version = "1.0", optional = true }
-tch-gen = { path = "../tch-gen", version = "0.26.0" }
-tch-gen-declarations = { path = "../../third_party/pytorch", version = "0.26.0" }
-ureq = { version = "2.6", features = ["json"], optional = true }
-zip = "0.6"
+torch-sys-build = { path = "../torch-sys-build", version = "0.26.0" }

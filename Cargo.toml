@@ -5,6 +5,7 @@ members = [
     "crates/tch-gen",
     "third_party/pytorch",
     "crates/torch-sys",
+    "crates/torch-sys-build",
     "crates/pyo3-tch",
     "crates/tch/examples/python-extension",
 ]
