@@ -1,5 +1,9 @@
 #include "torch_api.h"
 #include <ATen/autocast_mode.h>
+#include <ATen/CPUGeneratorImpl.h>
+#include <c10/core/StreamGuard.h>
+#include <c10/core/impl/VirtualGuardImpl.h>
+#include <mutex>
 #include <stdexcept>
 #include <torch/csrc/autograd/engine.h>
 #include <torch/csrc/jit/codegen/cuda/interface.h>
@@ -31,6 +35,23 @@ char *get_and_reset_last_err() {
 }
 
 void at_manual_seed(int64_t seed) { torch::manual_seed(seed); }
+
+void TensorListDeleter::operator()(tensor *list) const noexcept {
+  if (list) {
+    for (tensor *item = list; *item != nullptr; ++item)
+      delete *item;
+    free(list);
+  }
+}
+
+std::unique_ptr<tensor[], TensorListDeleter> pack_tensor_list(const std::vector<torch::Tensor>& tensors) {
+  std::unique_ptr<tensor[], TensorListDeleter> list(
+      static_cast<tensor *>(calloc(tensors.size() + 1, sizeof(tensor))));
+  if (!list) throw std::bad_alloc();
+  for (size_t i = 0; i < tensors.size(); ++i)
+    list[i] = new torch::Tensor(tensors[i]);
+  return list;
+}
 
 vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len) {
   vector<torch::Tensor> result;
@@ -854,6 +875,108 @@ int atc_cuda_is_available() {
 int atc_cudnn_is_available() {
   PROTECT(return torch::cuda::cudnn_is_available();)
   return -1;
+}
+
+generator at_generator_new(int device, uint64_t seed, int use_default) {
+  PROTECT(
+    auto d = device_of_int(device);
+    auto& context = at::globalContext();
+    if (use_default) return new at::Generator(context.defaultGenerator(d));
+    if (d.is_cpu()) return new at::Generator(at::detail::createCPUGenerator(seed));
+    context.lazyInitDevice(d.type());
+    auto gen = context.getAcceleratorHooksInterface(d.type()).getNewGenerator(d.index());
+    gen.set_current_seed(seed);
+    return new at::Generator(std::move(gen));
+  )
+  return nullptr;
+}
+
+void at_generator_free(generator gen) { delete gen; }
+
+void at_generator_seed(generator gen, uint64_t seed) {
+  PROTECT(std::scoped_lock lock(gen->mutex()); gen->set_current_seed(seed);)
+}
+
+tensor at_generator_get_state(generator gen) {
+  PROTECT(std::scoped_lock lock(gen->mutex()); return new torch::Tensor(gen->get_state());)
+  return nullptr;
+}
+
+void at_generator_set_state(generator gen, tensor state) {
+  PROTECT(
+    auto aligned = state->clone();
+    std::scoped_lock lock(gen->mutex());
+    gen->set_state(aligned);
+  )
+}
+
+torch_stream at_cuda_stream_new(int index, int source, int high_priority) {
+  PROTECT(
+    c10::impl::VirtualGuardImpl cuda(c10::DeviceType::CUDA);
+    TORCH_CHECK(index >= 0 && index < cuda.deviceCount(), "invalid CUDA device index: ", index);
+    const auto device = c10::Device(c10::DeviceType::CUDA, index);
+    switch (source) {
+      case 0: return new c10::Stream(cuda.getStream(device));
+      case 1: return new c10::Stream(cuda.getDefaultStream(device));
+      case 2: return new c10::Stream(cuda.getStreamFromGlobalPool(device, high_priority != 0));
+      default: TORCH_CHECK(false, "invalid stream source");
+    }
+  )
+  return nullptr;
+}
+
+void at_cuda_stream_free(torch_stream stream) { delete stream; }
+
+void *at_cuda_stream_guard(torch_stream stream) {
+  PROTECT(return new c10::StreamGuard(*stream);)
+  return nullptr;
+}
+
+void at_cuda_stream_unguard(void *guard) { delete static_cast<c10::StreamGuard *>(guard); }
+
+int at_cuda_stream_query(torch_stream stream) {
+  PROTECT(return stream->query();)
+  return 0;
+}
+
+void at_cuda_stream_synchronize(torch_stream stream) { PROTECT(stream->synchronize();) }
+
+void *at_cuda_stream_raw(torch_stream stream) {
+  PROTECT(return stream->native_handle();)
+  return nullptr;
+}
+
+torch_event at_cuda_event_new(int timing) {
+  PROTECT(return new c10::Event(c10::DeviceType::CUDA,
+      timing ? c10::EventFlag::BACKEND_DEFAULT : c10::EventFlag::PYTORCH_DEFAULT);)
+  return nullptr;
+}
+
+void at_cuda_event_free(torch_event event) { delete event; }
+
+void at_cuda_event_record(torch_event event, torch_stream stream) {
+  PROTECT(event->record(*stream);)
+}
+
+void at_cuda_event_wait(torch_event event, torch_stream stream) {
+  PROTECT(event->block(*stream);)
+}
+
+int at_cuda_event_query(torch_event event) {
+  PROTECT(return event->query();)
+  return 0;
+}
+
+void at_cuda_event_synchronize(torch_event event) { PROTECT(event->synchronize();) }
+
+double at_cuda_event_elapsed(torch_event start, torch_event end) {
+  PROTECT(
+    TORCH_CHECK(start->flag() == c10::EventFlag::BACKEND_DEFAULT &&
+        end->flag() == c10::EventFlag::BACKEND_DEFAULT, "both events must enable timing");
+    TORCH_CHECK(start->device_index() == end->device_index(), "events must be on the same device");
+    return start->elapsedTime(*end);
+  )
+  return 0;
 }
 
 void atc_manual_seed(uint64_t seed) {

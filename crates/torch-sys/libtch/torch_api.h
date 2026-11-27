@@ -5,12 +5,16 @@
 #ifdef __cplusplus
 #include<torch/torch.h>
 #include<stdexcept>
+#include<c10/core/Event.h>
 using namespace std;
 extern thread_local char *torch_last_err;
 
 extern "C" {
 typedef torch::Tensor *tensor;
 typedef torch::Scalar *scalar;
+typedef at::Generator *generator;
+typedef c10::Stream *torch_stream;
+typedef c10::Event *torch_event;
 typedef torch::optim::Optimizer *optimizer;
 typedef torch::jit::script::Module *module;
 typedef torch::jit::IValue *ivalue;
@@ -24,9 +28,34 @@ typedef torch::jit::IValue *ivalue;
 typedef void *tensor;
 typedef void *optimizer;
 typedef void *scalar;
+typedef void *generator;
+typedef void *torch_stream;
+typedef void *torch_event;
 typedef void *module;
 typedef void *ivalue;
 #endif
+
+generator at_generator_new(int device, uint64_t seed, int use_default);
+void at_generator_free(generator);
+void at_generator_seed(generator, uint64_t seed);
+tensor at_generator_get_state(generator);
+void at_generator_set_state(generator, tensor state);
+
+torch_stream at_cuda_stream_new(int device, int source, int high_priority);
+void at_cuda_stream_free(torch_stream);
+void *at_cuda_stream_guard(torch_stream);
+void at_cuda_stream_unguard(void *);
+int at_cuda_stream_query(torch_stream);
+void at_cuda_stream_synchronize(torch_stream);
+void *at_cuda_stream_raw(torch_stream);
+
+torch_event at_cuda_event_new(int timing);
+void at_cuda_event_free(torch_event);
+void at_cuda_event_record(torch_event, torch_stream);
+void at_cuda_event_wait(torch_event, torch_stream);
+int at_cuda_event_query(torch_event);
+void at_cuda_event_synchronize(torch_event);
+double at_cuda_event_elapsed(torch_event start, torch_event end);
 
 char *get_and_reset_last_err(); // thread-local
 void at_manual_seed(int64_t);
@@ -287,6 +316,14 @@ bool tch_read_stream_read(void *stream_ptr, uint8_t *buf, size_t size, size_t *n
 
 #ifdef __cplusplus
 };
+
+inline int64_t concrete_size(int64_t size) { return size; }
+inline int64_t concrete_size(const c10::SymInt& size) { return size.expect_int(); }
+
+struct TensorListDeleter {
+  void operator()(tensor *list) const noexcept;
+};
+std::unique_ptr<tensor[], TensorListDeleter> pack_tensor_list(const std::vector<torch::Tensor>& tensors);
 
 std::vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len);
 std::vector<torch::Scalar> of_carray_scalar(const scalar *values, int len);

@@ -56,26 +56,15 @@ const PREFIXED_FUNCTIONS: &[&str] =
 
 const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm"];
 
-const EXCLUDED_PREFIXES: &[&str] = &[
-    "_thnn_",
-    "_th_",
-    "thnn_",
-    "th_",
-    "_amp_foreach",
-    "_nested_tensor",
-    "_fused_adam",
-    "_fused_adagrad",
-    "sym_",
-    "_fused_sgd",
-    "fbgemm_",
-];
+const EXCLUDED_PREFIXES: &[&str] =
+    &["_thnn_", "_th_", "thnn_", "th_", "_nested_tensor", "sym_", "fbgemm_"];
 
 const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
 
 use serde::Deserialize;
 use std::collections::{btree_map::Entry, BTreeMap};
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct Declaration {
     name: String,
     operator_name: String,
@@ -86,7 +75,7 @@ struct Declaration {
     returns: Vec<ReturnType>,
 }
 
-#[derive(Deserialize)]
+#[derive(Clone, Deserialize)]
 struct DeclarationArg {
     name: String,
     dynamic_type: String,
@@ -100,7 +89,7 @@ fn present<'de, D: serde::Deserializer<'de>>(value: D) -> Result<bool, D::Error>
     serde::de::IgnoredAny::deserialize(value).map(|_| true)
 }
 
-#[derive(Deserialize)]
+#[derive(Deserialize, Clone)]
 struct ReturnType {
     dynamic_type: String,
 }
@@ -108,6 +97,10 @@ struct ReturnType {
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Type {
     Bool,
+    BoolArray(usize),
+    MemoryFormat,
+    Generator,
+    Stream,
     Int64,
     Int64Option,
     Double,
@@ -135,6 +128,18 @@ impl Type {
         use Type::*;
         Some(match ty.to_ascii_lowercase().as_str() {
             "bool" => Bool,
+            "at::memoryformat" if nullable => MemoryFormat,
+            "at::generator" if nullable => Generator,
+            "at::stream" => Stream,
+            ty if ty.starts_with("::std::array<bool,") => {
+                let len = ty
+                    .strip_prefix("::std::array<bool,")?
+                    .strip_suffix('>')?
+                    .trim()
+                    .parse()
+                    .ok()?;
+                BoolArray(len)
+            }
             "int64_t" if nullable => Int64Option,
             "int64_t" => Int64,
             "double" if nullable => DoubleOption,
@@ -167,10 +172,18 @@ pub(crate) struct Arg {
 }
 
 #[derive(Clone, Copy)]
+pub(crate) enum ReturnItem {
+    Tensor,
+    TensorList,
+    Int64,
+}
+
+#[derive(Clone)]
 pub(crate) enum Returns {
     Void,
     Fixed(usize),
     Dynamic,
+    Tuple(Vec<ReturnItem>),
     Bool,
     Int64,
     Double,
@@ -191,11 +204,34 @@ struct Operator {
 }
 
 impl Declaration {
-    fn operator(self) -> Option<Operator> {
+    fn variants(self) -> impl Iterator<Item = Operator> {
+        let option = if ["celu", "elu", "hardtanh", "leaky_relu", "softplus"]
+            .contains(&self.name.as_str())
+        {
+            Some("params")
+        } else if self.operator_name == "_foreach_clone" {
+            Some("memory_format")
+        } else if self.arguments.iter().any(|a| a.dynamic_type == "at::Generator" && a.has_default)
+        {
+            Some("generator")
+        } else {
+            None
+        };
+        let expanded = option.and_then(|option| self.clone().operator(Some(option)));
+        self.operator(None).into_iter().chain(expanded)
+    }
+
+    fn operator(self, expanded: Option<&str>) -> Option<Operator> {
         if self.deprecated
             || EXCLUDED_FUNCTIONS.contains(&self.name.as_str())
             || EXCLUDED_PREFIXES.iter().any(|prefix| self.name.starts_with(prefix))
-            || EXCLUDED_SUFFIXES.iter().any(|suffix| self.name.ends_with(suffix))
+            || (![
+                "_flash_attention_forward",
+                "_cudnn_attention_forward",
+                "_efficient_attention_forward",
+            ]
+            .contains(&self.name.as_str())
+                && EXCLUDED_SUFFIXES.iter().any(|suffix| self.name.ends_with(suffix)))
         {
             return None;
         }
@@ -222,11 +258,30 @@ impl Declaration {
                 }
                 _ => return None,
             },
+            values
+                if self.name.starts_with("_fused_adam")
+                    || self.name.starts_with("_fused_adagrad")
+                    || self.name.starts_with("_fused_sgd")
+                    || self.name.starts_with("_amp_foreach")
+                    || self.name.contains("attention") =>
+            {
+                let fields = values
+                    .iter()
+                    .map(|value| match value.dynamic_type.as_str() {
+                        "at::Tensor" => Some(ReturnItem::Tensor),
+                        "at::TensorList" => Some(ReturnItem::TensorList),
+                        "int64_t" | "c10::SymInt" => Some(ReturnItem::Int64),
+                        _ => None,
+                    })
+                    .collect::<Option<Vec<_>>>()?;
+                Returns::Tuple(fields)
+            }
             _ => return None,
         };
 
         let explicit_scalars = WITH_OPTIONAL_SCALAR_ARGS.contains(&self.name.as_str())
-            || self.name.starts_with("_foreach_");
+            || self.name.starts_with("_foreach_")
+            || matches!(expanded, Some("params" | "generator"));
         let mut args = Vec::new();
         for arg in self.arguments {
             let default = arg.has_default;
@@ -236,6 +291,16 @@ impl Declaration {
                     if default && NO_TENSOR_OPTIONS.contains(&self.name.as_str()) =>
                 {
                     continue
+                }
+                Some(Type::MemoryFormat) if expanded != Some("memory_format") => continue,
+                Some(Type::Generator) if default && expanded != Some("generator") => continue,
+                Some(Type::BoolArray(_))
+                    if self.name != "_scaled_dot_product_efficient_attention_backward" =>
+                {
+                    if default {
+                        continue;
+                    }
+                    return None;
                 }
                 Some(ty) => ty,
                 None if default => continue,
@@ -251,14 +316,26 @@ impl Declaration {
             args.push(Arg { name, ty });
         }
 
-        let name = match self.operator_name.to_ascii_lowercase().as_str() {
+        let name: String = match self.operator_name.to_ascii_lowercase().as_str() {
             "scatter_reduce" => "_scatter_reduce".into(),
             "scatter_reduce_" => "_scatter_reduce_".into(),
             other => other.into(),
         };
+        let overload = self.overload_name.to_ascii_lowercase();
+        let (name, overload) = if let Some(suffix) = expanded {
+            let (base, ending) = if let Some(base) = name.strip_suffix('_') {
+                (base, "_")
+            } else {
+                (name.as_str(), "")
+            };
+            let overload = if overload.is_empty() { String::new() } else { format!("_{overload}") };
+            (format!("{base}{overload}_with_{suffix}{ending}"), String::new())
+        } else {
+            (name, overload)
+        };
         Some(Operator {
             name,
-            overload: self.overload_name.to_ascii_lowercase(),
+            overload,
             function: Function {
                 prefixed: PREFIXED_FUNCTIONS.contains(&self.name.as_str()),
                 name: self.name,
@@ -300,7 +377,7 @@ pub(crate) fn functions(
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
     let declarations: Vec<Declaration> = serde_yaml::from_str(yaml)?;
     let mut groups = BTreeMap::<_, Vec<_>>::new();
-    for op in methods().chain(declarations.into_iter().filter_map(Declaration::operator)) {
+    for op in methods().chain(declarations.into_iter().flat_map(Declaration::variants)) {
         groups.entry(op.name).or_default().push((op.overload, op.function));
     }
 

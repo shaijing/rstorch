@@ -27,6 +27,10 @@ impl Arg {
             TensorOptList | TensorList => "tensor",
             ScalarList => "const scalar",
             Bool | Device | ScalarType | ScalarTypeOption => return format!("int {n}"),
+            MemoryFormat => return format!("int8_t {n}"),
+            BoolArray(_) => return format!("const uint8_t *{n}"),
+            Generator => return format!("generator {n}"),
+            Stream => return format!("torch_stream {n}"),
             Int64 => return format!("int64_t {n}"),
             Double => return format!("double {n}"),
             Tensor | TensorOption => return format!("tensor {n}"),
@@ -48,6 +52,13 @@ impl Arg {
             LayoutOption => format!("({n} == -1 ? c10::nullopt : c10::optional<at::Layout>(static_cast<at::Layout>({n})))"),
             TensorOption => format!("({n} ? ::std::optional<at::Tensor>(*{n}) : ::std::nullopt)"),
             Bool => format!("(bool){n}"),
+            BoolArray(len) => {
+                let entries = (0..len).map(|i| format!("{n}[{i}] != 0")).collect::<Vec<_>>().join(", ");
+                format!("std::array<bool, {len}>{{{entries}}}")
+            }
+            MemoryFormat => format!("({n} < 0 ? std::nullopt : std::optional<at::MemoryFormat>(static_cast<at::MemoryFormat>({n})))"),
+            Generator => format!("({n} ? std::optional<at::Generator>(*{n}) : std::nullopt)"),
+            Stream => format!("*{n}"),
             IntList => format!("torch::IntArrayRef({n}_data, {n}_len)"),
             IntListOption => format!("{n}_data == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef({n}_data, {n}_len))"),
             DoubleList => format!("at::ArrayRef<double>({n}_data, {n}_len)"),
@@ -69,7 +80,10 @@ impl Arg {
         let n = &self.name;
         let ty = match self.ty {
             Bool | Device | ScalarType | ScalarTypeOption => "c_int",
-            Layout | LayoutOption => "i8",
+            Layout | LayoutOption | MemoryFormat => "i8",
+            BoolArray(_) => "*const u8",
+            Generator => "*mut C_generator",
+            Stream => "*const C_stream",
             Int64 => "i64",
             Double => "f64",
             Tensor | TensorOption => "*mut C_tensor",
@@ -91,6 +105,10 @@ impl Arg {
     fn rust_decl(&self) -> String {
         let ty = match self.ty {
             Bool => "bool",
+            BoolArray(len) => return format!("{}: [bool; {len}]", rust_name(&self.name)),
+            MemoryFormat => "Option<crate::MemoryFormat>",
+            Generator => "Option<&crate::Generator>",
+            Stream => "&crate::CudaStream",
             Int64 if self.name == "reduction" => "crate::Reduction",
             Int64 => "i64",
             Double => "f64",
@@ -125,11 +143,15 @@ impl Arg {
                 "{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr(), {n}.len() as i32"
             ),
             Bool => format!("if {n} {{ 1 }} else {{ 0 }}"),
+            BoolArray(_) => format!("{n}.map(u8::from).as_ptr()"),
+            MemoryFormat => format!("{n}.map_or(-1, |format| format as i8)"),
+            Generator => format!("{n}.map_or(std::ptr::null_mut(), |generator| generator.handle)"),
+            Stream => format!("{n}.handle"),
             ScalarType | Device => format!("{n}.c_int()"),
             ScalarTypeOption => format!("{n}.into().map_or(-1, |s| s.c_int())"),
             TensorOptions => format!("{n}.0.c_int(), {n}.1.c_int()"),
             Int64Option => format!("{n}.unwrap_or(0i64), {n}.is_none() as i8"),
-            DoubleOption => format!("{n}.unwrap_or(std::f64::NAN), {n}.is_none() as i8"),
+            DoubleOption => format!("{n}.unwrap_or(f64::NAN), {n}.is_none() as i8"),
             Str => format!("{n}.as_ptr(), {n}.len() as i32"),
             IntList | IntListOption | DoubleList => format!("{n}.as_ptr(), {n}.len_i32()"),
             TensorOptList => format!("ptr_list_opt({n}).as_ptr(), {n}.len() as i32"),

@@ -9,9 +9,11 @@ pub type Result<T> = std::result::Result<T, error::TchError>;
 
 pub(crate) mod wrappers;
 pub use wrappers::device::{Cuda, Device};
+pub use wrappers::execution::{CudaEvent, CudaStream, Generator};
 pub use wrappers::jit::{self, CModule, IValue, TrainableCModule};
 pub use wrappers::kind::{self, Kind};
 pub use wrappers::layout::Layout;
+pub use wrappers::memory_format::MemoryFormat;
 pub use wrappers::optimizer::COptimizer;
 #[cfg(feature = "python-extension")]
 pub use wrappers::python;

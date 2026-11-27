@@ -7,10 +7,12 @@ pub use utils::{
 };
 
 pub(crate) mod device;
+pub(crate) mod execution;
 pub(crate) mod image;
 pub mod jit;
 pub mod kind;
 pub(crate) mod layout;
+pub(crate) mod memory_format;
 pub(crate) mod optimizer;
 #[cfg(feature = "python-extension")]
 pub mod python;

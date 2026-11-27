@@ -12,6 +12,43 @@ pub struct C_scalar {
     _private: [u8; 0],
 }
 
+#[repr(C)]
+pub struct C_generator {
+    _private: [u8; 0],
+}
+
+#[repr(C)]
+pub struct C_stream {
+    _private: [u8; 0],
+}
+
+#[repr(C)]
+pub struct C_event {
+    _private: [u8; 0],
+}
+
+extern "C" {
+    pub fn at_generator_new(device: c_int, seed: u64, use_default: c_int) -> *mut C_generator;
+    pub fn at_generator_free(generator: *mut C_generator);
+    pub fn at_generator_seed(generator: *mut C_generator, seed: u64);
+    pub fn at_generator_get_state(generator: *mut C_generator) -> *mut C_tensor;
+    pub fn at_generator_set_state(generator: *mut C_generator, state: *mut C_tensor);
+    pub fn at_cuda_stream_new(device: c_int, source: c_int, high_priority: c_int) -> *mut C_stream;
+    pub fn at_cuda_stream_free(stream: *mut C_stream);
+    pub fn at_cuda_stream_guard(stream: *mut C_stream) -> *mut c_void;
+    pub fn at_cuda_stream_unguard(guard: *mut c_void);
+    pub fn at_cuda_stream_query(stream: *mut C_stream) -> c_int;
+    pub fn at_cuda_stream_synchronize(stream: *mut C_stream);
+    pub fn at_cuda_stream_raw(stream: *mut C_stream) -> *mut c_void;
+    pub fn at_cuda_event_new(timing: c_int) -> *mut C_event;
+    pub fn at_cuda_event_free(event: *mut C_event);
+    pub fn at_cuda_event_record(event: *mut C_event, stream: *mut C_stream);
+    pub fn at_cuda_event_wait(event: *mut C_event, stream: *mut C_stream);
+    pub fn at_cuda_event_query(event: *mut C_event) -> c_int;
+    pub fn at_cuda_event_synchronize(event: *mut C_event);
+    pub fn at_cuda_event_elapsed(start: *mut C_event, end: *mut C_event) -> f64;
+}
+
 extern "C" {
     pub fn ats_int(v: i64) -> *mut C_scalar;
     pub fn ats_float(v: f64) -> *mut C_scalar;

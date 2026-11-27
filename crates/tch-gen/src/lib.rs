@@ -4,7 +4,7 @@ mod args;
 mod model;
 
 use args::rust_name;
-use model::{Arg, Function, Returns};
+use model::{Arg, Function, ReturnItem, Returns};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -60,7 +60,7 @@ fn write(out: &Path, name: &str, contents: &str) -> io::Result<()> {
 }
 
 impl Returns {
-    fn primitive(self) -> (&'static str, &'static str, &'static str) {
+    fn primitive(&self) -> (&'static str, &'static str, &'static str) {
         match self {
             Self::Bool => ("int", "c_int", "bool"),
             Self::Int64 => ("int64_t", "i64", "i64"),
@@ -69,13 +69,17 @@ impl Returns {
         }
     }
 
-    fn rust(self, fallible: bool) -> String {
+    fn rust(&self, fallible: bool) -> String {
         let ty = match self {
             Self::Void if !fallible => return String::new(),
             Self::Void => "()".into(),
             Self::Fixed(1) => "Tensor".into(),
-            Self::Fixed(n) => format!("({})", vec!["Tensor"; n].join(", ")),
+            Self::Fixed(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
             Self::Dynamic => "Vec<Tensor>".into(),
+            Self::Tuple(fields) => {
+                let types = fields.iter().map(|field| field.types().2).collect::<Vec<_>>();
+                format!("({})", types.join(", "))
+            }
             primitive => primitive.primitive().2.into(),
         };
         if fallible {
@@ -86,25 +90,38 @@ impl Returns {
     }
 }
 
+impl ReturnItem {
+    fn types(self) -> (&'static str, &'static str, &'static str) {
+        match self {
+            Self::Tensor => ("tensor *", "*mut *mut C_tensor", "Tensor"),
+            Self::TensorList => ("tensor **", "*mut *mut *mut C_tensor", "Vec<Tensor>"),
+            Self::Int64 => ("int64_t *", "*mut i64", "i64"),
+        }
+    }
+}
+
 fn cpp(functions: &Functions) -> (String, String) {
     let mut source = format!("{CPP_HEADER}#include \"torch_api_generated.h\"\n\n");
     let mut header = format!("{CPP_HEADER}#include \"torch_api.h\"\n\nextern \"C\" {{\n");
     for (name, f) in functions {
         let args = f.args.iter().map(Arg::cpp_decl).collect::<Vec<_>>().join(", ");
         let call = f.cpp_call();
-        match f.returns {
+        match &f.returns {
             Returns::Void => {
                 writeln!(header, "void atg_{name}({args});").unwrap();
-                writeln!(source, "void atg_{name}({args}) {{\n  PROTECT(\n    {call};\n  )\n}}\n")
-                    .unwrap();
+                writeln!(source, "void atg_{name}({args}) {{\n  PROTECT(").unwrap();
+                if f.name == "record_stream" {
+                    source.push_str("    TORCH_CHECK(self->defined() && self->device() == s->device(), \"record_stream requires a tensor on the stream device\");\n");
+                }
+                writeln!(source, "    {call};\n  )\n}}\n").unwrap();
             }
             Returns::Fixed(n) => {
                 writeln!(header, "void atg_{name}(tensor *, {args});").unwrap();
                 writeln!(source, "void atg_{name}(tensor *out__, {args}) {{\n  PROTECT(\n    auto outputs__ = {call};").unwrap();
-                if n == 1 {
+                if *n == 1 {
                     source.push_str("    out__[0] = new torch::Tensor(outputs__);\n");
                 } else {
-                    for i in 0..n {
+                    for i in 0..*n {
                         writeln!(
                             source,
                             "    out__[{i}] = new torch::Tensor(std::get<{i}>(outputs__));"
@@ -130,6 +147,41 @@ fn cpp(functions: &Functions) -> (String, String) {
                     "    return out__;\n  )\n  return nullptr;\n}\n\n",
                 ));
             }
+            Returns::Tuple(fields) => {
+                let decl = fields
+                    .iter()
+                    .enumerate()
+                    .map(|(i, field)| format!("{}out_{i}", field.types().0))
+                    .chain(std::iter::once(args))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                writeln!(header, "void atg_{name}({decl});").unwrap();
+                writeln!(
+                    source,
+                    "void atg_{name}({decl}) {{\n  PROTECT(\n    auto outputs = {call};"
+                )
+                .unwrap();
+                for (i, field) in fields.iter().enumerate() {
+                    let result = match field {
+                        ReturnItem::Tensor => {
+                            format!("std::make_unique<torch::Tensor>(std::get<{i}>(outputs))")
+                        }
+                        ReturnItem::TensorList => {
+                            format!("pack_tensor_list(std::get<{i}>(outputs))")
+                        }
+                        ReturnItem::Int64 => format!("concrete_size(std::get<{i}>(outputs))"),
+                    };
+                    writeln!(source, "    auto result_{i} = {result};").unwrap();
+                }
+                for (i, field) in fields.iter().enumerate() {
+                    let release = match field {
+                        ReturnItem::Tensor | ReturnItem::TensorList => ".release()",
+                        ReturnItem::Int64 => "",
+                    };
+                    writeln!(source, "    *out_{i} = result_{i}{release};").unwrap();
+                }
+                source.push_str("  )\n}\n\n");
+            }
             primitive => {
                 let (ty, _, _) = primitive.primitive();
                 writeln!(header, "{ty} atg_{name}({args});").unwrap();
@@ -142,16 +194,26 @@ fn cpp(functions: &Functions) -> (String, String) {
 }
 
 fn ffi(functions: &Functions) -> String {
-    let mut out = format!("{RUST_HEADER}#[allow(clippy::all)]\nuse crate::{{C_scalar, C_tensor}};\nuse libc::c_int;\n\nextern \"C\" {{\n");
+    let mut out = format!("{RUST_HEADER}#[allow(clippy::all, unused_imports)]\nuse crate::{{C_generator, C_scalar, C_stream, C_tensor}};\nuse libc::c_int;\n\nextern \"C\" {{\n");
     for (name, f) in functions {
         let args = f.args.iter().map(Arg::ffi_decl).collect::<Vec<_>>().join(", ");
-        match f.returns {
+        match &f.returns {
             Returns::Void => writeln!(out, "    pub fn atg_{name}({args});"),
             Returns::Fixed(_) => {
                 writeln!(out, "    pub fn atg_{name}(out__: *mut *mut C_tensor, {args});")
             }
             Returns::Dynamic => {
                 writeln!(out, "    pub fn atg_{name}({args}) -> *mut *mut C_tensor;")
+            }
+            Returns::Tuple(fields) => {
+                let decl = fields
+                    .iter()
+                    .enumerate()
+                    .map(|(i, field)| format!("out_{i}: {}", field.types().1))
+                    .chain(std::iter::once(args))
+                    .collect::<Vec<_>>()
+                    .join(", ");
+                writeln!(out, "    pub fn atg_{name}({decl});")
             }
             primitive => {
                 writeln!(out, "    pub fn atg_{name}({args}) -> {};", primitive.primitive().1)
@@ -189,6 +251,23 @@ use torch_sys::*;
 fn wrappers(functions: &Functions, fallible: bool) -> String {
     let mut out = RUST_HEADER.to_owned();
     out.push_str(if fallible { FALLIBLE_IMPORTS } else { WRAPPER_IMPORTS });
+    if fallible && functions.values().any(|f| matches!(f.returns, Returns::Tuple(_))) {
+        out.push_str(
+            r#"#[allow(dead_code)]
+unsafe fn take_tensor_list(list: *mut *mut C_tensor) -> Vec<Tensor> {
+    let mut tensors = Vec::new();
+    let mut cursor = list;
+    while !(*cursor).is_null() {
+        tensors.push(Tensor { c_tensor: *cursor });
+        cursor = cursor.add(1);
+    }
+    libc::free(list.cast());
+    tensors
+}
+
+"#,
+        );
+    }
     out.push_str("impl Tensor {\n");
     for (name, f) in functions {
         let rust = rust_name(name);
@@ -233,7 +312,7 @@ fn wrappers(functions: &Functions, fallible: bool) -> String {
 
 fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<usize>) {
     let args = f.binding_args(receiver);
-    match f.returns {
+    match &f.returns {
         Returns::Dynamic => {
             writeln!(out, "        let c_tensors = unsafe_torch_err!(\n            atg_{name}(\n                {args}));").unwrap();
             out.push_str(
@@ -255,12 +334,35 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
         }
         Returns::Fixed(n) => {
             writeln!(out, "        let mut c_tensors = [std::ptr::null_mut(); {n}];\n        unsafe_torch_err!(\n            atg_{name}(c_tensors.as_mut_ptr(),\n                {args}\n            ));").unwrap();
-            let values = (0..n)
+            let values = (0..*n)
                 .map(|i| format!("Tensor {{ c_tensor: c_tensors[{i}] }}"))
                 .collect::<Vec<_>>()
                 .join(", ");
-            let values = if n == 1 { values } else { format!("({values})") };
+            let values = if *n == 1 { values } else { format!("({values})") };
             writeln!(out, "        Ok({values})").unwrap();
+        }
+        Returns::Tuple(fields) => {
+            for (i, field) in fields.iter().enumerate() {
+                let initial = match field {
+                    ReturnItem::Tensor | ReturnItem::TensorList => "std::ptr::null_mut()",
+                    ReturnItem::Int64 => "0i64",
+                };
+                writeln!(out, "        let mut out_{i} = {initial};").unwrap();
+            }
+            let outputs =
+                (0..fields.len()).map(|i| format!("&mut out_{i}")).collect::<Vec<_>>().join(", ");
+            writeln!(out, "        unsafe_torch_err!(atg_{name}({outputs}, {args}));").unwrap();
+            let values = fields
+                .iter()
+                .enumerate()
+                .map(|(i, field)| match field {
+                    ReturnItem::Tensor => format!("Tensor {{ c_tensor: out_{i} }}"),
+                    ReturnItem::TensorList => format!("unsafe {{ take_tensor_list(out_{i}) }}"),
+                    ReturnItem::Int64 => format!("out_{i}"),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(out, "        Ok(({values}))").unwrap();
         }
         primitive => {
             let result =
