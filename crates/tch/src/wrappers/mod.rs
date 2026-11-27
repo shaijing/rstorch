@@ -17,5 +17,11 @@ pub mod python;
 pub(crate) mod scalar;
 pub(crate) mod stream;
 pub(crate) mod tensor;
-pub(crate) mod tensor_fallible_generated;
-pub(crate) mod tensor_generated;
+#[allow(clippy::all)]
+pub(crate) mod tensor_fallible_generated {
+    include!(concat!(env!("OUT_DIR"), "/tensor_fallible_generated.rs"));
+}
+#[allow(clippy::all)]
+pub(crate) mod tensor_generated {
+    include!(concat!(env!("OUT_DIR"), "/tensor_generated.rs"));
+}

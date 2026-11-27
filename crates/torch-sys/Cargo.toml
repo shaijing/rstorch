@@ -16,6 +16,8 @@ license = "MIT/Apache-2.0"
 libc = "0.2.0"
 
 [build-dependencies]
+tch-gen = { version = "0.26.0", path = "../tch-gen" }
+tch-gen-declarations = { version = "0.26.0", path = "../../third_party/pytorch" }
 anyhow = "^1.0.60"
 cc = "1.2"
 ureq = { version = "2.6", optional = true, features = ["json"] }

@@ -34,6 +34,10 @@ clap = { version = "4.2.4", features = ["derive"], optional = true }
 serde_json = { version = "1.0.96", optional = true }
 memmap2 = { version = "0.6.1", optional = true }
 
+[build-dependencies]
+tch-gen = { version = "0.26.0", path = "../tch-gen" }
+tch-gen-declarations = { version = "0.26.0", path = "../../third_party/pytorch" }
+
 [dev-dependencies]
 anyhow = "^1.0.60"
 

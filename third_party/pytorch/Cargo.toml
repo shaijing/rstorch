@@ -1,0 +1,11 @@
+[package]
+name = "tch-gen-declarations"
+version = "0.26.0"
+edition = "2021"
+license = "BSD-3-Clause"
+description = "PyTorch operator declarations used by the tch build"
+repository = "https://github.com/LaurentMazare/tch-rs"
+include = ["Cargo.toml", "lib.rs", "Declarations-v2.13.0.yaml", "LICENSE"]
+
+[lib]
+path = "lib.rs"

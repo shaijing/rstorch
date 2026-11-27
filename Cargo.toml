@@ -2,6 +2,8 @@
 resolver = "2"
 members = [
     "crates/tch",
+    "crates/tch-gen",
+    "third_party/pytorch",
     "crates/torch-sys",
     "crates/pyo3-tch",
     "crates/tch/examples/python-extension",

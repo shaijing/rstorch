@@ -160,7 +160,9 @@ extern "C" {
     pub fn at_context_version_cudart() -> i64;
 }
 
-pub mod c_generated;
+pub mod c_generated {
+    include!(concat!(env!("OUT_DIR"), "/c_generated.rs"));
+}
 
 extern "C" {
     pub fn get_and_reset_last_err() -> *mut c_char;

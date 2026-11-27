@@ -355,19 +355,18 @@ impl SystemInfo {
         }
     }
 
-    fn make(&self) {
+    fn make(&self, out_dir: &Path) {
         println!("cargo:rerun-if-changed=libtch/torch_python.cpp");
         println!("cargo:rerun-if-changed=libtch/torch_python.h");
-        println!("cargo:rerun-if-changed=libtch/torch_api_generated.cpp");
-        println!("cargo:rerun-if-changed=libtch/torch_api_generated.h");
         println!("cargo:rerun-if-changed=libtch/torch_api.cpp");
         println!("cargo:rerun-if-changed=libtch/torch_api.h");
         println!("cargo:rerun-if-changed=libtch/stb_image_write.h");
         println!("cargo:rerun-if-changed=libtch/stb_image_resize.h");
         println!("cargo:rerun-if-changed=libtch/stb_image.h");
-        let mut c_files = vec!["libtch/torch_api.cpp", "libtch/torch_api_generated.cpp"];
+        let mut c_files =
+            vec![PathBuf::from("libtch/torch_api.cpp"), out_dir.join("torch_api_generated.cpp")];
         if cfg!(feature = "python-extension") {
-            c_files.push("libtch/torch_python.cpp")
+            c_files.push(PathBuf::from("libtch/torch_python.cpp"))
         }
 
         match self.os {
@@ -380,6 +379,7 @@ impl SystemInfo {
                     .cpp(true)
                     .pic(true)
                     .warnings(false)
+                    .include("libtch")
                     .includes(&self.libtorch_include_dirs)
                     .flag(format!("-Wl,-rpath={}", self.libtorch_lib_dir.display()))
                     .flag("-std=c++17")
@@ -396,6 +396,7 @@ impl SystemInfo {
                     .cpp(true)
                     .pic(true)
                     .warnings(false)
+                    .include("libtch")
                     .includes(&self.libtorch_include_dirs)
                     .flag("/std:c++17")
                     .flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT")
@@ -417,6 +418,10 @@ impl SystemInfo {
 }
 
 fn main() -> anyhow::Result<()> {
+    let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
+    tch_gen::generate_sys(tch_gen_declarations::DECLARATIONS, &out_dir)
+        .map_err(|err| anyhow::anyhow!("generate LibTorch bindings: {err}"))?;
+
     if !cfg!(feature = "doc-only") {
         let system_info = SystemInfo::new()?;
         // use_cuda is a hacky way to detect whether cuda is available and
@@ -453,7 +458,7 @@ fn main() -> anyhow::Result<()> {
             si_lib.join("libtorch_hip.so").exists() || si_lib.join("torch_hip.dll").exists();
         println!("cargo:rustc-link-search=native={}", si_lib.display());
 
-        system_info.make();
+        system_info.make(&out_dir);
 
         println!("cargo:rustc-link-lib=static=tch");
         if use_cuda {

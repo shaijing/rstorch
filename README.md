@@ -13,7 +13,7 @@ rust bindings could then be developed on top of this. The
 [changelog](https://github.com/LaurentMazare/tch-rs/blob/main/CHANGELOG.md)
 
 
-The code generation part for the C api on top of libtorch comes from
+The original code generation rules for the C API on top of LibTorch come from
 [ocaml-torch](https://github.com/LaurentMazare/ocaml-torch).
 
 ## Workspace layout
@@ -23,8 +23,15 @@ The code generation part for the C api on top of libtorch comes from
 - `crates/pyo3-tch` contains the PyO3 integration.
 
 From the repository root, `cargo test` and `cargo run --example basics`
-select `tch` by default. Run `make gen` from the root to regenerate the
-bindings from the PyTorch declarations in `third_party/pytorch`.
+select `tch` by default. Cargo uses the Rust build dependency `crates/tch-gen`
+to generate the bindings in each crate's `OUT_DIR`. The build uses
+`third_party/pytorch/Declarations-v2.13.0.yaml` by default. Run `make gen`
+from the root to inspect all generated files in `target/tch-generated`.
+To generate from another snapshot, pass its path and an output directory:
+
+```sh
+make gen DECLARATIONS=third_party/pytorch/Declarations-v2.12.0.yaml GEN_DIR=target/tch-generated-2.12
+```
 
 ## Getting Started
 

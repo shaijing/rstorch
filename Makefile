@@ -4,10 +4,10 @@ test: .FORCE
 clean: .FORCE
 	cargo clean
 
+DECLARATIONS ?= third_party/pytorch/Declarations-v2.13.0.yaml
+GEN_DIR ?= target/tch-generated
+
 gen: .FORCE
-	dune exec gen/gen.exe
-	rustfmt crates/tch/src/wrappers/tensor_fallible_generated.rs
-	rustfmt crates/tch/src/wrappers/tensor_generated.rs
-	rustfmt crates/torch-sys/src/c_generated.rs
+	cargo run --locked -p tch-gen -- "$(DECLARATIONS)" "$(GEN_DIR)"
 
 .FORCE:
