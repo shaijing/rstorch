@@ -25,12 +25,12 @@ The original code generation rules for the C API on top of LibTorch come from
 From the repository root, `cargo test` and `cargo run --example basics`
 select `tch` by default. Cargo uses the Rust build dependency `crates/tch-gen`
 to generate the bindings in each crate's `OUT_DIR`. The build uses
-`third_party/pytorch/Declarations-v2.13.0.yaml` by default. Run `make gen`
+`third_party/pytorch/Declarations-v2.13.0.yaml` by default. Run `just gen`
 from the root to inspect all generated files in `target/tch-generated`.
 To generate from another snapshot, pass its path and an output directory:
 
 ```sh
-make gen DECLARATIONS=third_party/pytorch/Declarations-v2.12.0.yaml GEN_DIR=target/tch-generated-2.12
+just DECLARATIONS=third_party/pytorch/Declarations-v2.12.0.yaml GEN_DIR=target/tch-generated-2.12 gen
 ```
 
 ## Getting Started
