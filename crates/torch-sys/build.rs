@@ -383,7 +383,7 @@ impl SystemInfo {
         .into_iter()
         .map(PathBuf::from)
         .collect();
-        c_files.push(out_dir.join("torch_api_generated.cpp"));
+        c_files.extend(tch_gen::cpp_sources(out_dir));
         if cfg!(feature = "python-extension") {
             c_files.push(PathBuf::from("cpp/torch/python/torch_python.cpp"));
         }

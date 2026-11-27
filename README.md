@@ -27,6 +27,12 @@ select `tch` by default. Cargo uses the Rust build dependency `crates/tch-gen`
 to generate the bindings in each crate's `OUT_DIR`. The build uses
 `third_party/pytorch/Declarations-v2.13.0.yaml` by default. Run `just gen`
 from the root to inspect all generated files in `target/tch-generated`.
+The C++ bridge lives in `torch_api_generated/`, with matching Rust files in
+`c_generated/`, `tensor_generated/`, and `tensor_fallible_generated/`.
+Each filename describes an alphabetical range of operator names. Leading
+underscores are ignored when selecting the range, so `add` and its overloads
+are in `a_b`, and `_softmax` is in `s`.
+The top-level header and Rust modules include the corresponding files.
 To generate from another snapshot, pass its path and an output directory:
 
 ```sh
