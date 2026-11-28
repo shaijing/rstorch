@@ -50,3 +50,16 @@ void at_clear_grad(tensor t) {
 uintptr_t at_tensor_identity(tensor t) {
   return reinterpret_cast<uintptr_t>(t->unsafeGetTensorImpl());
 }
+
+void at_attach_gradient_hook(tensor value, void *context,
+                             tensor (*callback)(void *, const void *),
+                             void (*release)(void *)) {
+  PROTECT(
+    auto owned = std::shared_ptr<void>(context, release);
+    value->register_hook([owned, callback](const torch::Tensor &grad) {
+      std::unique_ptr<torch::Tensor> result(callback(owned.get(), &grad));
+      TORCH_CHECK(result, "Rust gradient hook failed");
+      return *result;
+    });
+  )
+}

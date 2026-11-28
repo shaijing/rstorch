@@ -93,6 +93,12 @@ unsafe extern "C" {
     pub fn at_dim(arg: *mut C_tensor) -> size_t;
     pub fn at_get(arg: *mut C_tensor, index: c_int) -> *mut C_tensor;
     pub fn at_requires_grad(arg: *mut C_tensor) -> c_int;
+    pub fn at_attach_gradient_hook(
+        value: *mut C_tensor,
+        context: *mut libc::c_void,
+        callback: unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void) -> *mut C_tensor,
+        release: unsafe extern "C" fn(*mut libc::c_void),
+    );
     pub fn at_clear_grad(arg: *mut C_tensor);
     pub fn at_tensor_identity(arg: *const C_tensor) -> usize;
     pub fn at_shape(arg: *mut C_tensor, sz: *mut i64);
@@ -231,6 +237,19 @@ unsafe extern "C" {
 }
 
 unsafe extern "C" {
+    pub fn at_linear_cross_entropy_chunked(
+        input: *mut C_tensor,
+        weight: *mut C_tensor,
+        bias: *mut C_tensor,
+        target: *mut C_tensor,
+        class_weight: *mut C_tensor,
+        shape: *const i64,
+        rank: size_t,
+        chunk_size: i64,
+        reduction: i64,
+        ignore: i64,
+        smoothing: f64,
+    ) -> *mut C_tensor;
     pub fn at_save_image(arg: *mut C_tensor, filename: *const c_char) -> c_int;
     pub fn at_load_image(filename: *const c_char) -> *mut C_tensor;
     pub fn at_load_image_from_memory(

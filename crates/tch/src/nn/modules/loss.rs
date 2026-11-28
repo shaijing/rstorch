@@ -407,6 +407,7 @@ pub struct LinearCrossEntropyLoss {
     pub linear: super::Linear,
     pub loss: CrossEntropyLoss,
     logit_shape: Vec<i64>,
+    chunk_size: Option<std::num::NonZeroUsize>,
 }
 
 pub fn linear_cross_entropy_loss<'a>(
@@ -439,25 +440,81 @@ pub fn linear_cross_entropy_loss<'a>(
             ..Default::default()
         },
     );
-    LinearCrossEntropyLoss { linear, loss: config.loss, logit_shape }
+    LinearCrossEntropyLoss { linear, loss: config.loss, logit_shape, chunk_size: None }
+}
+
+impl LinearCrossEntropyLoss {
+    /// Limits the number of batch rows used to compute logits at once.
+    /// Backward recomputes each block and supports first-order gradients.
+    pub fn with_chunk_size(mut self, size: std::num::NonZeroUsize) -> Self {
+        self.chunk_size = Some(size);
+        self
+    }
+
+    pub fn try_forward(&self, input: &Tensor, target: &Tensor) -> crate::Result<Tensor> {
+        if !matches!(input.dim(), 1 | 2) {
+            return Err(crate::TchError::Shape(
+                "linear cross-entropy expects a vector or a matrix".into(),
+            ));
+        }
+        let unbatched = input.dim() == 1;
+        let input = if unbatched { input.f_unsqueeze(0)? } else { input.shallow_clone() };
+        let batch = input.size()[0];
+        let mut shape = vec![batch];
+        shape.extend(&self.logit_shape);
+        let target = if unbatched { target.f_unsqueeze(0)? } else { target.shallow_clone() };
+        let reduction = self.loss.reduction;
+        let loss = if let Some(chunk) =
+            self.chunk_size.filter(|size| i64::try_from(size.get()).is_ok_and(|size| size < batch))
+        {
+            let mut expected = shape.clone();
+            if !target.f_is_floating_point()? {
+                expected.remove(1);
+            }
+            if target.size() != expected {
+                return Err(crate::TchError::Shape(
+                    "linear cross-entropy target has the wrong shape".into(),
+                ));
+            }
+            let optional = |tensor: Option<&Tensor>| {
+                tensor.map_or(std::ptr::null_mut(), |tensor| tensor.c_tensor)
+            };
+            let c_tensor = unsafe_torch_err!(torch_sys::at_linear_cross_entropy_chunked(
+                input.c_tensor,
+                self.linear.ws.c_tensor,
+                optional(self.linear.bs.as_ref()),
+                target.c_tensor,
+                optional(self.loss.weight.as_ref()),
+                shape.as_ptr(),
+                shape.len(),
+                chunk.get() as i64,
+                reduction.to_int(),
+                self.loss.ignore_index,
+                self.loss.label_smoothing,
+            ));
+            Tensor { c_tensor }
+        } else {
+            let logits =
+                input.f_linear(&self.linear.ws, self.linear.bs.as_ref())?.f_reshape(&shape[..])?;
+            logits.f_cross_entropy_loss(
+                &target,
+                self.loss.weight.as_ref(),
+                reduction,
+                self.loss.ignore_index,
+                self.loss.label_smoothing,
+            )?
+        };
+        if unbatched && reduction == Reduction::None {
+            loss.f_squeeze_dim(0)
+        } else {
+            Ok(loss)
+        }
+    }
 }
 
 impl Loss for LinearCrossEntropyLoss {
     fn forward(&self, input: &Tensor, target: &Tensor) -> Tensor {
-        assert!(matches!(input.dim(), 1 | 2), "linear cross-entropy expects a vector or a matrix");
-        let unbatched = input.dim() == 1;
-        let batch = if unbatched { 1 } else { input.size()[0] };
-        let input = if unbatched { input.unsqueeze(0) } else { input.shallow_clone() };
-        let mut shape = vec![batch];
-        shape.extend(&self.logit_shape);
-        let logits = super::Module::forward(&self.linear, &input).reshape(shape);
-        let target = if unbatched { target.unsqueeze(0) } else { target.shallow_clone() };
-        let loss = self.loss.forward(&logits, &target);
-        if unbatched && self.loss.reduction == Reduction::None {
-            loss.squeeze_dim(0)
-        } else {
-            loss
-        }
+        self.try_forward(input, target).unwrap()
     }
 }
 

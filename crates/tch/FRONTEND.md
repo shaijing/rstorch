@@ -23,7 +23,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 
 | PyTorch area | Existing tch functionality | Frontend gap |
 | --- | --- | --- |
-| `torch.nn` | `nn::functional` and the public layer wrappers cover common eager workflows. Linear cross-entropy uses a dense logits tensor. | Lazy layers, SyncBatchNorm, Python-style module hooks and generic module state traversal, and chunked linear cross-entropy are separate gaps. Tensor methods provide additional operators. |
+| `torch.nn` | `nn::functional` and the public layer wrappers cover common eager workflows. Lazy layers materialize through VarStore. SyncBatchNorm synchronizes replicas in one process or uses a caller-provided sum transport. Linear cross-entropy has dense and batch-chunked paths. Rust module wrappers support forward and output-gradient hooks. | Built-in distributed process groups, generic module state traversal, and higher-order gradients through chunked linear cross-entropy are separate gaps. Tensor methods provide additional operators. |
 | `torch.fft`, `torch.linalg`, `torch.special`, `torch.sparse`, `torch.nested` | Generated methods include FFT, SVD, special functions, sparse COO construction and nested tensor operations. | These operator families do not have matching public frontend namespaces. Check individual signatures before assessing operator coverage. |
 | `torch.optim.lr_scheduler` | Optimizers expose learning-rate setters. | No scheduler frontend. |
 | `torch.distributed`, `torch.fx`, `torch.export`, `torch.compile` | TorchScript loading, execution and tracing through `tch::jit`. | These Python frontends have no corresponding tch modules. TorchScript support covers a different workflow. |

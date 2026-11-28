@@ -35,6 +35,12 @@ typedef void *module;
 typedef void *ivalue;
 #endif
 
+tensor at_linear_cross_entropy_chunked(tensor input, tensor weight, tensor bias,
+                                       tensor target, tensor class_weight,
+                                       const int64_t *shape, size_t rank,
+                                       int64_t chunk_size, int64_t reduction,
+                                       int64_t ignore, double smoothing);
+
 generator at_generator_new(int device, uint64_t seed, int use_default);
 void at_generator_free(generator);
 void at_generator_seed(generator, uint64_t seed);
@@ -99,6 +105,9 @@ void at_autocast_exit(int device, const at_autocast_state *previous);
 
 void at_backward(tensor, int, int);
 int at_requires_grad(tensor);
+void at_attach_gradient_hook(tensor value, void *context,
+                             tensor (*callback)(void *, const void *),
+                             void (*release)(void *));
 void at_clear_grad(tensor);
 uintptr_t at_tensor_identity(tensor);
 int at_grad_set_enabled(int);

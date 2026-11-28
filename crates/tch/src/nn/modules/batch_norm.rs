@@ -53,8 +53,16 @@ fn batch_norm<'a, T: Borrow<crate::nn::Path<'a>>>(
     };
     BatchNorm {
         config,
-        running_mean: vs.zeros_no_train("running_mean", &[out_dim]),
-        running_var: vs.ones_no_train("running_var", &[out_dim]),
+        running_mean: vs.add(
+            "running_mean",
+            Tensor::zeros([out_dim], (vs.kind(), vs.device())),
+            false,
+        ),
+        running_var: vs.add(
+            "running_var",
+            Tensor::ones([out_dim], (vs.kind(), vs.device())),
+            false,
+        ),
         ws,
         bs,
         nd,

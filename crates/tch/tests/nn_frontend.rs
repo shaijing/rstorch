@@ -267,3 +267,186 @@ fn linear_cross_entropy_and_parameter_collections_preserve_training() -> Result<
     );
     Ok(())
 }
+
+#[test]
+fn lazy_registration_uses_live_var_store_and_builds_once() -> Result<()> {
+    let mut vs = nn::VarStore::new(Device::Cpu);
+    let lazy = nn::lazy_linear(vs.root() / "linear", 3, Default::default());
+    assert!(!lazy.is_initialized());
+    assert!(vs.variables().is_empty());
+    assert!(lazy.materialize(&Tensor::from(0f64)).is_err());
+    vs.set_kind(Kind::Double);
+    let input = Tensor::ones([2, 4], (Kind::Double, Device::Cpu));
+    lazy.materialize(&input)?;
+    assert!(lazy.is_initialized());
+    assert_eq!(vs.variables()["linear.weight"].size(), [3, 4]);
+    let model = nn::seq_t().add(lazy).add(nn::ReLU);
+    assert_eq!(model.forward_t(&input, true).size(), [2, 3]);
+    assert_eq!(vs.variables().len(), 2);
+
+    let norm = nn::lazy_batch_norm2d(vs.root() / "norm", Default::default());
+    let sample = Tensor::ones([2, 4, 3, 3], (Kind::Double, Device::Cpu));
+    assert_eq!(norm.try_forward_t(&sample, true)?.size(), sample.size());
+    let conv = nn::lazy_conv_transpose2d(vs.root() / "conv", 2, 3, Default::default());
+    assert_eq!(conv.try_forward_t(&sample, false)?.size(), [2, 2, 5, 5]);
+    Ok(())
+}
+
+#[test]
+fn synchronized_batch_norm_matches_concatenated_batch_and_gradient() -> Result<()> {
+    let mut vs = nn::VarStore::new(Device::Cpu);
+    vs.set_kind(Kind::Double);
+    let sync = nn::sync_batch_norm(
+        vs.root(),
+        2,
+        nn::SyncBatchNormConfig { momentum: Some(1.), ..Default::default() },
+    );
+    let input = Tensor::from_slice(&[1f64, -4., 2., 1., 7., 2., 8., 3.])
+        .reshape([4, 2])
+        .set_requires_grad(true);
+    let reference = input.detach().set_requires_grad(true);
+    let reference_output =
+        reference.batch_norm(None::<&Tensor>, None, None, None, true, 0.1, 1e-5, false);
+    let output =
+        sync.try_forward_replicas(&[input.narrow(0, 0, 1), input.narrow(0, 1, 3)], true)?;
+    let output = Tensor::cat(&output, 0);
+    assert!(output.allclose(&reference_output, 1e-12, 1e-12, false));
+    assert!(sync.running_mean.as_ref().unwrap().allclose(
+        &Tensor::from_slice(&[4.5f64, 0.5]),
+        1e-12,
+        1e-12,
+        false
+    ));
+    let factor = Tensor::arange(8, (Kind::Double, Device::Cpu)).reshape([4, 2]);
+    (&output * &factor).sum(Kind::Double).backward();
+    (&reference_output * &factor).sum(Kind::Double).backward();
+    assert!(input.grad().allclose(&reference.grad(), 1e-12, 1e-12, false));
+    assert_eq!(sync.num_batches_tracked.as_ref().unwrap().int64_value(&[]), 1);
+    Ok(())
+}
+
+#[test]
+fn rust_hooks_replace_values_and_scope_gradient_edges() -> Result<()> {
+    use nn::ModuleHooksExt;
+    let x = Tensor::from(2f64).set_requires_grad(true);
+    let mut module = nn::func(|x| x.shallow_clone()).with_hooks();
+    let hook = module.add_pre_hook(|_, x, train| train.then(|| x + 1.));
+    module.add_post_hook(|_, _, output, train| train.then(|| output * 2.));
+    let grad = module.add_gradient_hook(|grad| Some(grad * 3.));
+    let first = module.try_forward_t(&x, true)?;
+    assert_eq!(first.double_value(&[]), 6.);
+    assert!(module.remove_hook(hook));
+    assert!(module.remove_hook(grad));
+    let second = module.try_forward_t(&x, false)?;
+    (first + second).backward();
+    assert_eq!(x.grad().double_value(&[]), 7.);
+    Ok(())
+}
+
+#[test]
+fn chunked_linear_cross_entropy_matches_dense_forward_and_gradients() -> Result<()> {
+    use std::num::NonZeroUsize;
+    use tch::Reduction;
+    for soft in [false, true] {
+        for bias in [false, true] {
+            for reduction in [Reduction::Mean, Reduction::Sum, Reduction::None] {
+                let mut vs = nn::VarStore::new(Device::Cpu);
+                vs.set_kind(Kind::Double);
+                let config = || nn::LinearCrossEntropyConfig {
+                    out_features: vec![2],
+                    bias,
+                    loss: nn::CrossEntropyLoss {
+                        weight: Some(Tensor::from_slice(&[0.5f64, 1., 2.]).set_requires_grad(soft)),
+                        reduction,
+                        label_smoothing: 0.13,
+                        ..Default::default()
+                    },
+                };
+                let mut dense = nn::linear_cross_entropy_loss(vs.root() / "dense", 4, 3, config());
+                let mut chunked =
+                    nn::linear_cross_entropy_loss(vs.root() / "chunked", 4, 3, config())
+                        .with_chunk_size(NonZeroUsize::new(2).unwrap());
+                tch::no_grad(|| {
+                    chunked.linear.ws.copy_(&dense.linear.ws);
+                    if let (Some(c), Some(d)) = (&mut chunked.linear.bs, &mut dense.linear.bs) {
+                        c.copy_(d);
+                    }
+                });
+                let input = (Tensor::arange(20, (Kind::Double, Device::Cpu)).reshape([5, 4]) / 10.)
+                    .set_requires_grad(true);
+                let copy = input.detach().set_requires_grad(true);
+                let target = if soft {
+                    Tensor::full([5, 3, 2], 1. / 3., (Kind::Double, Device::Cpu))
+                        .set_requires_grad(true)
+                } else {
+                    Tensor::from_slice(&[0i64, 1, 2, 0, -100, 1, 1, 0, 1, 2]).reshape([5, 2])
+                };
+                let target_copy = target.detach().set_requires_grad(soft);
+                let expected = dense.try_forward(&input, &target)?;
+                let actual = chunked.try_forward(&copy, &target_copy)?;
+                assert!(
+                    actual.allclose(&expected, 1e-10, 1e-10, false),
+                    "soft={soft} bias={bias} reduction={reduction:?}"
+                );
+                let upstream = if reduction == Reduction::None {
+                    Tensor::arange(10, (Kind::Double, Device::Cpu)).reshape([5, 2]) * 0.3
+                } else {
+                    Tensor::from(0.7f64)
+                };
+                (&expected * &upstream).sum(Kind::Double).f_backward()?;
+                (&actual * &upstream).sum(Kind::Double).f_backward()?;
+                assert!(copy.grad().allclose(&input.grad(), 1e-10, 1e-10, false));
+                assert!(chunked.linear.ws.grad().allclose(
+                    &dense.linear.ws.grad(),
+                    1e-10,
+                    1e-10,
+                    false
+                ));
+                if let (Some(a), Some(b)) = (&chunked.linear.bs, &dense.linear.bs) {
+                    assert!(a.grad().allclose(&b.grad(), 1e-10, 1e-10, false));
+                }
+                if soft {
+                    assert!(target_copy.grad().allclose(&target.grad(), 1e-10, 1e-10, false));
+                    assert!(chunked.loss.weight.unwrap().grad().allclose(
+                        &dense.loss.weight.unwrap().grad(),
+                        1e-10,
+                        1e-10,
+                        false
+                    ));
+                }
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn sync_batch_norm_all_reduce_adapter_participates_in_backward() -> Result<()> {
+    use std::sync::{
+        atomic::{AtomicUsize, Ordering},
+        Arc,
+    };
+
+    #[derive(Debug)]
+    struct Transport(Arc<AtomicUsize>);
+    impl nn::SyncBatchNormAllReduce for Transport {
+        fn all_reduce_sum(&self, x: &Tensor) -> Result<Tensor> {
+            self.0.fetch_add(1, Ordering::SeqCst);
+            Ok(x.shallow_clone())
+        }
+    }
+    let calls = Arc::new(AtomicUsize::new(0));
+    let vs = nn::VarStore::new(Device::Cpu);
+    let norm = nn::sync_batch_norm(vs.root(), 2, Default::default())
+        .with_all_reduce(Transport(Arc::clone(&calls)));
+    let input =
+        Tensor::from_slice(&[1f32, 2., 3., 0., 7., 5.]).reshape([3, 2]).set_requires_grad(true);
+    let output = norm.try_forward_t(&input, true)?;
+    assert_eq!(calls.load(Ordering::SeqCst), 2);
+    output.square().sum(Kind::Float).f_backward()?;
+    assert_eq!(calls.load(Ordering::SeqCst), 4);
+    assert!(input.grad().defined());
+    let _ = norm.try_forward_t(&input, false)?;
+    assert_eq!(calls.load(Ordering::SeqCst), 4);
+    Ok(())
+}

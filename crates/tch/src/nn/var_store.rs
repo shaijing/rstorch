@@ -32,8 +32,7 @@ pub struct Variables {
 #[derive(Debug)]
 pub struct VarStore {
     pub variables_: Arc<Mutex<Variables>>,
-    device: Device,
-    kind: Kind,
+    options: Arc<Mutex<(Device, Kind)>>,
 }
 
 /// A variable store with an associated path for variables naming.
@@ -58,7 +57,10 @@ impl VarStore {
     pub fn new(device: Device) -> VarStore {
         let variables =
             Variables { named_variables: HashMap::new(), trainable_variables: Vec::new() };
-        VarStore { variables_: Arc::new(Mutex::new(variables)), device, kind: Kind::Float }
+        VarStore {
+            variables_: Arc::new(Mutex::new(variables)),
+            options: Arc::new(Mutex::new((device, Kind::Float))),
+        }
     }
 
     pub fn merge(var_stores: Vec<(VarStore, Option<&str>)>) -> Result<VarStore, TchError> {
@@ -100,7 +102,7 @@ impl VarStore {
                 }
             }
             new_var_store.variables_ = Arc::new(Mutex::new(new_variables));
-            new_var_store.device = device;
+            new_var_store.options.lock().unwrap().0 = device;
 
             Ok(new_var_store)
         }
@@ -108,12 +110,12 @@ impl VarStore {
 
     /// Gets the device for this var-store.
     pub fn device(&self) -> Device {
-        self.device
+        self.options.lock().unwrap().0
     }
 
     /// Gets the default kind of new variables
     pub fn kind(&self) -> Kind {
-        self.kind
+        self.options.lock().unwrap().1
     }
 
     /// Returns the number of tensors currently stored on this var-store.
@@ -186,9 +188,9 @@ impl VarStore {
         path: T,
     ) -> Result<HashMap<String, Tensor>, TchError> {
         let named_tensors = match path.as_ref().extension().and_then(|x| x.to_str()) {
-            Some("bin") | Some("pt") => Tensor::loadz_multi_with_device(&path, self.device),
+            Some("bin") | Some("pt") => Tensor::loadz_multi_with_device(&path, self.device()),
             Some("safetensors") => Tensor::read_safetensors(path),
-            Some(_) | None => Tensor::load_multi_with_device(&path, self.device),
+            Some(_) | None => Tensor::load_multi_with_device(&path, self.device()),
         };
         Ok(named_tensors?.into_iter().collect())
     }
@@ -233,7 +235,7 @@ impl VarStore {
     /// - `.bin` or `.pt`: The file is assumed to be in pickle format.
     /// - Otherwise, the file is assumed to be in libtorch C++ module format.
     pub fn load<T: AsRef<std::path::Path>>(&mut self, path: T) -> Result<(), TchError> {
-        if self.device != Device::Mps {
+        if self.device() != Device::Mps {
             self.load_internal(path)
         } else {
             // Current workaround to allow loading in MPS device.
@@ -256,7 +258,7 @@ impl VarStore {
     /// for these tensors are modified.
     pub fn load_from_stream<S: Read + Seek>(&mut self, stream: S) -> Result<(), TchError> {
         let adapter = ReadSeekAdapter::new(stream);
-        let named_tensors = Tensor::load_multi_from_stream_with_device(adapter, self.device)?;
+        let named_tensors = Tensor::load_multi_from_stream_with_device(adapter, self.device())?;
         let named_tensors: HashMap<_, _> = named_tensors.into_iter().collect();
         let mut variables = self.variables_.lock().unwrap();
         for (name, var) in variables.named_variables.iter_mut() {
@@ -336,7 +338,7 @@ impl VarStore {
     /// to the target type.
     pub fn set_kind(&mut self, kind: Kind) {
         self.root().set_kind(kind);
-        self.kind = kind;
+        self.options.lock().unwrap().1 = kind;
     }
 
     /// Casts all float-like variable of a var store to half-precision (Half kind).
@@ -365,7 +367,7 @@ impl VarStore {
         for variable in variables.named_variables.values_mut() {
             variable.set_data(&variable.to_device(device));
         }
-        self.device = device
+        self.options.lock().unwrap().0 = device
     }
 
     /// Copies variable values from a source var store to this var store.
@@ -375,7 +377,7 @@ impl VarStore {
     pub fn copy(&mut self, src: &VarStore) -> Result<(), TchError> {
         let mut variables = self.variables_.lock().unwrap();
         let src_variables = src.variables_.lock().unwrap();
-        let device = self.device;
+        let device = self.device();
         for name in variables.named_variables.keys() {
             if !src_variables.named_variables.contains_key(name) {
                 return Err(TchError::TensorNameNotFound(
@@ -392,7 +394,30 @@ impl VarStore {
     }
 }
 
+pub(super) struct DeferredPath {
+    path: Vec<String>,
+    group: usize,
+    store: VarStore,
+}
+
+impl DeferredPath {
+    pub(super) fn path(&self) -> Path<'_> {
+        Path { path: self.path.clone(), group: self.group, var_store: &self.store }
+    }
+}
+
 impl<'a> Path<'a> {
+    pub(super) fn deferred(&self) -> DeferredPath {
+        DeferredPath {
+            path: self.path.clone(),
+            group: self.group,
+            store: VarStore {
+                variables_: Arc::clone(&self.var_store.variables_),
+                options: Arc::clone(&self.var_store.options),
+            },
+        }
+    }
+
     /// Get the components of the path.
     pub fn components(&self) -> impl Iterator<Item = &str> {
         self.path.iter().map(String::as_str)
@@ -415,12 +440,12 @@ impl<'a> Path<'a> {
 
     /// Gets the device where the var-store variables are stored.
     pub fn device(&self) -> Device {
-        self.var_store.device
+        self.var_store.device()
     }
 
     /// Gets the default kind of new variables
     pub fn kind(&self) -> Kind {
-        self.var_store.kind
+        self.var_store.kind()
     }
 
     pub fn path(&self, name: &str) -> String {
