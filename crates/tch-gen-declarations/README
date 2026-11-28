@@ -3,5 +3,5 @@ by compiling PyTorch from source using the code in branch B from the official
 GitHub repo: https://github.com/pytorch/pytorch
 
 The tch-gen-declarations crate packages the snapshots referenced by the
-LibTorch registry in libtorch.rs. LIBTORCH in lib.rs selects the release
+LibTorch registry in src/libtorch.rs. LIBTORCH in src/lib.rs selects the release
 used by the current build.

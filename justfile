@@ -1,4 +1,4 @@
-DECLARATIONS := env_var_or_default("DECLARATIONS", "third_party/pytorch/Declarations-v2.13.0.yaml")
+DECLARATIONS := env_var_or_default("DECLARATIONS", "crates/tch-gen-declarations/Declarations-v2.13.0.yaml")
 GEN_DIR := env_var_or_default("GEN_DIR", "target/tch-generated")
 
 test:

@@ -64,7 +64,7 @@ regex = { version = "1.6.0" }
 
 [build-dependencies]
 tch-gen = { path = "../tch-gen", version = "0.26.0" }
-tch-gen-declarations = { path = "../../third_party/pytorch", version = "0.26.0" }
+tch-gen-declarations = { path = "../tch-gen-declarations", version = "0.26.0" }
 
 [lints.cargo]
 # cpython is feature-gated for the RL example so default tests can run without Python.

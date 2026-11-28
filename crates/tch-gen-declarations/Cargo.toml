@@ -7,13 +7,9 @@ description = "PyTorch operator declarations and LibTorch release metadata"
 repository = "https://github.com/LaurentMazare/tch-rs"
 include = [
     "Cargo.toml",
-    "lib.rs",
-    "libtorch.rs",
+    "src/**",
     "Declarations-v2.11.0.yaml",
     "Declarations-v2.12.0.yaml",
     "Declarations-v2.13.0.yaml",
     "LICENSE",
 ]
-
-[lib]
-path = "lib.rs"

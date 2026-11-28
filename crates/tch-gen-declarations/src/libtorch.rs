@@ -42,7 +42,7 @@ macro_rules! register_libtorch {
             $(LibTorch {
                 version: LibTorchVersion::$version,
                 number: $number,
-                declarations: include_str!(concat!("Declarations-v", $number, ".yaml")),
+                declarations: include_str!(concat!("../Declarations-v", $number, ".yaml")),
                 supported_builds: {
                     let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];
                     $(builds[LibTorchTarget::$target as usize] = &[$(LibTorchBuild::$build),*];)*

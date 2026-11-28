@@ -27,5 +27,5 @@ libc = "0.2.0"
 
 [build-dependencies]
 tch-gen = { path = "../tch-gen", version = "0.26.0" }
-tch-gen-declarations = { path = "../../third_party/pytorch", version = "0.26.0" }
+tch-gen-declarations = { path = "../tch-gen-declarations", version = "0.26.0" }
 torch-sys-build = { path = "../torch-sys-build", version = "0.26.0" }

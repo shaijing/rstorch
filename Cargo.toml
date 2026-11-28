@@ -3,7 +3,7 @@ resolver = "3"
 members = [
     "crates/tch",
     "crates/tch-gen",
-    "third_party/pytorch",
+    "crates/tch-gen-declarations",
     "crates/torch-sys",
     "crates/torch-sys-build",
     "crates/pyo3-tch",
