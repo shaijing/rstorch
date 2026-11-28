@@ -1,3 +1,5 @@
+//! CUDA context operations.
+
 use libc::c_int;
 
 unsafe extern "C" {

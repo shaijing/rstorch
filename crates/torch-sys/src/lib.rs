@@ -1,373 +1,41 @@
+//! Low-level Rust bindings for LibTorch.
+//!
+//! Handwritten bindings are grouped by PyTorch frontend domain. The crate
+//! root re-exports the original bindings for compatibility. The generated
+//! ATen operators are available through [tensor::generated].
+
+pub mod amp;
+pub mod autograd;
+pub mod backends;
 pub mod cuda;
-pub mod io;
+pub mod device;
+mod error;
+pub mod jit;
+pub mod nn;
+pub mod parallel;
 #[cfg(feature = "python-extension")]
 pub mod python;
+pub mod random;
+pub mod scalar;
+pub mod serialization;
+pub mod storage;
+pub mod tensor;
 mod traits;
+pub mod vision;
 
-use libc::{c_char, c_int, c_uchar, c_void, size_t};
+pub use amp::{autocast::*, grad_scaling::*};
+pub use autograd::*;
+pub use backends::*;
+pub use cuda::{events::*, streams::*};
+pub use device::*;
+pub use error::get_and_reset_last_err;
+pub use jit::{graph_executor::*, ivalue::*, module::*, tracing::*};
+pub use nn::loss::*;
+pub use parallel::*;
+pub use random::*;
+pub use scalar::*;
+pub use serialization::{archive::*, stream as io};
+pub use storage::*;
+pub use tensor::{core::*, generated as c_generated};
 pub use traits::{DoubleList, IntList, IntListOption};
-
-#[repr(C)]
-#[derive(Default)]
-pub struct AutocastState {
-    dtype: c_int,
-    enabled: c_int,
-    cache_enabled: c_int,
-}
-
-#[repr(C)]
-pub struct C_scalar {
-    _private: [u8; 0],
-}
-
-#[repr(C)]
-pub struct C_generator {
-    _private: [u8; 0],
-}
-
-#[repr(C)]
-pub struct C_stream {
-    _private: [u8; 0],
-}
-
-#[repr(C)]
-pub struct C_event {
-    _private: [u8; 0],
-}
-
-#[repr(C)]
-pub struct C_storage {
-    _private: [u8; 0],
-}
-
-unsafe extern "C" {
-    pub fn at_tensor_storage(tensor: *mut C_tensor) -> *const C_storage;
-    pub fn at_storage_free(storage: *const C_storage);
-    pub fn at_generator_new(device: c_int, seed: u64, use_default: c_int) -> *mut C_generator;
-    pub fn at_generator_free(generator: *mut C_generator);
-    pub fn at_generator_seed(generator: *mut C_generator, seed: u64);
-    pub fn at_generator_get_state(generator: *mut C_generator) -> *mut C_tensor;
-    pub fn at_generator_set_state(generator: *mut C_generator, state: *mut C_tensor);
-    pub fn at_cuda_stream_new(device: c_int, source: c_int, high_priority: c_int) -> *mut C_stream;
-    pub fn at_cuda_stream_free(stream: *mut C_stream);
-    pub fn at_cuda_stream_guard(stream: *mut C_stream) -> *mut c_void;
-    pub fn at_cuda_stream_unguard(guard: *mut c_void);
-    pub fn at_cuda_stream_query(stream: *mut C_stream) -> c_int;
-    pub fn at_cuda_stream_synchronize(stream: *mut C_stream);
-    pub fn at_cuda_stream_raw(stream: *mut C_stream) -> *mut c_void;
-    pub fn at_cuda_event_new(timing: c_int) -> *mut C_event;
-    pub fn at_cuda_event_free(event: *mut C_event);
-    pub fn at_cuda_event_record(event: *mut C_event, stream: *mut C_stream);
-    pub fn at_cuda_event_wait(event: *mut C_event, stream: *mut C_stream);
-    pub fn at_cuda_event_query(event: *mut C_event) -> c_int;
-    pub fn at_cuda_event_synchronize(event: *mut C_event);
-    pub fn at_cuda_event_elapsed(start: *mut C_event, end: *mut C_event) -> f64;
-}
-
-unsafe extern "C" {
-    pub fn ats_int(v: i64) -> *mut C_scalar;
-    pub fn ats_float(v: f64) -> *mut C_scalar;
-    pub fn ats_to_int(arg: *mut C_scalar) -> i64;
-    pub fn ats_to_float(arg: *mut C_scalar) -> f64;
-    pub fn ats_to_string(arg: *mut C_scalar) -> *mut c_char;
-    pub fn ats_free(arg: *mut C_scalar);
-}
-
-#[repr(C)]
-pub struct C_tensor {
-    _private: [u8; 0],
-}
-
-unsafe extern "C" {
-    pub fn at_new_tensor() -> *mut C_tensor;
-    pub fn at_shallow_clone(arg: *mut C_tensor) -> *mut C_tensor;
-    pub fn at_copy_(dst: *mut C_tensor, src: *mut C_tensor);
-    pub fn at_data_ptr(arg: *mut C_tensor) -> *mut c_void;
-    pub fn at_defined(arg: *mut C_tensor) -> c_int;
-    pub fn at_is_sparse(arg: *mut C_tensor) -> c_int;
-    pub fn at_is_mkldnn(arg: *mut C_tensor) -> c_int;
-    pub fn at_is_contiguous(args: *mut C_tensor) -> c_int;
-    pub fn at_backward(arg: *mut C_tensor, keep_graph: c_int, create_graph: c_int);
-    pub fn at_print(arg: *mut C_tensor);
-    pub fn at_to_string(arg: *mut C_tensor, line_size: c_int) -> *mut c_char;
-    pub fn at_dim(arg: *mut C_tensor) -> size_t;
-    pub fn at_get(arg: *mut C_tensor, index: c_int) -> *mut C_tensor;
-    pub fn at_requires_grad(arg: *mut C_tensor) -> c_int;
-    pub fn at_attach_gradient_hook(
-        value: *mut C_tensor,
-        context: *mut libc::c_void,
-        callback: unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void) -> *mut C_tensor,
-        release: unsafe extern "C" fn(*mut libc::c_void),
-    );
-    pub fn at_clear_grad(arg: *mut C_tensor);
-    pub fn at_tensor_identity(arg: *const C_tensor) -> usize;
-    pub fn at_shape(arg: *mut C_tensor, sz: *mut i64);
-    pub fn at_stride(arg: *mut C_tensor, sz: *mut i64);
-    pub fn at_double_value_at_indexes(arg: *mut C_tensor, idx: *const i64, idx_len: c_int) -> f64;
-    pub fn at_int64_value_at_indexes(arg: *mut C_tensor, idx: *const i64, idx_len: c_int) -> i64;
-    pub fn at_get_num_interop_threads() -> c_int;
-    pub fn at_get_num_threads() -> c_int;
-    pub fn at_set_num_interop_threads(n_threads: c_int);
-    pub fn at_set_num_threads(n_threads: c_int);
-    pub fn at_set_qengine(qengine: c_int);
-    pub fn at_free(arg: *mut C_tensor);
-    pub fn at_run_backward(
-        arg: *const *mut C_tensor,
-        ntensors: c_int,
-        inputs: *const *mut C_tensor,
-        ninputs: c_int,
-        outputs: *mut *mut C_tensor,
-        keep_graph: c_int,
-        create_graph: c_int,
-    );
-    pub fn at_copy_data(
-        arg: *mut C_tensor,
-        vs: *const c_void,
-        numel: size_t,
-        elt_size_in_bytes: size_t,
-    );
-    pub fn at_scalar_type(arg: *mut C_tensor) -> c_int;
-    pub fn at__amp_non_finite_check_and_unscale(
-        t: *mut C_tensor,
-        found_inf: *mut C_tensor,
-        inf_scale: *mut C_tensor,
-    );
-    pub fn at_autocast_clear_cache();
-    pub fn at_autocast_decrement_nesting() -> c_int;
-    pub fn at_autocast_increment_nesting() -> c_int;
-    pub fn at_autocast_is_enabled() -> c_int;
-    pub fn at_autocast_set_enabled(b: c_int) -> c_int;
-    pub fn at_autocast_enter(
-        device: c_int,
-        dtype: c_int,
-        enabled: c_int,
-        cache_enabled: c_int,
-        previous: *mut AutocastState,
-    );
-    pub fn at_autocast_exit(device: c_int, previous: *const AutocastState);
-    pub fn at_device(arg: *mut C_tensor) -> c_int;
-    pub fn at_tensor_of_data(
-        vs: *const c_void,
-        dims: *const i64,
-        ndims: size_t,
-        elt_size_in_bytes: size_t,
-        kind: c_int,
-    ) -> *mut C_tensor;
-    pub fn at_tensor_of_blob(
-        vs: *const c_void,
-        dims: *const i64,
-        ndims: size_t,
-        strides: *const i64,
-        nstrides: size_t,
-        kind: c_int,
-        device: c_int,
-    ) -> *mut C_tensor;
-    pub fn at_grad_set_enabled(b: c_int) -> c_int;
-    pub fn at_save(arg: *mut C_tensor, filename: *const c_char);
-    pub fn at_save_to_stream(arg: *mut C_tensor, stream_ptr: *mut c_void);
-    pub fn at_load(filename: *const c_char) -> *mut C_tensor;
-    pub fn at_load_from_stream(stream_ptr: *mut c_void) -> *mut C_tensor;
-    pub fn at_save_multi(
-        args: *const *mut C_tensor,
-        names: *const *const c_char,
-        n: c_int,
-        filename: *const c_char,
-    );
-    pub fn at_save_multi_to_stream(
-        args: *const *mut C_tensor,
-        names: *const *const c_char,
-        n: c_int,
-        stream_ptr: *mut c_void,
-    );
-    pub fn at_loadz_callback(
-        filename: *const c_char,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-    );
-    pub fn at_loadz_callback_with_device(
-        filename: *const c_char,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-        device_id: c_int,
-    );
-    pub fn at_load_callback(
-        filename: *const c_char,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-    );
-    pub fn at_load_callback_with_device(
-        filename: *const c_char,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-        device_id: c_int,
-    );
-    pub fn at_load_from_stream_callback(
-        stream_ptr: *mut c_void,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-        enable_device_id: bool,
-        device_id: c_int,
-    );
-
-    pub fn at_manual_seed(seed: i64);
-    pub fn at_set_graph_executor_optimize(b: bool);
-    pub fn at_context_has_openmp() -> bool;
-    pub fn at_context_has_mkl() -> bool;
-    pub fn at_context_has_lapack() -> bool;
-    pub fn at_context_has_mkldnn() -> bool;
-    pub fn at_context_has_magma() -> bool;
-    pub fn at_context_has_cuda() -> bool;
-    pub fn at_context_has_cudart() -> bool;
-    pub fn at_context_has_cusolver() -> bool;
-    pub fn at_context_has_hip() -> bool;
-    pub fn at_context_has_ipu() -> bool;
-    pub fn at_context_has_xla() -> bool;
-    pub fn at_context_has_lazy() -> bool;
-    pub fn at_context_has_mps() -> bool;
-    pub fn at_context_version_cudnn() -> i64;
-    pub fn at_context_version_cudart() -> i64;
-}
-
-pub mod c_generated {
-    include!(concat!(env!("OUT_DIR"), "/c_generated.rs"));
-}
-
-unsafe extern "C" {
-    pub fn get_and_reset_last_err() -> *mut c_char;
-}
-
-unsafe extern "C" {
-    pub fn at_linear_cross_entropy_chunked(
-        input: *mut C_tensor,
-        weight: *mut C_tensor,
-        bias: *mut C_tensor,
-        target: *mut C_tensor,
-        class_weight: *mut C_tensor,
-        shape: *const i64,
-        rank: size_t,
-        chunk_size: i64,
-        reduction: i64,
-        ignore: i64,
-        smoothing: f64,
-    ) -> *mut C_tensor;
-    pub fn at_save_image(arg: *mut C_tensor, filename: *const c_char) -> c_int;
-    pub fn at_load_image(filename: *const c_char) -> *mut C_tensor;
-    pub fn at_load_image_from_memory(
-        img_data: *const c_uchar,
-        img_data_len: size_t,
-    ) -> *mut C_tensor;
-    pub fn at_resize_image(arg: *mut C_tensor, out_w: c_int, out_h: c_int) -> *mut C_tensor;
-}
-
-#[allow(clippy::upper_case_acronyms)]
-#[repr(C)]
-pub struct CIValue {
-    _private: [u8; 0],
-}
-
-#[repr(C)]
-pub struct CModule_ {
-    _private: [u8; 0],
-}
-
-unsafe extern "C" {
-    // Constructors
-    pub fn ati_none() -> *mut CIValue;
-    pub fn ati_bool(b: c_int) -> *mut CIValue;
-    pub fn ati_int(v: i64) -> *mut CIValue;
-    pub fn ati_double(v: f64) -> *mut CIValue;
-    pub fn ati_tensor(v: *mut C_tensor) -> *mut CIValue;
-    pub fn ati_string(s: *const c_char) -> *mut CIValue;
-    pub fn ati_tuple(v: *const *mut CIValue, n: c_int) -> *mut CIValue;
-    pub fn ati_generic_list(v: *const *mut CIValue, n: c_int) -> *mut CIValue;
-    pub fn ati_generic_dict(v: *const *mut CIValue, n: c_int) -> *mut CIValue;
-    pub fn ati_int_list(v: *const i64, n: c_int) -> *mut CIValue;
-    pub fn ati_double_list(v: *const f64, n: c_int) -> *mut CIValue;
-    pub fn ati_bool_list(v: *const c_char, n: c_int) -> *mut CIValue;
-    pub fn ati_string_list(v: *const *const c_char, n: c_int) -> *mut CIValue;
-    pub fn ati_tensor_list(v: *const *mut C_tensor, n: c_int) -> *mut CIValue;
-    pub fn ati_device(device_idx: c_int) -> *mut CIValue;
-
-    // Type query
-    pub fn ati_tag(arg: *mut CIValue) -> c_int;
-
-    // Getters
-    pub fn ati_to_int(arg: *mut CIValue) -> i64;
-    pub fn ati_to_bool(arg: *mut CIValue) -> c_int;
-    pub fn ati_to_double(arg: *mut CIValue) -> f64;
-    pub fn ati_to_tensor(arg: *mut CIValue) -> *mut C_tensor;
-    pub fn ati_length(arg: *mut CIValue) -> c_int;
-    pub fn ati_tuple_length(arg: *mut CIValue) -> c_int;
-    pub fn ati_to_tuple(arg: *mut CIValue, outputs: *mut *mut CIValue, n: c_int);
-    pub fn ati_to_generic_list(arg: *mut CIValue, outputs: *mut *mut CIValue, n: c_int);
-    pub fn ati_to_generic_dict(arg: *mut CIValue, outputs: *mut *mut CIValue, n: c_int);
-    pub fn ati_to_int_list(arg: *mut CIValue, outputs: *mut i64, n: c_int);
-    pub fn ati_to_double_list(arg: *mut CIValue, outputs: *mut f64, n: c_int);
-    pub fn ati_to_bool_list(arg: *mut CIValue, outputs: *mut c_char, n: c_int);
-    pub fn ati_to_tensor_list(arg: *mut CIValue, outputs: *mut *mut C_tensor, n: c_int);
-    pub fn ati_to_string(arg: *mut CIValue) -> *mut c_char;
-
-    pub fn ati_clone(arg: *mut CIValue) -> *mut CIValue;
-    pub fn ati_free(arg: *mut CIValue);
-
-    pub fn ati_object_method_(
-        arg: *mut CIValue,
-        method_name: *const c_char,
-        args: *const *mut CIValue,
-        n: c_int,
-    ) -> *mut CIValue;
-
-    pub fn ati_object_getattr_(arg: *mut CIValue, attr_name: *const c_char) -> *mut CIValue;
-
-    pub fn atm_load(filename: *const c_char) -> *mut CModule_;
-    pub fn atm_load_on_device(filename: *const c_char, device: c_int) -> *mut CModule_;
-    pub fn atm_load_str(data: *const c_char, sz: size_t) -> *mut CModule_;
-    pub fn atm_load_str_on_device(data: *const c_char, sz: size_t, device: c_int) -> *mut CModule_;
-    pub fn atm_forward(m: *mut CModule_, args: *const *mut C_tensor, n: c_int) -> *mut C_tensor;
-    pub fn atm_forward_(m: *mut CModule_, args: *const *mut CIValue, n: c_int) -> *mut CIValue;
-    pub fn atm_method(
-        m: *mut CModule_,
-        method_name: *const c_char,
-        args: *const *mut C_tensor,
-        n: c_int,
-    ) -> *mut C_tensor;
-    pub fn atm_method_(
-        m: *mut CModule_,
-        method_name: *const c_char,
-        args: *const *mut CIValue,
-        n: c_int,
-    ) -> *mut CIValue;
-    pub fn atm_create_class_(
-        m: *mut CModule_,
-        clz_name: *const c_char,
-        args: *const *mut CIValue,
-        n: c_int,
-    ) -> *mut CIValue;
-    pub fn atm_eval(m: *mut CModule_);
-    pub fn atm_train(m: *mut CModule_);
-    pub fn atm_free(m: *mut CModule_);
-    pub fn atm_to(m: *mut CModule_, device: c_int, kind: c_int, non_blocking: bool);
-    pub fn atm_save(m: *mut CModule_, filename: *const c_char);
-    pub fn atm_get_profiling_mode() -> c_int;
-    pub fn atm_set_profiling_mode(profiling_mode: c_int);
-    pub fn atm_fuser_cuda_set_enabled(enabled: bool);
-    pub fn atm_fuser_cuda_is_enabled() -> bool;
-    pub fn atm_named_parameters(
-        m: *mut CModule_,
-        data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
-    );
-    pub fn atm_create_for_tracing(
-        modl_name: *const c_char,
-        inputs: *const *mut C_tensor,
-        ninputs: c_int,
-    ) -> *mut CModule_;
-    pub fn atm_end_tracing(
-        m: *mut CModule_,
-        fn_name: *const c_char,
-        outputs: *const *mut C_tensor,
-        noutputs: c_int,
-    );
-    pub fn atm_set_tensor_expr_fuser_enabled(enabled: c_int);
-    pub fn atm_get_tensor_expr_fuser_enabled() -> bool;
-}
+pub use vision::*;

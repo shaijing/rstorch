@@ -1,3 +1,5 @@
+//! Rust stream callbacks used by the serialization bridge.
+
 use libc::{c_void, size_t};
 use std::io::{Read, Seek, SeekFrom, Write};
 
