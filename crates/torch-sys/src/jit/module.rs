@@ -1,7 +1,7 @@
 //! TorchScript module loading and execution.
 
 use super::ivalue::CIValue;
-use crate::C_tensor;
+use crate::CTensor;
 use libc::{c_char, c_int, c_void, size_t};
 
 #[repr(C)]
@@ -14,14 +14,14 @@ unsafe extern "C" {
     pub fn atm_load_on_device(filename: *const c_char, device: c_int) -> *mut CModule_;
     pub fn atm_load_str(data: *const c_char, sz: size_t) -> *mut CModule_;
     pub fn atm_load_str_on_device(data: *const c_char, sz: size_t, device: c_int) -> *mut CModule_;
-    pub fn atm_forward(m: *mut CModule_, args: *const *mut C_tensor, n: c_int) -> *mut C_tensor;
+    pub fn atm_forward(m: *mut CModule_, args: *const *mut CTensor, n: c_int) -> *mut CTensor;
     pub fn atm_forward_(m: *mut CModule_, args: *const *mut CIValue, n: c_int) -> *mut CIValue;
     pub fn atm_method(
         m: *mut CModule_,
         method_name: *const c_char,
-        args: *const *mut C_tensor,
+        args: *const *mut CTensor,
         n: c_int,
-    ) -> *mut C_tensor;
+    ) -> *mut CTensor;
     pub fn atm_method_(
         m: *mut CModule_,
         method_name: *const c_char,
@@ -42,7 +42,7 @@ unsafe extern "C" {
     pub fn atm_named_parameters(
         m: *mut CModule_,
         data: *mut c_void,
-        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
+        f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut CTensor),
     );
 }
 

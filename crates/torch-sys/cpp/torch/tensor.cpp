@@ -1,5 +1,8 @@
 #include "torch_api.h"
 
+#include <algorithm>
+#include <cstring>
+
 void TensorListDeleter::operator()(tensor *list) const noexcept {
   if (list) {
     for (tensor *item = list; *item != nullptr; ++item)
@@ -210,3 +213,97 @@ char *at_to_string(tensor t, int line_size) {
 void at_copy_(tensor dst, tensor src) { PROTECT(dst->copy_(*src);) }
 
 void at_free(tensor t) { delete (t); }
+
+namespace {
+at::ScalarType checked_scalar_type(int kind) {
+  TORCH_CHECK(kind >= 0 && kind < static_cast<int>(at::ScalarType::Undefined),
+              "invalid tensor dtype");
+  return static_cast<at::ScalarType>(kind);
+}
+
+size_t checked_tensor_bytes(at::IntArrayRef dims, size_t element_size) {
+  size_t bytes = element_size;
+  for (auto dim : dims) {
+    TORCH_CHECK(dim >= 0, "tensor dimensions must be nonnegative");
+    TORCH_CHECK(dim == 0 || bytes <= SIZE_MAX / static_cast<uint64_t>(dim),
+                "tensor byte size overflow");
+    bytes *= static_cast<size_t>(dim);
+  }
+  return bytes;
+}
+} // namespace
+
+tensor at_tensor_from_bytes(const uint8_t *data, size_t data_len,
+                            const int64_t *dims, size_t ndims, int kind) {
+  PROTECT(
+    const auto dtype = checked_scalar_type(kind);
+    const at::IntArrayRef shape(dims, ndims);
+    const auto bytes = checked_tensor_bytes(shape, c10::elementSize(dtype));
+    TORCH_CHECK(data_len >= bytes, "tensor requires ", bytes,
+                " bytes but the source contains ", data_len);
+    if (dtype == at::kBool) {
+      for (size_t i = 0; i < bytes; ++i) {
+        TORCH_CHECK(data[i] <= 1, "boolean tensor bytes must be zero or one");
+      }
+    }
+    auto result = at::empty(shape, at::TensorOptions().device(at::kCPU).dtype(dtype));
+    if (bytes) std::memcpy(result.data_ptr(), data, bytes);
+    return new torch::Tensor(std::move(result));
+  )
+  return nullptr;
+}
+
+tensor at_tensor_from_owned_data(void *data, size_t data_len,
+                                 const int64_t *dims, size_t ndims, int kind,
+                                 void *owner, void (*release)(void *)) {
+  PROTECT(
+    // Acquire the owner before validation so errors also release the buffer.
+    auto buffer = std::shared_ptr<void>(owner, release);
+    const auto dtype = checked_scalar_type(kind);
+    const auto shape = at::IntArrayRef(dims, ndims);
+    const auto bytes = checked_tensor_bytes(shape, c10::elementSize(dtype));
+    TORCH_CHECK(data_len >= bytes, "tensor requires ", bytes,
+                " bytes but the owned buffer contains ", data_len);
+    return new torch::Tensor(at::from_blob(data, shape, [buffer](void *) {},
+                                           at::TensorOptions().device(at::kCPU).dtype(dtype)));
+  )
+  return nullptr;
+}
+
+tensor at_tensor_zeros(const int64_t *dims, size_t ndims, int kind, int device) {
+  PROTECT(
+    const auto dtype = checked_scalar_type(kind);
+    const auto target = device_of_int(device);
+    return new torch::Tensor(at::zeros(at::IntArrayRef(dims, ndims),
+                                       at::TensorOptions().device(target).dtype(dtype)));
+  )
+  return nullptr;
+}
+
+void at_tensor_copy_bytes(tensor value, uint8_t *dst, size_t dst_len, size_t numel,
+                          int expected_kind) {
+  PROTECT(
+    TORCH_CHECK(numel <= static_cast<uint64_t>(value->numel()),
+                "target numel is larger than tensor numel");
+    TORCH_CHECK(expected_kind < 0 ||
+                    value->scalar_type() == checked_scalar_type(expected_kind),
+                "tensor dtype does not match the destination element type");
+    const auto element_size = value->element_size();
+    TORCH_CHECK(numel <= dst_len / element_size, "destination slice is too short");
+    if (numel) {
+      auto contiguous = value->to(at::kCPU).contiguous();
+      std::memcpy(dst, contiguous.data_ptr(), numel * element_size);
+    }
+  )
+}
+
+size_t at_tensor_dimensions(tensor value, int use_stride, int64_t *out, size_t capacity) {
+  PROTECT(
+    const auto dimensions = use_stride ? value->strides() : value->sizes();
+    if (out && capacity >= dimensions.size()) {
+      std::copy(dimensions.begin(), dimensions.end(), out);
+    }
+    return dimensions.size();
+  )
+  return 0;
+}

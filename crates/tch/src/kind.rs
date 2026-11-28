@@ -119,7 +119,9 @@ pub const INT64_CUDA: (Kind, crate::Device) = (Kind::Int64, crate::Device::Cuda(
 /// Kinds for tensor elements
 ///
 /// # Safety
-/// The specified Kind must be for a type that has the same length as Self.
+/// `KIND` must have the same size and bit representation as `Self`.
+/// Values must have no uninitialized padding, and all valid values of the
+/// tensor kind must be valid when copied into a `Self`.
 pub unsafe trait Element: Clone {
     const KIND: Kind;
     const ZERO: Self;
@@ -156,7 +158,7 @@ unsafe impl Element for half::f16 {
 }
 
 unsafe impl Element for half::bf16 {
-    const KIND: Kind = Kind::Half;
+    const KIND: Kind = Kind::BFloat16;
     const ZERO: Self = half::bf16::ZERO;
 }
 

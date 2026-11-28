@@ -2,7 +2,7 @@
 
 use crate::cuda::cuda_index;
 use crate::{Device, Result, Tensor};
-use torch_sys::{at_generator_get_state, at_generator_set_state, GeneratorHandle};
+use torch_sys::GeneratorHandle;
 
 /// A LibTorch random-number generator that can be supplied to sampling operators.
 pub struct Generator {
@@ -34,13 +34,11 @@ impl Generator {
     }
 
     pub fn state(&self) -> Result<Tensor> {
-        let c_tensor = unsafe_torch_err!(at_generator_get_state(self.handle.as_ptr()));
-        Ok(Tensor { c_tensor })
+        self.handle.state().map(Tensor::from_handle).map_err(crate::TchError::Torch)
     }
 
     pub fn set_state(&mut self, state: &Tensor) -> Result<()> {
-        unsafe_torch_err!(at_generator_set_state(self.handle.as_ptr(), state.c_tensor));
-        Ok(())
+        self.handle.set_state(state.handle()).map_err(crate::TchError::Torch)
     }
 }
 

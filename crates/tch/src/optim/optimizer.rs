@@ -183,7 +183,7 @@ pub(super) fn nonnegative(name: &str, value: f64) -> Result<()> {
 }
 
 pub(super) fn identity(param: &Tensor) -> usize {
-    unsafe { torch_sys::at_tensor_identity(param.c_tensor) }
+    param.handle().identity()
 }
 
 impl<A: OptimizerConfig> Optimizer<A> {

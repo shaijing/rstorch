@@ -247,7 +247,7 @@ impl IValue {
     #![allow(unused_unsafe)]
     pub(super) fn to_c(&self) -> Result<*mut CIValue, TchError> {
         let c = unsafe_torch_err!(match self {
-            IValue::Tensor(tensor) => ati_tensor(tensor.c_tensor),
+            IValue::Tensor(tensor) => ati_tensor(tensor.c_tensor()),
             IValue::Int(i) => ati_int(*i),
             IValue::None => ati_none(),
             IValue::Double(f) => ati_double(*f),
@@ -276,7 +276,7 @@ impl IValue {
                 ati_bool_list(v.as_ptr(), v.len() as c_int)
             }
             IValue::TensorList(v) => {
-                let v = v.iter().map(|t| t.c_tensor).collect::<Vec<_>>();
+                let v = v.iter().map(|t| t.c_tensor()).collect::<Vec<_>>();
                 ati_tensor_list(v.as_ptr(), v.len() as c_int)
             }
             IValue::String(string) => {
@@ -321,7 +321,7 @@ impl IValue {
             0 => IValue::None,
             1 => {
                 let c_tensor = unsafe_torch_err!(ati_to_tensor(c_ivalue));
-                IValue::Tensor(crate::Tensor { c_tensor })
+                IValue::Tensor(unsafe { crate::Tensor::from_ptr(c_tensor) })
             }
             2 => IValue::Double(unsafe_torch_err!(ati_to_double(c_ivalue))),
             3 => IValue::Int(unsafe_torch_err!(ati_to_int(c_ivalue))),
@@ -371,9 +371,12 @@ impl IValue {
             10 => {
                 let len = unsafe_torch_err!(ati_length(c_ivalue));
                 let mut c_tensors: Vec<_> =
-                    (0..len).map(|_| std::ptr::null_mut::<C_tensor>()).collect();
+                    (0..len).map(|_| std::ptr::null_mut::<CTensor>()).collect();
                 unsafe_torch_err!(ati_to_tensor_list(c_ivalue, c_tensors.as_mut_ptr(), len));
-                let vec: Vec<_> = c_tensors.iter().map(|&c_tensor| Tensor { c_tensor }).collect();
+                let vec: Vec<_> = c_tensors
+                    .iter()
+                    .map(|&c_tensor| unsafe { Tensor::from_ptr(c_tensor) })
+                    .collect();
                 IValue::TensorList(vec)
             }
             12 => {
@@ -467,10 +470,10 @@ impl CModule {
     /// Performs the forward pass for a model on some specified tensor inputs. This is equivalent
     /// to calling method_ts with the 'forward' method name, and returns a single tensor.
     pub fn forward_ts<T: Borrow<Tensor>>(&self, ts: &[T]) -> Result<Tensor, TchError> {
-        let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor).collect();
+        let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor()).collect();
         let c_tensor =
             unsafe_torch_err!(atm_forward(self.c_module.as_ptr(), ts.as_ptr(), ts.len() as c_int));
-        Ok(Tensor { c_tensor })
+        Ok(unsafe { Tensor::from_ptr(c_tensor) })
     }
 
     /// Performs the forward pass for a model on some specified ivalue inputs. This is equivalent
@@ -491,7 +494,7 @@ impl CModule {
         method_name: &str,
         ts: &[T],
     ) -> Result<Tensor, TchError> {
-        let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor).collect();
+        let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor()).collect();
         let method_name = std::ffi::CString::new(method_name)?;
         let c_tensor = unsafe_torch_err!(atm_method(
             self.c_module.as_ptr(),
@@ -499,7 +502,7 @@ impl CModule {
             ts.as_ptr(),
             ts.len() as c_int
         ));
-        Ok(Tensor { c_tensor })
+        Ok(unsafe { Tensor::from_ptr(c_tensor) })
     }
 
     /// Runs a specified entry point for a model on some given ivalue inputs.
@@ -600,7 +603,7 @@ impl CModule {
     {
         let modl_name = std::ffi::CString::new(modl_name)?;
         let fn_name = std::ffi::CString::new(fn_name)?;
-        let c_inputs = inputs.iter().map(|tensor| tensor.c_tensor).collect::<Vec<_>>();
+        let c_inputs = inputs.iter().map(|tensor| tensor.c_tensor()).collect::<Vec<_>>();
         let c_module = unsafe_torch_err!(atm_create_for_tracing(
             modl_name.as_ptr(),
             c_inputs.as_ptr(),
@@ -610,7 +613,7 @@ impl CModule {
             unsafe { ModuleHandle::from_owned_ptr(c_module) }.map_err(TchError::Torch)?;
 
         let outputs = closure(inputs);
-        let c_outputs = outputs.iter().map(|tensor| tensor.c_tensor).collect::<Vec<_>>();
+        let c_outputs = outputs.iter().map(|tensor| tensor.c_tensor()).collect::<Vec<_>>();
         unsafe_torch_err!(atm_end_tracing(
             c_module.as_ptr(),
             fn_name.as_ptr(),

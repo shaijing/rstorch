@@ -69,9 +69,6 @@ impl<'a> Bindings<'a> {
     fn write_tch(&self, out: &Path) -> Result {
         let mut fallible = format!("{RUST_HEADER}{FALLIBLE_IMPORTS}");
         let mut wrappers_index = format!("{RUST_HEADER}{WRAPPER_IMPORTS}");
-        if self.groups.iter().flatten().any(|(_, f)| matches!(f.returns, Returns::Tuple(_))) {
-            fallible.push_str(TENSOR_LIST_HELPER);
-        }
         for (name, functions) in self.groups() {
             write_rust_group(
                 out,
@@ -188,8 +185,8 @@ impl Returns {
 impl ReturnItem {
     fn types(self) -> (&'static str, &'static str, &'static str) {
         match self {
-            Self::Tensor => ("tensor *", "*mut *mut C_tensor", "Tensor"),
-            Self::TensorList => ("tensor **", "*mut *mut *mut C_tensor", "Vec<Tensor>"),
+            Self::Tensor => ("tensor *", "*mut *mut CTensor", "Tensor"),
+            Self::TensorList => ("tensor **", "*mut *mut *mut CTensor", "Vec<Tensor>"),
             Self::Int64 => ("int64_t *", "*mut i64", "i64"),
         }
     }
@@ -220,9 +217,14 @@ fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
                     for i in 0..*n {
                         writeln!(
                             source,
-                            "    out__[{i}] = new torch::Tensor(std::get<{i}>(outputs__));"
+                            "    auto result_{i} = std::make_unique<torch::Tensor>(std::get<{i}>(outputs__));"
                         )
                         .unwrap();
+                    }
+                }
+                if *n > 1 {
+                    for i in 0..*n {
+                        writeln!(source, "    out__[{i}] = result_{i}.release();").unwrap();
                     }
                 }
                 source.push_str("  )\n}\n\n");
@@ -234,14 +236,7 @@ fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
                     "tensor *atg_{name}({args}) {{\n  PROTECT(\n    auto outputs__ = {call};"
                 )
                 .unwrap();
-                source.push_str(concat!(
-                    "    int sz = outputs__.size();\n",
-                    "    torch::Tensor **out__ = (torch::Tensor**)malloc((sz + 1) * sizeof(torch::Tensor*));\n",
-                    "    for (int i = 0; i < sz; ++i)\n",
-                    "      out__[i] = new torch::Tensor(outputs__[i]);\n",
-                    "    out__[sz] = nullptr;\n",
-                    "    return out__;\n  )\n  return nullptr;\n}\n\n",
-                ));
+                source.push_str("    return pack_tensor_list(outputs__).release();\n  )\n  return nullptr;\n}\n\n");
             }
             Returns::Tuple(fields) => {
                 let decl = fields
@@ -295,7 +290,9 @@ fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
 }
 
 const FFI_IMPORTS: &str = r#"#[allow(clippy::all, unused_imports)]
-use crate::{C_generator, C_scalar, C_storage, C_stream, C_tensor};
+use crate::{C_generator, C_scalar, C_storage, C_stream, CTensor, TensorHandle, TensorRef};
+#[allow(unused_imports)]
+use crate::tensor::TensorPointers;
 use libc::c_int;
 
 "#;
@@ -307,10 +304,10 @@ fn ffi(functions: &FunctionGroup<'_>) -> String {
         match &f.returns {
             Returns::Void => writeln!(out, "    pub fn atg_{name}({args});"),
             Returns::Fixed(_) => {
-                writeln!(out, "    pub fn atg_{name}(out__: *mut *mut C_tensor, {args});")
+                writeln!(out, "    pub fn atg_{name}(out__: *mut *mut CTensor, {args});")
             }
             Returns::Dynamic => {
-                writeln!(out, "    pub fn atg_{name}({args}) -> *mut *mut C_tensor;")
+                writeln!(out, "    pub fn atg_{name}({args}) -> *mut *mut CTensor;")
             }
             Returns::Tuple(fields) => {
                 let decl = fields
@@ -329,7 +326,130 @@ fn ffi(functions: &FunctionGroup<'_>) -> String {
         .unwrap();
     }
     out.push_str("}\n");
+    for &(name, function) in functions {
+        if has_handle_binding(name, function) {
+            write_handle_binding(&mut out, name, function);
+        }
+    }
     out
+}
+
+fn has_handle_binding(name: &str, function: &Function) -> bool {
+    (!name.starts_with('_') || name.starts_with("_foreach_"))
+        && !name.contains("unsafe")
+        && !matches!(function.returns, Returns::Kind | Returns::QScheme)
+        && function.args.iter().all(|arg| arg.handle_binding_type().is_some())
+}
+
+fn write_handle_binding(out: &mut String, name: &str, function: &Function) {
+    use model::Type::{Str, TensorList, TensorOptList};
+    let names: Vec<_> = (0..function.args.len()).map(|index| format!("arg_{index}")).collect();
+    let declarations = function
+        .args
+        .iter()
+        .zip(&names)
+        .map(|(arg, name)| format!("{name}: {}", arg.handle_binding_type().unwrap()))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let inputs = function
+        .args
+        .iter()
+        .zip(&names)
+        .map(|(arg, name)| arg.handle_to_ffi_arg(name))
+        .collect::<Vec<_>>()
+        .join(", ");
+    let result =
+        function.returns.rust(true).replace("Tensor", "TensorHandle").replace("TchError", "String");
+    let lifetime = if function.args.iter().any(|arg| matches!(arg.ty, TensorList | TensorOptList)) {
+        "<'a>"
+    } else {
+        ""
+    };
+    let wrapper_name = name.trim_start_matches('_');
+    writeln!(out, "\npub fn with_handles_{wrapper_name}{lifetime}({declarations}){result} {{")
+        .unwrap();
+    for (arg, name) in function.args.iter().zip(&names) {
+        match arg.ty {
+            Str => {
+                writeln!(out, "    let {name}_len = i32::try_from({name}.len()).map_err(|_| \"ATen argument is too long\")?;").unwrap();
+            }
+            TensorList | TensorOptList => {
+                let constructor = if arg.ty == TensorList { "new" } else { "optional" };
+                writeln!(out, "    let {name}_data = TensorPointers::{constructor}({name});\n    let {name}_len = {name}_data.len_i32()?;").unwrap();
+            }
+            _ => {}
+        }
+    }
+    let call = |outputs: &str| {
+        let args = [outputs, &inputs]
+            .into_iter()
+            .filter(|part| !part.is_empty())
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("unsafe {{ atg_{name}({args}) }}")
+    };
+    let check = "    if let Some(error) = crate::take_last_error() { return Err(error); }";
+    match &function.returns {
+        Returns::Void => {
+            writeln!(out, "    {};\n{check}\n    Ok(())", call("")).unwrap();
+        }
+        Returns::Dynamic => {
+            writeln!(
+                out,
+                "    let output = {};\n{check}\n    Ok(unsafe {{ TensorHandle::from_raw_list(output) }})",
+                call("")
+            )
+            .unwrap();
+        }
+        Returns::Fixed(n) => {
+            writeln!(
+                out,
+                "    let mut outputs = [std::ptr::null_mut(); {n}];\n    {};\n{check}",
+                call("outputs.as_mut_ptr()")
+            )
+            .unwrap();
+            let parts: Vec<_> = (0..*n)
+                .map(|index| format!("unsafe {{ TensorHandle::from_raw(outputs[{index}]) }}"))
+                .collect();
+            let value = if *n == 1 { parts.join("") } else { format!("({})", parts.join(", ")) };
+            writeln!(out, "    Ok({value})").unwrap();
+        }
+        Returns::Tuple(fields) => {
+            for (index, field) in fields.iter().enumerate() {
+                let initial = if matches!(field, ReturnItem::Int64) {
+                    "0i64"
+                } else {
+                    "std::ptr::null_mut()"
+                };
+                writeln!(out, "    let mut out_{index} = {initial};").unwrap();
+            }
+            let args = (0..fields.len())
+                .map(|index| format!("&mut out_{index}"))
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(out, "    {};\n{check}", call(&args)).unwrap();
+            let parts = fields
+                .iter()
+                .enumerate()
+                .map(|(index, field)| match field {
+                    ReturnItem::Tensor => {
+                        format!("unsafe {{ TensorHandle::from_raw(out_{index}) }}")
+                    }
+                    ReturnItem::TensorList => {
+                        format!("unsafe {{ TensorHandle::from_raw_list(out_{index}) }}")
+                    }
+                    ReturnItem::Int64 => format!("out_{index}"),
+                })
+                .collect::<Vec<_>>()
+                .join(", ");
+            writeln!(out, "    Ok(({parts}))").unwrap();
+        }
+        primitive => {
+            let value = if matches!(primitive, Returns::Bool) { "value != 0" } else { "value" };
+            writeln!(out, "    let value = {};\n{check}\n    Ok({value})", call("")).unwrap();
+        }
+    }
+    out.push_str("}\n");
 }
 
 const FALLIBLE_IMPORTS: &str = r#"use torch_sys::*;
@@ -338,12 +458,12 @@ use crate::{Device, Kind, Scalar, TchError, Tensor, Layout};
 use std::convert::Into;
 use std::borrow::Borrow;
 
-fn ptr_list_opt<T: Borrow<Tensor>>(l: &[Option<T>]) -> Vec<*mut C_tensor> {
-    l.iter().map(|x| x.as_ref().map_or(std::ptr::null_mut(), |x| x.borrow().c_tensor)).collect()
+fn ptr_list_opt<T: Borrow<Tensor>>(l: &[Option<T>]) -> Vec<*mut CTensor> {
+    l.iter().map(|x| x.as_ref().map_or(std::ptr::null_mut(), |x| x.borrow().c_tensor())).collect()
 }
 
-fn ptr_list<T: Borrow<Tensor>>(l: &[T]) -> Vec<*mut C_tensor> {
-    l.iter().map(|x| x.borrow().c_tensor).collect()
+fn ptr_list<T: Borrow<Tensor>>(l: &[T]) -> Vec<*mut CTensor> {
+    l.iter().map(|x| x.borrow().c_tensor()).collect()
 }
 
 "#;
@@ -352,23 +472,6 @@ const WRAPPER_IMPORTS: &str = r#"use crate::{Device, Kind, Scalar, Tensor, Layou
 use std::convert::Into;
 use std::borrow::Borrow;
 use torch_sys::*;
-
-"#;
-
-const TENSOR_LIST_HELPER: &str = r#"#[allow(dead_code)]
-// The caller supplies a malloc-allocated, null-terminated list of owned tensor handles.
-unsafe fn take_tensor_list(list: *mut *mut C_tensor) -> Vec<Tensor> {
-    let mut tensors = Vec::new();
-    let mut cursor = list;
-    unsafe {
-        while !(*cursor).is_null() {
-            tensors.push(Tensor { c_tensor: *cursor });
-            cursor = cursor.add(1);
-        }
-        libc::free(list.cast());
-    }
-    tensors
-}
 
 "#;
 
@@ -416,21 +519,57 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
 }
 
 fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<usize>) {
+    if has_handle_binding(name, f) {
+        let args = f
+            .args
+            .iter()
+            .enumerate()
+            .map(|(index, arg)| arg.handle_binding_arg(Some(index) == receiver))
+            .collect::<Vec<_>>()
+            .join(", ");
+        let wrapper_name = name.trim_start_matches('_');
+        writeln!(
+            out,
+            "        let result = with_handles_{wrapper_name}({args}).map_err(TchError::Torch)?;"
+        )
+        .unwrap();
+        let value = match &f.returns {
+            Returns::Fixed(1) => "Tensor::from_handle(result)".into(),
+            Returns::Fixed(n) => format!(
+                "({})",
+                (0..*n)
+                    .map(|index| format!("Tensor::from_handle(result.{index})"))
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            ),
+            Returns::Dynamic => "result.into_iter().map(Tensor::from_handle).collect()".into(),
+            Returns::Tuple(fields) => format!(
+                    "({})",
+                    fields
+                        .iter()
+                        .enumerate()
+                        .map(|(index, field)| match field {
+                            ReturnItem::Tensor => format!("Tensor::from_handle(result.{index})"),
+                            ReturnItem::TensorList => format!(
+                                "result.{index}.into_iter().map(Tensor::from_handle).collect()"
+                            ),
+                            ReturnItem::Int64 => format!("result.{index}"),
+                        })
+                        .collect::<Vec<_>>()
+                        .join(", ")
+                ),
+            _ => "result".into(),
+        };
+        writeln!(out, "        Ok({value})").unwrap();
+        return;
+    }
     let args = f.binding_args(receiver);
     match &f.returns {
         Returns::Dynamic => {
             writeln!(out, "        let c_tensors = unsafe_torch_err!(\n            atg_{name}(\n                {args}));").unwrap();
             out.push_str(
-                r#"        let mut r__ = vec![];
-        let mut i = 0;
-        loop {
-            let c__ = unsafe{*c_tensors.add(i)};
-            if c__.is_null() { break }
-            r__.push(Tensor {c_tensor: c__});
-            i += 1;
-        }
-        unsafe{libc::free(c_tensors as *mut libc::c_void)}
-        Ok(r__)
+                r#"        let handles = unsafe { torch_sys::TensorHandle::from_raw_list(c_tensors) };
+        Ok(handles.into_iter().map(Tensor::from_handle).collect())
 "#,
             );
         }
@@ -440,7 +579,11 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
         Returns::Fixed(n) => {
             writeln!(out, "        let mut c_tensors = [std::ptr::null_mut(); {n}];\n        unsafe_torch_err!(\n            atg_{name}(c_tensors.as_mut_ptr(),\n                {args}\n            ));").unwrap();
             let values = (0..*n)
-                .map(|i| format!("Tensor {{ c_tensor: c_tensors[{i}] }}"))
+                .map(|i| {
+                    format!(
+                        "Tensor::from_handle(unsafe {{ torch_sys::TensorHandle::from_raw(c_tensors[{i}]) }})"
+                    )
+                })
                 .collect::<Vec<_>>()
                 .join(", ");
             let values = if *n == 1 { values } else { format!("({values})") };
@@ -461,8 +604,8 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
                 .iter()
                 .enumerate()
                 .map(|(i, field)| match field {
-                    ReturnItem::Tensor => format!("Tensor {{ c_tensor: out_{i} }}"),
-                    ReturnItem::TensorList => format!("unsafe {{ take_tensor_list(out_{i}) }}"),
+                    ReturnItem::Tensor => format!("Tensor::from_handle(unsafe {{ torch_sys::TensorHandle::from_raw(out_{i}) }})"),
+                    ReturnItem::TensorList => format!("unsafe {{ torch_sys::TensorHandle::from_raw_list(out_{i}) }}.into_iter().map(Tensor::from_handle).collect()"),
                     ReturnItem::Int64 => format!("out_{i}"),
                 })
                 .collect::<Vec<_>>()

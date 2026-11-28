@@ -68,6 +68,15 @@ void at_storage_free(storage);
 
 char *get_and_reset_last_err(); // thread-local
 void at_manual_seed(int64_t);
+tensor at_tensor_from_bytes(const uint8_t *data, size_t data_len,
+                            const int64_t *dims, size_t ndims, int kind);
+tensor at_tensor_from_owned_data(void *data, size_t data_len,
+                                 const int64_t *dims, size_t ndims, int kind,
+                                 void *owner, void (*release)(void *));
+tensor at_tensor_zeros(const int64_t *dims, size_t ndims, int kind, int device);
+void at_tensor_copy_bytes(tensor value, uint8_t *dst, size_t dst_len, size_t numel,
+                          int expected_kind);
+size_t at_tensor_dimensions(tensor value, int use_stride, int64_t *out, size_t capacity);
 tensor at_new_tensor();
 tensor at_tensor_of_blob(void *data, int64_t *dims, size_t ndims, int64_t *strides, size_t nstrides, int type, int device);
 tensor at_tensor_of_data(void *vs, int64_t *dims, size_t ndims, size_t element_size_in_bytes, int type);

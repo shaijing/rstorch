@@ -477,13 +477,13 @@ impl LinearCrossEntropyLoss {
                 ));
             }
             let optional = |tensor: Option<&Tensor>| {
-                tensor.map_or(std::ptr::null_mut(), |tensor| tensor.c_tensor)
+                tensor.map_or(std::ptr::null_mut(), |tensor| tensor.c_tensor())
             };
             let c_tensor = unsafe_torch_err!(torch_sys::at_linear_cross_entropy_chunked(
-                input.c_tensor,
-                self.linear.ws.c_tensor,
+                input.c_tensor(),
+                self.linear.ws.c_tensor(),
                 optional(self.linear.bs.as_ref()),
-                target.c_tensor,
+                target.c_tensor(),
                 optional(self.loss.weight.as_ref()),
                 shape.as_ptr(),
                 shape.len(),
@@ -492,7 +492,7 @@ impl LinearCrossEntropyLoss {
                 self.loss.ignore_index,
                 self.loss.label_smoothing,
             ));
-            Tensor { c_tensor }
+            unsafe { Tensor::from_ptr(c_tensor) }
         } else {
             let logits =
                 input.f_linear(&self.linear.ws, self.linear.bs.as_ref())?.f_reshape(&shape[..])?;

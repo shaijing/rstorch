@@ -1,8 +1,8 @@
 //! Tensor device queries.
 
-use crate::C_tensor;
+use crate::CTensor;
 use libc::c_int;
 
 unsafe extern "C" {
-    pub fn at_device(arg: *mut C_tensor) -> c_int;
+    pub fn at_device(arg: *mut CTensor) -> c_int;
 }

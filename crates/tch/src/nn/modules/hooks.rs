@@ -5,7 +5,7 @@ use crate::{Result, Tensor};
 use std::ffi::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
-use torch_sys::C_tensor;
+use torch_sys::CTensor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct HookId(u64);
@@ -136,7 +136,7 @@ pub(super) fn attach_gradient_hook(output: &Tensor, hook: GradientHook) -> Resul
     let context = Box::into_raw(Box::new(hook)).cast();
     // The native hook consumes context even if registration raises.
     unsafe_torch_err!(torch_sys::at_attach_gradient_hook(
-        output.c_tensor,
+        output.c_tensor(),
         context,
         run_hook,
         drop_hook
@@ -144,13 +144,12 @@ pub(super) fn attach_gradient_hook(output: &Tensor, hook: GradientHook) -> Resul
     Ok(())
 }
 
-unsafe extern "C" fn run_hook(context: *mut c_void, grad: *const c_void) -> *mut C_tensor {
+unsafe extern "C" fn run_hook(context: *mut c_void, grad: *const c_void) -> *mut CTensor {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let hook = unsafe { &*context.cast::<GradientHook>() };
         let grad = unsafe { Tensor::clone_from_ptr(grad.cast_mut().cast()) };
         let result = hook(&grad)?.unwrap_or(grad);
-        let raw = result.c_tensor;
-        std::mem::forget(result);
+        let raw = result.into_handle().into_raw();
         Ok::<_, crate::TchError>(raw)
     }));
     result.ok().and_then(Result::ok).unwrap_or(std::ptr::null_mut())

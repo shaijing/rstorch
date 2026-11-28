@@ -1,6 +1,6 @@
-//! Tensor storage handles.
+//! TensorHandle storage handles.
 
-use crate::C_tensor;
+use crate::CTensor;
 
 #[repr(C)]
 pub struct C_storage {
@@ -8,7 +8,7 @@ pub struct C_storage {
 }
 
 unsafe extern "C" {
-    pub fn at_tensor_storage(tensor: *mut C_tensor) -> *const C_storage;
+    pub fn at_tensor_storage(tensor: *mut CTensor) -> *const C_storage;
     pub fn at_storage_free(storage: *const C_storage);
 }
 
@@ -21,11 +21,8 @@ impl StorageHandle {
     }
 
     /// Takes a reference to the storage of a live tensor.
-    ///
-    /// # Safety
-    /// `tensor` must point to a live LibTorch tensor for the duration of this call.
-    pub unsafe fn from_tensor(tensor: *mut C_tensor) -> Result<Self, String> {
-        let storage = unsafe { at_tensor_storage(tensor) };
+    pub fn from_tensor(tensor: &crate::TensorHandle) -> Result<Self, String> {
+        let storage = unsafe { at_tensor_storage(tensor.as_ptr()) };
         if let Some(error) = crate::take_last_error() {
             return Err(error);
         }

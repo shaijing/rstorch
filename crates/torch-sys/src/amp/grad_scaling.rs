@@ -1,11 +1,11 @@
 //! Gradient unscaling for automatic mixed precision.
 
-use crate::C_tensor;
+use crate::CTensor;
 
 unsafe extern "C" {
     pub fn at__amp_non_finite_check_and_unscale(
-        t: *mut C_tensor,
-        found_inf: *mut C_tensor,
-        inf_scale: *mut C_tensor,
+        t: *mut CTensor,
+        found_inf: *mut CTensor,
+        inf_scale: *mut CTensor,
     );
 }

@@ -8,9 +8,7 @@ pub struct Storage {
 
 impl Tensor {
     pub fn f_storage(&self) -> Result<Storage> {
-        // The Tensor owns the native handle for the entire call.
-        let handle =
-            unsafe { StorageHandle::from_tensor(self.c_tensor) }.map_err(TchError::Torch)?;
+        let handle = StorageHandle::from_tensor(self.handle()).map_err(TchError::Torch)?;
         Ok(Storage { handle })
     }
 

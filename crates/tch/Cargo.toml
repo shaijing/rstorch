@@ -69,3 +69,7 @@ tch-gen-declarations = { path = "../tch-gen-declarations", version = "0.26.0" }
 [lints.cargo]
 # cpython is feature-gated for the RL example so default tests can run without Python.
 unused_dependencies = "allow"
+
+[[bench]]
+name = "tensor_handle"
+harness = false

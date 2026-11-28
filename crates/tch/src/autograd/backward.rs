@@ -6,7 +6,7 @@ use torch_sys::{at_backward, at_run_backward};
 impl Tensor {
     /// Clears the attached gradient, leaving it undefined until the next backward pass.
     pub fn f_clear_grad(&mut self) -> crate::Result<()> {
-        unsafe_torch_err!(torch_sys::at_clear_grad(self.c_tensor));
+        unsafe_torch_err!(torch_sys::at_clear_grad(self.c_tensor()));
         Ok(())
     }
 
@@ -28,7 +28,7 @@ impl Tensor {
     ///
     /// Gradients tracking can be turned on via `set_requires_grad`.
     pub fn f_backward(&self) -> Result<(), TchError> {
-        unsafe_torch_err!(at_backward(self.c_tensor, 0, 0));
+        unsafe_torch_err!(at_backward(self.c_tensor(), 0, 0));
         Ok(())
     }
 
@@ -52,8 +52,8 @@ impl Tensor {
         T2: Borrow<Tensor>,
     {
         let mut outputs = vec![std::ptr::null_mut(); inputs.len()];
-        let tensors: Vec<_> = tensors.iter().map(|x| x.borrow().c_tensor).collect();
-        let inputs: Vec<_> = inputs.iter().map(|x| x.borrow().c_tensor).collect();
+        let tensors: Vec<_> = tensors.iter().map(|x| x.borrow().c_tensor()).collect();
+        let inputs: Vec<_> = inputs.iter().map(|x| x.borrow().c_tensor()).collect();
         unsafe_torch_err!(at_run_backward(
             tensors.as_ptr(),
             tensors.len() as c_int,
@@ -63,7 +63,7 @@ impl Tensor {
             keep_graph as c_int,
             create_graph as c_int,
         ));
-        Ok(outputs.into_iter().map(|c_tensor| Tensor { c_tensor }).collect())
+        Ok(outputs.into_iter().map(|c_tensor| unsafe { Tensor::from_ptr(c_tensor) }).collect())
     }
 
     pub fn run_backward<T1, T2>(

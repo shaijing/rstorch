@@ -1,24 +1,24 @@
 //! Gradient-mode, backward, and tensor gradient hooks.
 
-use crate::C_tensor;
+use crate::CTensor;
 use libc::c_int;
 
 unsafe extern "C" {
-    pub fn at_backward(arg: *mut C_tensor, keep_graph: c_int, create_graph: c_int);
-    pub fn at_requires_grad(arg: *mut C_tensor) -> c_int;
+    pub fn at_backward(arg: *mut CTensor, keep_graph: c_int, create_graph: c_int);
+    pub fn at_requires_grad(arg: *mut CTensor) -> c_int;
     pub fn at_attach_gradient_hook(
-        value: *mut C_tensor,
+        value: *mut CTensor,
         context: *mut libc::c_void,
-        callback: unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void) -> *mut C_tensor,
+        callback: unsafe extern "C" fn(*mut libc::c_void, *const libc::c_void) -> *mut CTensor,
         release: unsafe extern "C" fn(*mut libc::c_void),
     );
-    pub fn at_clear_grad(arg: *mut C_tensor);
+    pub fn at_clear_grad(arg: *mut CTensor);
     pub fn at_run_backward(
-        arg: *const *mut C_tensor,
+        arg: *const *mut CTensor,
         ntensors: c_int,
-        inputs: *const *mut C_tensor,
+        inputs: *const *mut CTensor,
         ninputs: c_int,
-        outputs: *mut *mut C_tensor,
+        outputs: *mut *mut CTensor,
         keep_graph: c_int,
         create_graph: c_int,
     );
