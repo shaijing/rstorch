@@ -1281,6 +1281,8 @@ name = "torch-sys"
 version = "0.26.0"
 dependencies = [
  "libc",
+ "tch-gen",
+ "tch-gen-declarations",
  "torch-sys-build",
 ]
 
@@ -1292,8 +1294,6 @@ dependencies = [
  "cc",
  "serde",
  "serde_json",
- "tch-gen",
- "tch-gen-declarations",
  "ureq",
  "zip",
 ]

@@ -15,7 +15,6 @@ use download::{download, extract, get_pypi_wheel_url_for_aarch64_macosx};
 use std::path::{Path, PathBuf};
 use std::{env, fs};
 
-const TORCH_VERSION: &str = "2.13.0";
 const PYTHON_PRINT_PYTORCH_DETAILS: &str = r"
 import torch
 from torch.utils import cpp_extension
@@ -55,11 +54,10 @@ enum Os {
     Windows,
 }
 
-#[allow(dead_code)]
+/// A LibTorch installation and its native build settings.
 #[derive(Debug, Clone)]
-struct SystemInfo {
+pub struct LibTorch {
     os: Os,
-    python_interpreter: PathBuf,
     cxx11_abi: String,
     libtorch_include_dirs: Vec<PathBuf>,
     libtorch_lib_dir: PathBuf,
@@ -71,7 +69,7 @@ fn env_var_rerun(name: &str) -> Result<String, env::VarError> {
     env::var(name)
 }
 
-fn version_check(version: &str) -> Result<()> {
+fn version_check(version: &str, expected_version: &str) -> Result<()> {
     if env_var_rerun("LIBTORCH_BYPASS_VERSION_CHECK").is_ok() {
         return Ok(());
     }
@@ -81,14 +79,15 @@ fn version_check(version: &str) -> Result<()> {
         None => version,
         Some((version, _)) => version,
     };
-    if version != TORCH_VERSION {
-        anyhow::bail!("this tch version expects PyTorch {TORCH_VERSION}, got {version}, this check can be bypassed by setting the LIBTORCH_BYPASS_VERSION_CHECK environment variable")
+    if version != expected_version {
+        anyhow::bail!("expected PyTorch {expected_version}, got {version}, this check can be bypassed by setting the LIBTORCH_BYPASS_VERSION_CHECK environment variable")
     }
     Ok(())
 }
 
-impl SystemInfo {
-    fn new(python_extension: bool) -> Result<Self> {
+impl LibTorch {
+    /// Locate LibTorch and optionally add the Python headers to its include paths.
+    pub fn discover(expected_version: &str, python_extension: bool) -> Result<Self> {
         let os = match env::var("CARGO_CFG_TARGET_OS").expect("Unable to get TARGET_OS").as_str() {
             "linux" => Os::Linux,
             "windows" => Os::Windows,
@@ -130,7 +129,7 @@ impl SystemInfo {
             let mut cxx11_abi = None;
             for line in String::from_utf8_lossy(&output.stdout).lines() {
                 if let Some(version) = line.strip_prefix("LIBTORCH_VERSION: ") {
-                    version_check(version)?
+                    version_check(version, expected_version)?
                 }
                 match line.strip_prefix("LIBTORCH_CXX11: ") {
                     Some("True") => cxx11_abi = Some("1".to_owned()),
@@ -149,7 +148,7 @@ impl SystemInfo {
                 None => anyhow::bail!("no cxx11 abi returned by python {output:?}"),
             }
         } else {
-            let libtorch = Self::prepare_libtorch_dir(os)?;
+            let libtorch = Self::prepare_libtorch_dir(os, expected_version)?;
             let includes = env_var_rerun("LIBTORCH_INCLUDE")
                 .map(PathBuf::from)
                 .unwrap_or_else(|_| libtorch.clone());
@@ -160,7 +159,7 @@ impl SystemInfo {
             version_file.push("build-version");
             if version_file.exists() {
                 if let Ok(version) = std::fs::read_to_string(&version_file) {
-                    version_check(&version)?
+                    version_check(&version, expected_version)?
                 }
             }
             libtorch_include_dirs.push(includes.join("include"));
@@ -173,14 +172,7 @@ impl SystemInfo {
             Err(_) | Ok("0") | Ok("false") | Ok("FALSE") => LinkType::Dynamic,
             Ok(_) => LinkType::Static,
         };
-        Ok(Self {
-            os,
-            python_interpreter,
-            cxx11_abi,
-            libtorch_include_dirs,
-            libtorch_lib_dir,
-            link_type,
-        })
+        Ok(Self { os, cxx11_abi, libtorch_include_dirs, libtorch_lib_dir, link_type })
     }
 
     fn check_system_location(os: Os) -> Option<PathBuf> {
@@ -190,7 +182,7 @@ impl SystemInfo {
         }
     }
 
-    fn prepare_libtorch_dir(os: Os) -> Result<PathBuf> {
+    fn prepare_libtorch_dir(os: Os, expected_version: &str) -> Result<PathBuf> {
         if let Ok(libtorch) = env_var_rerun("LIBTORCH") {
             Ok(PathBuf::from(libtorch))
         } else if let Some(pathbuf) = Self::check_system_location(os) {
@@ -228,7 +220,7 @@ impl SystemInfo {
                 let libtorch_url = match os {
                 Os::Linux => format!(
                     "https://download.pytorch.org/libtorch/{}/libtorch-shared-with-deps-{}{}.zip",
-                    device, TORCH_VERSION, match device.as_ref() {
+                    device, expected_version, match device.as_ref() {
                         "cpu" => "%2Bcpu",
                         "cu118" => "%2Bcu118",
                         "cu121" => "%2Bcu121",
@@ -240,21 +232,21 @@ impl SystemInfo {
                 ),
                 Os::Macos => {
                     if env::var("CARGO_CFG_TARGET_ARCH") == Ok(String::from("aarch64")) {
-                        get_pypi_wheel_url_for_aarch64_macosx().expect(
+                        get_pypi_wheel_url_for_aarch64_macosx(expected_version).with_context(|| format!(
                             "Failed to retrieve torch from pypi.  Pre-built version of libtorch for apple silicon are not available.
                             You can install torch manually following the indications from https://github.com/LaurentMazare/tch-rs/issues/629
-                            pip3 install torch=={TORCH_VERSION}
+                            pip3 install torch=={expected_version}
                             Then update the following environment variables:
                             export LIBTORCH=$(python3 -c 'import torch; from pathlib import Path; print(Path(torch.__file__).parent)')
                             export DYLD_LIBRARY_PATH=${{LIBTORCH}}/lib
-                            ")
+                            "))?
                     } else {
-                        format!("https://download.pytorch.org/libtorch/cpu/libtorch-macos-x86_64-{TORCH_VERSION}.zip")
+                        format!("https://download.pytorch.org/libtorch/cpu/libtorch-macos-x86_64-{expected_version}.zip")
                     }
                 },
                 Os::Windows => format!(
                     "https://download.pytorch.org/libtorch/{}/libtorch-win-shared-with-deps-{}{}.zip",
-                    device, TORCH_VERSION, match device.as_ref() {
+                    device, expected_version, match device.as_ref() {
                         "cpu" => "%2Bcpu",
                         "cu118" => "%2Bcu118",
                         "cu121" => "%2Bcu121",
@@ -265,7 +257,7 @@ impl SystemInfo {
                     }),
             };
 
-                let filename = libtorch_dir.join(format!("v{TORCH_VERSION}.zip"));
+                let filename = libtorch_dir.join(format!("v{expected_version}.zip"));
                 download(&libtorch_url, &filename)?;
                 extract(&filename, &libtorch_dir)?;
             }
@@ -273,188 +265,46 @@ impl SystemInfo {
         }
     }
 
-    fn make(&self, out_dir: &Path, python_extension: bool) {
-        println!("cargo:rerun-if-changed=cpp");
-        let mut c_files: Vec<PathBuf> = [
-            "cpp/torch/amp/autocast.cpp",
-            "cpp/torch/amp/unscale.cpp",
-            "cpp/torch/autograd/grad.cpp",
-            "cpp/torch/backends/context.cpp",
-            "cpp/torch/cuda/context.cpp",
-            "cpp/torch/cuda/event.cpp",
-            "cpp/torch/cuda/stream.cpp",
-            "cpp/torch/device.cpp",
-            "cpp/torch/error.cpp",
-            "cpp/torch/jit/graph_executor.cpp",
-            "cpp/torch/jit/ivalue.cpp",
-            "cpp/torch/jit/module.cpp",
-            "cpp/torch/jit/tracer.cpp",
-            "cpp/torch/optim/optimizer.cpp",
-            "cpp/torch/parallel.cpp",
-            "cpp/torch/random/generator.cpp",
-            "cpp/torch/scalar.cpp",
-            "cpp/torch/serialize/archive.cpp",
-            "cpp/torch/storage.cpp",
-            "cpp/torch/tensor.cpp",
-            "cpp/vision/image.cpp",
-        ]
-        .into_iter()
-        .map(PathBuf::from)
-        .collect();
-        c_files.extend(tch_gen::cpp_sources(out_dir));
-        if python_extension {
-            c_files.push(PathBuf::from("cpp/torch/python/torch_python.cpp"));
-        }
-
+    /// Emit Cargo metadata and configure a C++ compiler for this LibTorch installation.
+    pub fn cpp_build(&self) -> cc::Build {
+        println!("cargo:rustc-link-search=native={}", self.libtorch_lib_dir.display());
+        let mut build = cc::Build::new();
+        build.cpp(true).pic(true).warnings(false).includes(&self.libtorch_include_dirs);
         match self.os {
             Os::Linux | Os::Macos => {
-                // Pass the libtorch lib dir to crates that use torch-sys. This will be available
-                // as DEP_TORCH_SYS_LIBTORCH_LIB, see:
-                // https://doc.rust-lang.org/cargo/reference/build-scripts.html#the-links-manifest-key
+                // Expose the LibTorch path to dependent Cargo build scripts.
                 println!("cargo:libtorch_lib={}", self.libtorch_lib_dir.display());
-                cc::Build::new()
-                    .cpp(true)
-                    .pic(true)
-                    .warnings(false)
-                    .include("cpp")
-                    .includes(&self.libtorch_include_dirs)
+                build
                     .flag(format!("-Wl,-rpath={}", self.libtorch_lib_dir.display()))
                     .flag("-std=c++17")
                     .flag(format!("-D_GLIBCXX_USE_CXX11_ABI={}", self.cxx11_abi))
-                    .flag("-DGLOG_USE_GLOG_EXPORT")
-                    .files(&c_files)
-                    .compile("tch");
+                    .flag("-DGLOG_USE_GLOG_EXPORT");
             }
             Os::Windows => {
-                // TODO: Pass "/link" "LIBPATH:{}" to cl.exe in order to emulate rpath.
-                //       Not yet supported by cc=rs.
-                //       https://github.com/alexcrichton/cc-rs/issues/323
-                cc::Build::new()
-                    .cpp(true)
-                    .pic(true)
-                    .warnings(false)
-                    .include("cpp")
-                    .includes(&self.libtorch_include_dirs)
-                    .flag("/std:c++17")
-                    .flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT")
-                    .files(&c_files)
-                    .compile("tch");
+                build.flag("/std:c++17").flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT");
             }
-        };
+        }
+        build
     }
 
-    fn link(&self, lib_name: &str) {
+    /// Check for an optional shared library in the LibTorch installation.
+    pub fn has_library(&self, name: &str) -> bool {
+        self.libtorch_lib_dir.join(format!("lib{name}.so")).exists()
+            || self.libtorch_lib_dir.join(format!("{name}.dll")).exists()
+    }
+
+    /// Indicate whether the caller needs the static LibTorch dependencies.
+    pub fn is_static(&self) -> bool {
+        self.link_type == LinkType::Static
+    }
+
+    /// Link a library using the selected LibTorch link mode.
+    pub fn link(&self, lib_name: &str) {
         match self.link_type {
             LinkType::Dynamic => println!("cargo:rustc-link-lib={lib_name}"),
             LinkType::Static => {
-                // TODO: whole-archive might only be necessary for libtorch_cpu?
                 println!("cargo:rustc-link-lib=static:+whole-archive,-bundle={lib_name}")
             }
         }
     }
-}
-
-/// Options selected by the calling package's Cargo features.
-pub struct BuildOptions {
-    pub doc_only: bool,
-    pub python_extension: bool,
-}
-
-/// Generate the bindings and, for native builds, compile and link the C++ bridge.
-pub fn build(options: BuildOptions) -> Result<()> {
-    let BuildOptions { doc_only, python_extension } = options;
-    let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    tch_gen::generate_sys(tch_gen_declarations::DECLARATIONS, &out_dir)
-        .map_err(|err| anyhow::anyhow!("generate LibTorch bindings: {err}"))?;
-
-    if !doc_only {
-        let system_info = SystemInfo::new(python_extension)?;
-        // use_cuda is a hacky way to detect whether cuda is available and
-        // if it's the case link to it by explicitly depending on a symbol
-        // from the torch_cuda library.
-        // It would be better to use -Wl,--no-as-needed but there is no way
-        // to specify arbitrary linker flags at the moment.
-        //
-        // Once https://github.com/rust-lang/cargo/pull/8441 is available
-        // we should switch to using rustc-link-arg instead e.g. with the
-        // following flags:
-        //   -Wl,--no-as-needed -Wl,--copy-dt-needed-entries -ltorch
-        //
-        // This will be available starting from cargo 1.50 but will be a nightly
-        // only option to start with.
-        // https://github.com/rust-lang/cargo/blob/master/CHANGELOG.md
-        //
-        // Update: The above doesn't seem to propagate to the downstream binaries
-        // so doesn't really help, the comment has been kept though to keep track
-        // if this issue.
-        // TODO: Try out the as-needed native link modifier when it lands.
-        // https://github.com/rust-lang/rust/issues/99424
-        //
-        // Update: it seems that the dummy dependency is not necessary anymore, so just
-        // removing it and keeping this comment around for legacy.
-        let si_lib = &system_info.libtorch_lib_dir;
-        let use_cuda =
-            si_lib.join("libtorch_cuda.so").exists() || si_lib.join("torch_cuda.dll").exists();
-        let use_cuda_cu = si_lib.join("libtorch_cuda_cu.so").exists()
-            || si_lib.join("torch_cuda_cu.dll").exists();
-        let use_cuda_cpp = si_lib.join("libtorch_cuda_cpp.so").exists()
-            || si_lib.join("torch_cuda_cpp.dll").exists();
-        let use_hip =
-            si_lib.join("libtorch_hip.so").exists() || si_lib.join("torch_hip.dll").exists();
-        println!("cargo:rustc-link-search=native={}", si_lib.display());
-
-        system_info.make(&out_dir, python_extension);
-
-        println!("cargo:rustc-link-lib=static=tch");
-        if use_cuda {
-            system_info.link("torch_cuda")
-        }
-        if use_cuda_cu {
-            system_info.link("torch_cuda_cu")
-        }
-        if use_cuda_cpp {
-            system_info.link("torch_cuda_cpp")
-        }
-        if use_hip {
-            system_info.link("torch_hip")
-        }
-        if python_extension {
-            system_info.link("torch_python")
-        }
-        if system_info.link_type == LinkType::Static {
-            // TODO: this has only be tried out on the cpu version. Check that it works
-            // with cuda too and maybe just try linking all available files?
-            system_info.link("asmjit");
-            system_info.link("clog");
-            system_info.link("cpuinfo");
-            system_info.link("dnnl");
-            system_info.link("dnnl_graph");
-            system_info.link("fbgemm");
-            system_info.link("gloo");
-            system_info.link("kineto");
-            system_info.link("nnpack");
-            system_info.link("onnx");
-            system_info.link("onnx_proto");
-            system_info.link("protobuf");
-            system_info.link("pthreadpool");
-            system_info.link("pytorch_qnnpack");
-            system_info.link("sleef");
-            system_info.link("tensorpipe");
-            system_info.link("tensorpipe_uv");
-            system_info.link("XNNPACK");
-        }
-        system_info.link("torch_cpu");
-        system_info.link("torch");
-        system_info.link("c10");
-        if use_hip {
-            system_info.link("c10_hip");
-        }
-
-        let target = env::var("TARGET").context("TARGET variable not set")?;
-
-        if !target.contains("msvc") && !target.contains("apple") {
-            println!("cargo:rustc-link-lib=gomp");
-        }
-    }
-    Ok(())
 }

@@ -1,6 +1,4 @@
 #[cfg(feature = "download-libtorch")]
-use super::TORCH_VERSION;
-#[cfg(feature = "download-libtorch")]
 use anyhow::Context;
 use std::path::Path;
 use std::{fs, io};
@@ -25,7 +23,7 @@ pub(super) fn download<P: AsRef<Path>>(_source_url: &str, _target_file: P) -> an
 }
 
 #[cfg(not(feature = "download-libtorch"))]
-pub(super) fn get_pypi_wheel_url_for_aarch64_macosx() -> anyhow::Result<String> {
+pub(super) fn get_pypi_wheel_url_for_aarch64_macosx(_version: &str) -> anyhow::Result<String> {
     anyhow::bail!("cannot get pypi wheel url without the ureq feature")
 }
 
@@ -41,8 +39,8 @@ struct PyPiPackage {
     urls: Vec<PyPiPackageUrl>,
 }
 #[cfg(feature = "download-libtorch")]
-pub(super) fn get_pypi_wheel_url_for_aarch64_macosx() -> anyhow::Result<String> {
-    let pypi_url = format!("https://pypi.org/pypi/torch/{TORCH_VERSION}/json");
+pub(super) fn get_pypi_wheel_url_for_aarch64_macosx(version: &str) -> anyhow::Result<String> {
+    let pypi_url = format!("https://pypi.org/pypi/torch/{version}/json");
     let response = ureq::get(pypi_url.as_str()).call()?;
     let response_code = response.status();
     if response_code != 200 {
@@ -50,7 +48,7 @@ pub(super) fn get_pypi_wheel_url_for_aarch64_macosx() -> anyhow::Result<String> 
     }
     let pypi_package: PyPiPackage = response.into_json()?;
     let urls = pypi_package.urls;
-    let expected_filename = format!("torch-{TORCH_VERSION}-cp311-none-macosx_11_0_arm64.whl");
+    let expected_filename = format!("torch-{version}-cp311-none-macosx_11_0_arm64.whl");
     let url = urls.iter().find_map(|pypi_url: &PyPiPackageUrl| {
         if pypi_url.filename == expected_filename {
             Some(pypi_url.url.clone())
