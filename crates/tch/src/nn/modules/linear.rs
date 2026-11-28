@@ -76,3 +76,33 @@ fn matches_pytorch() {
     assert!(output.allclose(&expected_output, 1e-5, 1e-8, false));
     assert!(delta_output <= delta_original);
 }
+
+/// A bilinear transformation of two tensors.
+#[derive(Debug)]
+pub struct Bilinear {
+    pub ws: Tensor,
+    pub bs: Option<Tensor>,
+}
+
+pub fn bilinear<'a>(
+    vs: impl Borrow<crate::nn::Path<'a>>,
+    in1: i64,
+    in2: i64,
+    out: i64,
+    bias: bool,
+) -> Bilinear {
+    assert!(in1 > 0 && in2 > 0 && out > 0, "bilinear dimensions must be positive");
+    let vs = vs.borrow();
+    let bound = (in1 as f64).sqrt().recip();
+    let init = crate::nn::Init::Uniform { lo: -bound, up: bound };
+    Bilinear {
+        ws: vs.var("weight", &[out, in1, in2], init),
+        bs: bias.then(|| vs.var("bias", &[out], init)),
+    }
+}
+
+impl Bilinear {
+    pub fn forward(&self, input1: &Tensor, input2: &Tensor) -> Tensor {
+        Tensor::bilinear(input1, input2, &self.ws, self.bs.as_ref())
+    }
+}

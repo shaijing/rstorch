@@ -1,5 +1,4 @@
 const EXCLUDED_FUNCTIONS: &[&str] = &[
-    "multi_margin_loss",
     "multi_margin_loss_out",
     "log_softmax_backward_data",
     "softmax_backward_data",
@@ -36,7 +35,7 @@ const NO_TENSOR_OPTIONS: &[&str] = &[
 const PREFIXED_FUNCTIONS: &[&str] =
     &["add", "add_", "div", "div_", "mul", "mul_", "sub", "sub_", "nll_loss", "to_mkldnn"];
 
-const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm"];
+const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm", "multi_margin_loss"];
 
 const EXCLUDED_PREFIXES: &[&str] = &["_thnn_", "_th_", "thnn_", "th_", "sym_", "fbgemm_"];
 
@@ -197,8 +196,18 @@ struct Operator {
 
 impl Declaration {
     fn variants(self) -> impl Iterator<Item = Operator> {
-        let option = if ["celu", "elu", "hardtanh", "leaky_relu", "softplus", "addmm", "addmm_"]
-            .contains(&self.name.as_str())
+        let option = if [
+            "celu",
+            "elu",
+            "hardtanh",
+            "leaky_relu",
+            "softplus",
+            "addmm",
+            "addmm_",
+            "hardshrink",
+            "softshrink",
+        ]
+        .contains(&self.name.as_str())
         {
             Some("params")
         } else if matches!(

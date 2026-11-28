@@ -38,12 +38,22 @@ pub fn layer_norm<'a, T: Borrow<crate::nn::Path<'a>>>(
     normalized_shape: Vec<i64>,
     config: LayerNormConfig,
 ) -> LayerNorm {
+    layer_norm_with_bias(vs, normalized_shape, config, true)
+}
+
+/// Creates layer normalization with an independently configurable bias.
+pub fn layer_norm_with_bias<'a, T: Borrow<crate::nn::Path<'a>>>(
+    vs: T,
+    normalized_shape: Vec<i64>,
+    config: LayerNormConfig,
+    bias: bool,
+) -> LayerNorm {
     let vs = vs.borrow();
 
     let (ws, bs) = if config.elementwise_affine {
         let ws = vs.var("weight", normalized_shape.as_slice(), config.ws_init);
-        let bs = vs.var("bias", normalized_shape.as_slice(), config.bs_init);
-        (Some(ws), Some(bs))
+        let bs = bias.then(|| vs.var("bias", normalized_shape.as_slice(), config.bs_init));
+        (Some(ws), bs)
     } else {
         (None, None)
     };

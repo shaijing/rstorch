@@ -52,6 +52,7 @@ pub enum NonLinearity {
     Sigmoid,
     Tanh,
     SELU,
+    LeakyReLU { negative_slope: f64 },
     ExplicitGain(f64),
 }
 
@@ -62,6 +63,9 @@ impl NonLinearity {
             NonLinearity::Tanh => 5. / 3.,
             NonLinearity::Linear | NonLinearity::Sigmoid => 1.,
             NonLinearity::SELU => 0.75,
+            NonLinearity::LeakyReLU { negative_slope } => {
+                (2. / (1. + negative_slope * negative_slope)).sqrt()
+            }
             NonLinearity::ExplicitGain(g) => g,
         }
     }
@@ -83,6 +87,12 @@ pub enum Init {
     /// See "Delving deep into rectifiers: Surpassing human-level performance on ImageNet classification"
     /// He, K. et al. (2015). This uses a uniform distribution.
     Kaiming { dist: NormalOrUniform, fan: FanInOut, non_linearity: NonLinearity },
+
+    /// Xavier (Glorot) initialization using both fan-in and fan-out.
+    Xavier { dist: NormalOrUniform, gain: f64 },
+
+    /// Normal initialization truncated to the interval [lo, hi].
+    TruncatedNormal { mean: f64, stdev: f64, lo: f64, hi: f64 },
 
     /// Orthogonal initialization
     Orthogonal { gain: f64 },
@@ -136,6 +146,48 @@ pub fn f_init(i: Init, dims: &[i64], device: Device, kind: Kind) -> Result<Tenso
                 }
             }
         }
+        Init::Xavier { dist, gain } => {
+            if dims.len() < 2 || !gain.is_finite() || gain < 0. {
+                return Err(TchError::Shape("Xavier initialization requires at least two dimensions and a finite nonnegative gain".into()));
+            }
+            if dims.contains(&0) {
+                return Tensor::f_empty(dims, (kind, device));
+            }
+            let fan_in = FanInOut::FanIn.for_weight_dims(dims) as f64;
+            let fan_out = FanInOut::FanOut.for_weight_dims(dims) as f64;
+            let std = gain * (2. / (fan_in + fan_out)).sqrt();
+            let mut tensor = Tensor::f_empty(dims, (kind, device))?;
+            match dist {
+                NormalOrUniform::Uniform => {
+                    let bound = 3f64.sqrt() * std;
+                    tensor.f_uniform_(-bound, bound)
+                }
+                NormalOrUniform::Normal => tensor.f_normal_(0., std),
+            }
+        }
+        Init::TruncatedNormal { mean, stdev, lo, hi } => {
+            if !mean.is_finite()
+                || !stdev.is_finite()
+                || stdev <= 0.
+                || lo.is_nan()
+                || hi.is_nan()
+                || lo > hi
+            {
+                return Err(TchError::Shape("invalid truncated normal parameters".into()));
+            }
+            let cdf_interval = Tensor::f_from_slice(&[lo, hi])?
+                .f_sub_scalar(mean)?
+                .f_div_scalar(stdev * 2f64.sqrt())?
+                .f_erf()?;
+            let mut tensor = Tensor::f_empty(dims, (kind, device))?;
+            let lower = cdf_interval.f_double_value(&[0])?;
+            let upper = cdf_interval.f_double_value(&[1])?;
+            let _ = tensor.f_uniform_(lower, upper)?;
+            let _ = tensor.f_erfinv_()?;
+            let _ = tensor.f_mul_scalar_(stdev * 2f64.sqrt())?;
+            let _ = tensor.f_add_scalar_(mean)?;
+            tensor.f_clamp_(lo, hi)
+        }
         Init::Orthogonal { gain } => {
             if dims.len() < 2 {
                 return Err(TchError::Shape(
@@ -157,7 +209,7 @@ pub fn f_init(i: Init, dims: &[i64], device: Device, kind: Kind) -> Result<Tenso
             let mut q = if rows < cols { q.f_t_()? } else { q };
             crate::no_grad(|| q *= gain);
 
-            q.f_contiguous()
+            q.f_reshape(dims)?.f_contiguous()
         }
     }
 }
@@ -194,11 +246,12 @@ impl Init {
             Init::Randn { mean, stdev } => {
                 tensor.copy_(&(tensor.randn_like() * stdev + mean));
             }
-            Init::Orthogonal { gain } => {
-                let q =
-                    f_init(Init::Orthogonal { gain }, &tensor.size(), tensor.device(), Kind::Float)
-                        .unwrap();
-                crate::no_grad(|| tensor.view_as(&q).copy_(&q));
+            init @ (Init::Orthogonal { .. }
+            | Init::Xavier { .. }
+            | Init::TruncatedNormal { .. }) => {
+                let _guard = crate::no_grad_guard();
+                let value = f_init(init, &tensor.size(), tensor.device(), tensor.kind()).unwrap();
+                tensor.copy_(&value);
             }
         }
     }

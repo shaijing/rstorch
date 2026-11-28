@@ -1,37 +1,50 @@
 //! Neural-network layers, module traits, and containers.
 
-mod module;
-pub use module::{Module, ModuleT};
-
-mod linear;
-pub use linear::*;
-
-mod conv;
-pub use conv::*;
-
-mod conv_transpose;
-pub use conv_transpose::*;
-
+mod activation;
+mod adaptive;
+mod attention;
 mod batch_norm;
-pub use batch_norm::*;
-
-mod group_norm;
-pub use group_norm::*;
-
-mod layer_norm;
-pub use layer_norm::*;
-
-mod sparse;
-pub use sparse::*;
-
-mod rnn;
-pub use rnn::*;
-
-mod func;
-pub use func::*;
-
 mod container;
+mod conv;
+mod conv_transpose;
+mod distance;
+mod dropout;
+mod func;
+mod group_norm;
+mod layer_norm;
+mod linear;
+mod loss;
+mod module;
+mod normalization;
+mod pooling;
+mod reshape;
+mod rnn;
+mod sparse;
+mod transformer;
+mod upsampling;
+
+pub use activation::*;
+pub use adaptive::*;
+pub use attention::*;
+pub use batch_norm::*;
 pub use container::*;
+pub use conv::*;
+pub use conv_transpose::*;
+pub use distance::*;
+pub use dropout::*;
+pub use func::*;
+pub use group_norm::*;
+pub use layer_norm::*;
+pub use linear::*;
+pub use loss::*;
+pub use module::{Module, ModuleT};
+pub use normalization::*;
+pub use pooling::*;
+pub use reshape::*;
+pub use rnn::*;
+pub use sparse::*;
+pub use transformer::*;
+pub use upsampling::*;
 
 /// An identity layer. This just propagates its tensor input as output.
 #[derive(Debug)]

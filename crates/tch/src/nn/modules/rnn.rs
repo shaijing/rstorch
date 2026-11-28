@@ -283,3 +283,271 @@ impl RNN for GRU {
         (output, GRUState(h))
     }
 }
+
+/// Activation used by an Elman recurrent network.
+#[derive(Debug, Clone, Copy, Default)]
+pub enum RNNActivation {
+    #[default]
+    Tanh,
+    ReLU,
+}
+
+/// A sequence of Elman recurrent layers.
+#[derive(Debug)]
+pub struct ElmanRNN {
+    flat_weights: Vec<Tensor>,
+    hidden_dim: i64,
+    config: RNNConfig,
+    activation: RNNActivation,
+}
+
+pub fn rnn<'a>(
+    vs: impl Borrow<crate::nn::Path<'a>>,
+    in_dim: i64,
+    hidden_dim: i64,
+    config: RNNConfig,
+    activation: RNNActivation,
+) -> ElmanRNN {
+    assert!(in_dim > 0 && hidden_dim > 0 && config.num_layers > 0, "invalid RNN dimensions");
+    let num_directions = if config.bidirectional { 2 } else { 1 };
+    let flat_weights = rnn_weights(vs, in_dim, hidden_dim, hidden_dim, num_directions, config);
+    ElmanRNN { flat_weights, hidden_dim, config, activation }
+}
+
+impl ElmanRNN {
+    pub fn try_seq_t(
+        &self,
+        input: &Tensor,
+        state: Option<&Tensor>,
+        train: bool,
+    ) -> crate::Result<(Tensor, Tensor)> {
+        let unbatched = input.dim() == 2;
+        if !unbatched && input.dim() != 3 {
+            return Err(crate::TchError::Shape(
+                "an RNN sequence must have rank two or three".into(),
+            ));
+        }
+        let batch_axis = i64::from(!self.config.batch_first);
+        let input = if unbatched { input.f_unsqueeze(batch_axis)? } else { input.shallow_clone() };
+        let state = match state {
+            Some(state) if unbatched => state.f_unsqueeze(1)?,
+            Some(state) => state.shallow_clone(),
+            None => self.zero_state(input.size()[batch_axis as usize]),
+        };
+        let kernel = match self.activation {
+            RNNActivation::Tanh => Tensor::f_rnn_tanh::<Tensor>,
+            RNNActivation::ReLU => Tensor::f_rnn_relu::<Tensor>,
+        };
+        let (output, state) = kernel(
+            &input,
+            &state,
+            &self.flat_weights,
+            self.config.has_biases,
+            self.config.num_layers,
+            self.config.dropout,
+            train,
+            self.config.bidirectional,
+            self.config.batch_first,
+        )?;
+        if unbatched {
+            Ok((output.f_squeeze_dim(batch_axis)?, state.f_squeeze_dim(1)?))
+        } else {
+            Ok((output, state))
+        }
+    }
+}
+
+impl RNN for ElmanRNN {
+    type State = Tensor;
+
+    fn zero_state(&self, batch_dim: i64) -> Tensor {
+        let directions = if self.config.bidirectional { 2 } else { 1 };
+        let weight = &self.flat_weights[0];
+        Tensor::zeros(
+            [self.config.num_layers * directions, batch_dim, self.hidden_dim],
+            (weight.kind(), weight.device()),
+        )
+    }
+
+    fn step(&self, input: &Tensor, state: &Tensor) -> Tensor {
+        let seq_axis = i64::from(self.config.batch_first);
+        self.seq_init(&input.unsqueeze(seq_axis), state).1
+    }
+
+    fn seq(&self, input: &Tensor) -> (Tensor, Tensor) {
+        self.try_seq_t(input, None, self.config.train).unwrap()
+    }
+
+    fn seq_init(&self, input: &Tensor, state: &Tensor) -> (Tensor, Tensor) {
+        self.try_seq_t(input, Some(state), self.config.train).unwrap()
+    }
+}
+
+#[derive(Debug)]
+pub struct RecurrentCellWeights {
+    pub weight_ih: Tensor,
+    pub weight_hh: Tensor,
+    pub bias_ih: Option<Tensor>,
+    pub bias_hh: Option<Tensor>,
+}
+
+fn cell_weights(
+    vs: &crate::nn::Path<'_>,
+    input: i64,
+    hidden: i64,
+    gates: i64,
+    bias: bool,
+) -> RecurrentCellWeights {
+    assert!(input > 0 && hidden > 0, "invalid recurrent cell dimensions");
+    let limit = (hidden as f64).sqrt().recip();
+    let init = crate::nn::Init::Uniform { lo: -limit, up: limit };
+    RecurrentCellWeights {
+        weight_ih: vs.var("weight_ih", &[hidden * gates, input], init),
+        weight_hh: vs.var("weight_hh", &[hidden * gates, hidden], init),
+        bias_ih: bias.then(|| vs.var("bias_ih", &[hidden * gates], init)),
+        bias_hh: bias.then(|| vs.var("bias_hh", &[hidden * gates], init)),
+    }
+}
+
+impl RecurrentCellWeights {
+    fn prepare_input(&self, input: &Tensor) -> crate::Result<(Tensor, bool)> {
+        match input.dim() {
+            1 => Ok((input.f_unsqueeze(0)?, true)),
+            2 => Ok((input.shallow_clone(), false)),
+            _ => Err(crate::TchError::Shape(
+                "recurrent cell inputs must have rank one or two".into(),
+            )),
+        }
+    }
+
+    fn prepare_state(
+        &self,
+        input: &Tensor,
+        state: Option<&Tensor>,
+        unbatched: bool,
+    ) -> crate::Result<Tensor> {
+        match state {
+            Some(state) if unbatched => state.f_unsqueeze(0),
+            Some(state) => Ok(state.shallow_clone()),
+            None => Tensor::f_zeros(
+                [input.size()[0], self.weight_hh.size()[1]],
+                (input.f_kind()?, input.device()),
+            ),
+        }
+    }
+}
+
+#[derive(Debug)]
+pub struct RNNCell {
+    pub weights: RecurrentCellWeights,
+    pub activation: RNNActivation,
+}
+
+pub fn rnn_cell<'a>(
+    vs: impl Borrow<crate::nn::Path<'a>>,
+    input: i64,
+    hidden: i64,
+    bias: bool,
+    activation: RNNActivation,
+) -> RNNCell {
+    RNNCell { weights: cell_weights(vs.borrow(), input, hidden, 1, bias), activation }
+}
+
+#[derive(Debug)]
+pub struct GRUCell {
+    pub weights: RecurrentCellWeights,
+}
+
+pub fn gru_cell<'a>(
+    vs: impl Borrow<crate::nn::Path<'a>>,
+    input: i64,
+    hidden: i64,
+    bias: bool,
+) -> GRUCell {
+    GRUCell { weights: cell_weights(vs.borrow(), input, hidden, 3, bias) }
+}
+
+#[derive(Debug)]
+pub struct LSTMCell {
+    pub weights: RecurrentCellWeights,
+}
+
+pub fn lstm_cell<'a>(
+    vs: impl Borrow<crate::nn::Path<'a>>,
+    input: i64,
+    hidden: i64,
+    bias: bool,
+) -> LSTMCell {
+    LSTMCell { weights: cell_weights(vs.borrow(), input, hidden, 4, bias) }
+}
+
+impl RNNCell {
+    pub fn try_forward(&self, input: &Tensor, state: Option<&Tensor>) -> crate::Result<Tensor> {
+        let kernel = match self.activation {
+            RNNActivation::ReLU => Tensor::f_rnn_relu_cell::<&Tensor>,
+            RNNActivation::Tanh => Tensor::f_rnn_tanh_cell::<&Tensor>,
+        };
+        single_state_cell(&self.weights, input, state, kernel)
+    }
+}
+
+impl GRUCell {
+    pub fn try_forward(&self, input: &Tensor, state: Option<&Tensor>) -> crate::Result<Tensor> {
+        single_state_cell(&self.weights, input, state, Tensor::f_gru_cell::<&Tensor>)
+    }
+}
+
+fn single_state_cell<'a>(
+    weights: &'a RecurrentCellWeights,
+    input: &Tensor,
+    state: Option<&Tensor>,
+    kernel: impl FnOnce(
+        &Tensor,
+        &Tensor,
+        &Tensor,
+        &Tensor,
+        Option<&'a Tensor>,
+        Option<&'a Tensor>,
+    ) -> crate::Result<Tensor>,
+) -> crate::Result<Tensor> {
+    let (input, unbatched) = weights.prepare_input(input)?;
+    let state = weights.prepare_state(&input, state, unbatched)?;
+    let output = kernel(
+        &input,
+        &state,
+        &weights.weight_ih,
+        &weights.weight_hh,
+        weights.bias_ih.as_ref(),
+        weights.bias_hh.as_ref(),
+    )?;
+    if unbatched {
+        output.f_squeeze_dim(0)
+    } else {
+        Ok(output)
+    }
+}
+
+impl LSTMCell {
+    pub fn try_forward(
+        &self,
+        input: &Tensor,
+        state: Option<&LSTMState>,
+    ) -> crate::Result<LSTMState> {
+        let weights = &self.weights;
+        let (input, unbatched) = weights.prepare_input(input)?;
+        let h = weights.prepare_state(&input, state.map(|state| &(state.0).0), unbatched)?;
+        let c = weights.prepare_state(&input, state.map(|state| &(state.0).1), unbatched)?;
+        let (h, c) = input.f_lstm_cell(
+            &[&h, &c],
+            &weights.weight_ih,
+            &weights.weight_hh,
+            weights.bias_ih.as_ref(),
+            weights.bias_hh.as_ref(),
+        )?;
+        if unbatched {
+            Ok(LSTMState((h.f_squeeze_dim(0)?, c.f_squeeze_dim(0)?)))
+        } else {
+            Ok(LSTMState((h, c)))
+        }
+    }
+}

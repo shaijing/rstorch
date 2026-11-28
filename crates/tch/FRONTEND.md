@@ -9,7 +9,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | PyTorch Python frontend | tch source | Entry points and coverage |
 | --- | --- | --- |
 | `torch.Tensor`, `torch.functional` | [tensor/](src/tensor/) | `tch::Tensor` combines handwritten methods and generated ATen bindings. Python free functions may be associated functions or methods on `Tensor`. |
-| `torch.nn.modules`, `torch.nn.init` | [nn/modules/](src/nn/modules/), [nn/init.rs](src/nn/init.rs), [nn/var_store.rs](src/nn/var_store.rs) | `tch::nn` exposes layers, containers, initialization and the `VarStore` parameter registry. `tch::nn::modules` groups layers and module traits. |
+| `torch.nn.modules`, `torch.nn.functional`, `torch.nn.init` | [nn/modules/](src/nn/modules/), [nn/functional.rs](src/nn/functional.rs), [nn/init.rs](src/nn/init.rs) | `tch::nn` exposes activations, pooling, dropout, normalization, losses, recurrent cells, embeddings, attention and Transformer layers. Stateless helpers reuse Tensor operations. Trainable weights are registered through [VarStore](src/nn/var_store.rs). |
 | `torch.optim` | [optim/](src/optim/) | All 15 optimizer algorithms exported by PyTorch 2.13 have Rust implementations. SGD, Adam, AdamW, Adagrad and RMSprop support foreach. SGD, Adam, AdamW and Adagrad support fused CPU and CUDA updates. Other algorithms use eager ATen operations. `Optimizer<A>` supports explicit parameter groups, `VarStore` tracking and in-memory checkpoints. LBFGS uses a loss closure and one parameter group. Optimizer configurations are also available through `tch::nn`. |
 | `torch.autograd` | [autograd/](src/autograd/) | Backward calls are on `Tensor`. Gradient tracking controls are exposed by `tch::autograd` and at the crate root. |
 | `torch.amp` | [amp/](src/amp/) | `tch::amp::autocast` and lower-level unscale operations. The high-level `GradScaler` is a coverage gap. |
@@ -23,7 +23,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 
 | PyTorch area | Existing tch functionality | Frontend gap |
 | --- | --- | --- |
-| `torch.nn.functional` and layers | `Tensor` exposes operations such as dropout, pooling, loss functions and scaled dot-product attention. | No `nn::functional` namespace. Layer wrappers such as `MultiheadAttention` and `TransformerEncoder` are separate gaps. |
+| `torch.nn` | `nn::functional` and the public layer wrappers cover common eager workflows. Linear cross-entropy uses a dense logits tensor. | Lazy layers, SyncBatchNorm, Python-style module hooks and generic module state traversal, and chunked linear cross-entropy are separate gaps. Tensor methods provide additional operators. |
 | `torch.fft`, `torch.linalg`, `torch.special`, `torch.sparse`, `torch.nested` | Generated methods include FFT, SVD, special functions, sparse COO construction and nested tensor operations. | These operator families do not have matching public frontend namespaces. Check individual signatures before assessing operator coverage. |
 | `torch.optim.lr_scheduler` | Optimizers expose learning-rate setters. | No scheduler frontend. |
 | `torch.distributed`, `torch.fx`, `torch.export`, `torch.compile` | TorchScript loading, execution and tracing through `tch::jit`. | These Python frontends have no corresponding tch modules. TorchScript support covers a different workflow. |
