@@ -1212,6 +1212,18 @@ name = "tch-gen-declarations"
 version = "0.26.0"
 
 [[package]]
+name = "tch-vision"
+version = "0.26.0"
+dependencies = [
+ "anyhow",
+ "lazy_static",
+ "rand",
+ "regex",
+ "tch",
+ "torch-sys",
+]
+
+[[package]]
 name = "thiserror"
 version = "1.0.63"
 source = "registry+https://github.com/rust-lang/crates.io-index"

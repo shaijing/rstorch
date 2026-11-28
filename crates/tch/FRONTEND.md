@@ -28,7 +28,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | `torch.optim.lr_scheduler` | Optimizers expose learning-rate setters. | No scheduler frontend. |
 | `torch.distributed`, `torch.fx`, `torch.export`, `torch.compile` | TorchScript loading, execution and tracing through `tch::jit`. | These Python frontends have no corresponding tch modules. TorchScript support covers a different workflow. |
 
-[tch::vision](src/vision/) contains models, image I/O and datasets. Its Python
+[tch-vision](../tch-vision/) contains models, image I/O and datasets. Its Python
 counterpart is primarily [torchvision](https://github.com/pytorch/vision),
 which is maintained separately from the
 [PyTorch Python frontend](https://github.com/pytorch/pytorch/tree/main/torch).

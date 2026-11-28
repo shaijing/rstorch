@@ -20,12 +20,15 @@ The original code generation rules for the C API on top of LibTorch come from
 
 - `crates/tch` contains the Rust API, integration tests, and examples. See the
   [PyTorch frontend map](crates/tch/FRONTEND.md) for module locations and coverage gaps.
+- `crates/tch-vision` contains computer vision models, datasets, and image utilities
+  corresponding to torchvision. Add `tch-vision` as a dependency and import its
+  modules through `tch_vision`, for example `tch_vision::resnet`.
 - `crates/torch-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
 - `crates/pyo3-tch` contains the PyO3 integration.
 
-From the repository root, `cargo test` and `cargo run --example basics`
-select `tch` by default. Cargo uses the Rust build dependency `crates/tch-gen`
-to generate the bindings in each crate's `OUT_DIR`. The build uses
+From the repository root, `cargo test` covers `tch` and `tch-vision` by default.
+Run the core example with `cargo run -p tch --example basics`. Cargo uses the
+Rust build dependency `crates/tch-gen` to generate the bindings in each crate's `OUT_DIR`. The build uses
 `crates/tch-gen-declarations/Declarations-v2.13.0.yaml` by default. Run `just gen`
 from the root to inspect all generated files in `target/tch-generated`.
 The C++ bridge lives in `torch_api_generated/`, with matching Rust files in
@@ -218,7 +221,7 @@ fn net(vs: &nn::Path) -> impl Module {
 }
 
 pub fn run() -> Result<()> {
-    let m = tch::vision::mnist::load_dir("data")?;
+    let m = tch_vision::mnist::load_dir("data")?;
     let vs = nn::VarStore::new(Device::Cpu);
     let net = net(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-3)?;
@@ -242,11 +245,11 @@ pub fn run() -> Result<()> {
 ```
 
 More details on the training loop can be found in the
-[detailed tutorial](https://github.com/LaurentMazare/tch-rs/tree/master/examples/mnist).
+[detailed tutorial](crates/tch-vision/examples/mnist).
 
 ### Using some Pre-Trained Model
 
-The [pretrained-models  example](https://github.com/LaurentMazare/tch-rs/tree/master/examples/pretrained-models/main.rs)
+The [pretrained-models example](crates/tch-vision/examples/pretrained-models/main.rs)
 illustrates how to use some pre-trained computer vision model on an image.
 The weights - which have been extracted from the PyTorch implementation - can be
 downloaded here [resnet18.ot](https://github.com/LaurentMazare/tch-rs/releases/download/mw/resnet18.ot)
@@ -254,7 +257,7 @@ and here [resnet34.ot](https://github.com/LaurentMazare/tch-rs/releases/download
 
 The example can then be run via the following command:
 ```bash
-cargo run --example pretrained-models -- resnet18.ot tiger.jpg
+cargo run -p tch-vision --example pretrained-models -- resnet18.ot tiger.jpg
 ```
 This should print the top 5 imagenet categories for the image. The code for this example is pretty simple.
 
@@ -266,7 +269,7 @@ This should print the top 5 imagenet categories for the image. The code for this
     let vs = tch::nn::VarStore::new(tch::Device::Cpu);
 
     // Then the model is built on this variable store, and the weights are loaded.
-    let resnet18 = tch::vision::resnet::resnet18(vs.root(), imagenet::CLASS_COUNT);
+    let resnet18 = tch_vision::resnet::resnet18(&vs.root(), imagenet::CLASS_COUNT);
     vs.load(weight_file)?;
 
     // Apply the forward pass of the model to get the logits and convert them
@@ -349,17 +352,17 @@ Further examples include:
 * A simplified version of
   [char-rnn](https://github.com/LaurentMazare/tch-rs/blob/master/examples/char-rnn)
   illustrating character level language modeling using Recurrent Neural Networks.
-* [Neural style transfer](https://github.com/LaurentMazare/tch-rs/blob/master/examples/neural-style-transfer)
+* [Neural style transfer](crates/tch-vision/examples/neural-style-transfer)
   uses a pre-trained VGG-16 model to compose an image in the style of another image (pre-trained weights:
   [vgg16.ot](https://github.com/LaurentMazare/tch-rs/releases/download/mw/vgg16.ot)).
-* Some [ResNet examples on CIFAR-10](https://github.com/LaurentMazare/tch-rs/tree/master/examples/cifar).
-* A [tutorial](https://github.com/LaurentMazare/tch-rs/tree/master/examples/jit)
+* Some [ResNet examples on CIFAR-10](crates/tch-vision/examples/cifar).
+* A [tutorial](crates/tch-vision/examples/jit)
   showing how to deploy/run some Python trained models using
   [TorchScript JIT](https://pytorch.org/docs/stable/jit.html).
 * Some [Reinforcement Learning](https://github.com/LaurentMazare/tch-rs/blob/master/examples/reinforcement-learning)
   examples using the [OpenAI Gym](https://github.com/openai/gym) environment. This includes a policy gradient
   example as well as an A2C implementation that can run on Atari games.
-* A [Transfer Learning Tutorial](https://github.com/LaurentMazare/tch-rs/blob/master/examples/transfer-learning)
+* A [Transfer Learning Tutorial](crates/tch-vision/examples/transfer-learning)
   shows how to finetune a pre-trained ResNet model on a very small dataset.
 * A [simplified version of GPT](https://github.com/LaurentMazare/tch-rs/blob/master/examples/min-gpt)
   similar to minGPT.

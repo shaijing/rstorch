@@ -9,6 +9,8 @@ pub mod autograd;
 pub mod cuda;
 mod device;
 mod error;
+#[cfg(feature = "image")]
+mod image_conversion;
 pub mod jit;
 pub mod kind;
 mod layout;
@@ -22,7 +24,6 @@ mod scalar;
 mod serialization;
 mod storage;
 mod tensor;
-pub mod vision;
 
 pub use amp::autocast;
 pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};

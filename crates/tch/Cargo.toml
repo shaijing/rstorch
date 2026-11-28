@@ -11,10 +11,6 @@ license = "MIT OR Apache-2.0"
 keywords = ["deep-learning", "machine-learning", "pytorch"]
 categories = ["science"]
 
-exclude = [
-  "examples/stable-diffusion/media/*",
-]
-
 [package.metadata.docs.rs]
 features = ["doc-only"]
 
@@ -32,10 +28,6 @@ rl-python = ["cpython"]
 [[example]]
 name = "reinforcement-learning"
 required-features = ["rl-python"]
-
-[[example]]
-name = "stable-diffusion"
-required-features = ["regex"]
 
 [[example]]
 name = "llama"

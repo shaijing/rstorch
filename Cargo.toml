@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/tch",
+    "crates/tch-vision",
     "crates/tch-gen",
     "crates/tch-gen-declarations",
     "crates/torch-sys",
@@ -9,7 +10,7 @@ members = [
     "crates/pyo3-tch",
     "crates/tch/examples/python-extension",
 ]
-default-members = ["crates/tch"]
+default-members = ["crates/tch", "crates/tch-vision"]
 
 [workspace.package]
 edition = "2024"
