@@ -38,9 +38,14 @@ void at_run_backward(tensor *tensors, int ntensors, tensor *inputs, int ninputs,
 
       auto vl = torch::autograd::Engine::get_default_engine().execute(
           roots, grads, keep_graph, create_graph, false, inputs_);
-      for (int i = 0; i < ninputs; ++i) {
-        outputs[i] = static_cast<tensor>(new torch::autograd::Variable(vl[i]));
-      })
+      TORCH_CHECK(vl.size() == static_cast<size_t>(ninputs),
+                  "autograd returned an unexpected number of gradients");
+      vector<std::unique_ptr<torch::Tensor>> results;
+      results.reserve(vl.size());
+      for (auto &gradient : vl)
+        results.push_back(std::make_unique<torch::Tensor>(std::move(gradient)));
+      for (int i = 0; i < ninputs; ++i)
+        outputs[i] = results[i].release();)
 }
 
 void at_clear_grad(tensor t) {

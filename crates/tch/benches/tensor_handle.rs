@@ -1,4 +1,4 @@
-//! Compare the public Tensor methods with the direct FFI paths they replaced.
+//! Compare the public Tensor API with direct calls to the same FFI functions.
 
 use std::hint::black_box;
 use std::time::Instant;
@@ -101,14 +101,14 @@ fn compare<A, B>(name: &str, mut baseline: impl FnMut() -> A, mut wrapped: impl 
     );
 }
 
-fn bench_tensor_handles() {
+fn bench_tensor_api() {
     let input = Tensor::zeros([1], (Kind::Float, Device::Cpu));
     eprintln!(
         "{:<23} {:>12} {:>12} {:>11} {:>12}",
-        "operation", "direct ns/op", "typed ns/op", "change", "iterations"
+        "operation", "direct ns/op", "tch ns/op", "change", "iterations"
     );
     compare(
-        "alias (old raw drop)",
+        "alias (raw drop)",
         || direct_alias_raw(black_box(&input)),
         || black_box(&input).alias(),
     );
@@ -216,7 +216,7 @@ fn main() {
     tch::set_num_threads(1);
     let foreach_only = std::env::var_os("TCH_BENCH_FOREACH_ONLY").is_some();
     if !foreach_only {
-        bench_tensor_handles();
+        bench_tensor_api();
     }
     eprintln!("foreach_neg_ on independent contiguous FP32 matrices; medians in us/batch");
     eprintln!("device,side,count,cached_ffi,direct_ffi,tch_foreach,eager,tch_vs_direct_pct,eager_vs_foreach_ratio");

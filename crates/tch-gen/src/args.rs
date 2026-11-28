@@ -151,54 +151,10 @@ impl Arg {
         format!("{}: {ty}", rust_name(&self.name))
     }
 
-    pub fn handle_binding_type(&self) -> Option<&'static str> {
-        Some(match self.ty {
-            Tensor => "&TensorHandle",
-            TensorOption => "Option<&TensorHandle>",
-            TensorList => "impl IntoIterator<Item = TensorRef<'a>>",
-            TensorOptList => "impl IntoIterator<Item = Option<TensorRef<'a>>>",
-            Bool => "bool",
-            BoolOption => "Option<bool>",
-            Int64 => "i64",
-            Int64Option => "Option<i64>",
-            Double => "f64",
-            DoubleOption => "Option<f64>",
-            Str => "&str",
-            _ => return None,
-        })
-    }
-
-    pub fn handle_binding_arg(&self, receiver: bool) -> String {
-        let n = if receiver { "self".into() } else { rust_name(&self.name) };
-        match self.ty {
-            Tensor => format!("{n}.handle()"),
-            TensorOption => format!("{n}.as_ref().map(|tensor| tensor.borrow().handle())"),
-            TensorList => format!("{n}.iter().map(|tensor| tensor.borrow().handle().as_tensor_ref())"),
-            TensorOptList => format!("{n}.iter().map(|tensor| tensor.as_ref().map(|tensor| tensor.borrow().handle().as_tensor_ref()))"),
-            Int64 if n == "reduction" => "reduction.to_int()".into(),
-            _ => n,
-        }
-    }
-
-    pub fn handle_to_ffi_arg(&self, n: &str) -> String {
-        match self.ty {
-            Tensor => format!("{n}.as_ptr()"),
-            TensorOption => format!("{n}.map_or(std::ptr::null_mut(), TensorHandle::as_ptr)"),
-            TensorList | TensorOptList => format!("{n}_data.as_ptr(), {n}_len"),
-            Bool => format!("i32::from({n})"),
-            BoolOption => format!("{n}.map_or(-1, i32::from)"),
-            Int64Option => format!("{n}.unwrap_or(0), u8::from({n}.is_none()) as i8"),
-            DoubleOption => format!("{n}.unwrap_or(f64::NAN), u8::from({n}.is_none()) as i8"),
-            Str => format!("{n}.as_ptr(), {n}_len"),
-            Int64 | Double => n.into(),
-            _ => unreachable!("argument without an owned handle binding"),
-        }
-    }
-
     fn binding_arg(&self, receiver: bool) -> String {
         let n = if receiver { Cow::Borrowed("self") } else { Cow::Owned(rust_name(&self.name)) };
         match self.ty {
-            Tensor => format!("{n}.c_tensor()"),
+            Tensor => format!("{n}.c_tensor"),
             Scalar => format!("{n}.into().c_scalar"),
             ScalarOption => format!("{n}.map_or(std::ptr::null_mut(), |value| value.c_scalar)"),
             ScalarList => format!(
@@ -226,7 +182,7 @@ impl Arg {
             TensorOptList => format!("ptr_list_opt({n}).as_ptr(), {n}.len() as i32"),
             TensorList => format!("ptr_list({n}).as_ptr(), {n}.len() as i32"),
             TensorOption => {
-                format!("{n}.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor())")
+                format!("{n}.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor)")
             }
             Int64 if n == "reduction" => "reduction.to_int()".into(),
             Layout => format!("{n}.to_i8()"),

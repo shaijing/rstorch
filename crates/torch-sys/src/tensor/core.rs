@@ -7,14 +7,14 @@ use libc::{c_char, c_int, c_void, size_t};
 pub struct CTensor([u8; 0]);
 
 unsafe extern "C" {
-    pub(super) fn at_tensor_from_bytes(
+    pub fn at_tensor_from_bytes(
         data: *const u8,
         data_len: size_t,
         dims: *const i64,
         ndims: size_t,
         kind: c_int,
     ) -> *mut CTensor;
-    pub(super) fn at_tensor_from_owned_data(
+    pub fn at_tensor_from_owned_data(
         data: *mut c_void,
         data_len: size_t,
         dims: *const i64,
@@ -23,20 +23,20 @@ unsafe extern "C" {
         owner: *mut c_void,
         release: unsafe extern "C" fn(*mut c_void),
     ) -> *mut CTensor;
-    pub(super) fn at_tensor_zeros(
+    pub fn at_tensor_zeros(
         dims: *const i64,
         ndims: size_t,
         kind: c_int,
         device: c_int,
     ) -> *mut CTensor;
-    pub(super) fn at_tensor_copy_bytes(
+    pub fn at_tensor_copy_bytes(
         value: *mut CTensor,
         dst: *mut u8,
         dst_len: size_t,
         numel: size_t,
         expected_kind: c_int,
     );
-    pub(super) fn at_tensor_dimensions(
+    pub fn at_tensor_dimensions(
         value: *mut CTensor,
         use_stride: c_int,
         out: *mut i64,

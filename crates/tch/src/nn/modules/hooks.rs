@@ -136,7 +136,7 @@ pub(super) fn attach_gradient_hook(output: &Tensor, hook: GradientHook) -> Resul
     let context = Box::into_raw(Box::new(hook)).cast();
     // The native hook consumes context even if registration raises.
     unsafe_torch_err!(torch_sys::at_attach_gradient_hook(
-        output.c_tensor(),
+        output.c_tensor,
         context,
         run_hook,
         drop_hook
@@ -149,7 +149,8 @@ unsafe extern "C" fn run_hook(context: *mut c_void, grad: *const c_void) -> *mut
         let hook = unsafe { &*context.cast::<GradientHook>() };
         let grad = unsafe { Tensor::clone_from_ptr(grad.cast_mut().cast()) };
         let result = hook(&grad)?.unwrap_or(grad);
-        let raw = result.into_handle().into_raw();
+        let raw = result.c_tensor;
+        std::mem::forget(result);
         Ok::<_, crate::TchError>(raw)
     }));
     result.ok().and_then(Result::ok).unwrap_or(std::ptr::null_mut())

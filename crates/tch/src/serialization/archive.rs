@@ -15,7 +15,7 @@ impl Tensor {
     pub fn load<T: AsRef<Path>>(path: T) -> Result<Tensor, TchError> {
         let path = path_to_cstring(path)?;
         let c_tensor = unsafe_torch_err!(at_load(path.as_ptr()));
-        Ok(unsafe { Tensor::from_ptr(c_tensor) })
+        Ok(Tensor { c_tensor })
     }
 
     /// Loads a tensor from a stream.
@@ -26,7 +26,7 @@ impl Tensor {
         let boxed_stream: Box<Box<dyn ReadStream>> = Box::new(Box::new(adapter));
         let c_tensor =
             unsafe_torch_err!(at_load_from_stream(Box::into_raw(boxed_stream) as *mut c_void,));
-        Ok(unsafe { Tensor::from_ptr(c_tensor) })
+        Ok(Tensor { c_tensor })
     }
 
     /// Saves a tensor to a file.
@@ -34,7 +34,7 @@ impl Tensor {
     /// The file format is the same as the one used by the PyTorch C++ API.
     pub fn save<T: AsRef<Path>>(&self, path: T) -> Result<(), TchError> {
         let path = path_to_cstring(path)?;
-        unsafe_torch_err!(at_save(self.c_tensor(), path.as_ptr()));
+        unsafe_torch_err!(at_save(self.c_tensor, path.as_ptr()));
         Ok(())
     }
 
@@ -44,7 +44,7 @@ impl Tensor {
     pub fn save_to_stream<W: Write>(&self, stream: W) -> Result<(), TchError> {
         let boxed_stream: Box<Box<dyn Write>> = Box::new(Box::new(stream));
         unsafe_torch_err!(at_save_to_stream(
-            self.c_tensor(),
+            self.c_tensor,
             Box::into_raw(boxed_stream) as *mut c_void,
         ));
         Ok(())
@@ -58,7 +58,7 @@ impl Tensor {
         path: P,
     ) -> Result<(), TchError> {
         let path = path_to_cstring(path)?;
-        let c_tensors = named_tensors.iter().map(|nt| nt.1.as_ref().c_tensor()).collect::<Vec<_>>();
+        let c_tensors = named_tensors.iter().map(|nt| nt.1.as_ref().c_tensor).collect::<Vec<_>>();
         let names = named_tensors
             .iter()
             .map(|nt| nt.0.as_ref().replace('.', "|").into_bytes())
@@ -82,7 +82,7 @@ impl Tensor {
         stream: W,
     ) -> Result<(), TchError> {
         let boxed_stream: Box<Box<dyn Write>> = Box::new(Box::new(stream));
-        let c_tensors = named_tensors.iter().map(|nt| nt.1.as_ref().c_tensor()).collect::<Vec<_>>();
+        let c_tensors = named_tensors.iter().map(|nt| nt.1.as_ref().c_tensor).collect::<Vec<_>>();
         let names = named_tensors
             .iter()
             .map(|nt| nt.0.as_ref().replace('.', "|").into_bytes())

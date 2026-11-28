@@ -36,6 +36,6 @@ pub use random::*;
 pub use scalar::*;
 pub use serialization::{archive::*, stream as io};
 pub use storage::*;
-pub use tensor::{core::*, generated as c_generated, TensorHandle, TensorRef};
+pub use tensor::{core::*, generated as c_generated};
 pub use traits::{DoubleList, IntList, IntListOption};
 pub use vision::*;

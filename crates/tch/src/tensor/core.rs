@@ -6,8 +6,10 @@ use torch_sys::*;
 /// A tensor object.
 #[must_use]
 pub struct Tensor {
-    handle: TensorHandle,
+    pub(crate) c_tensor: *mut CTensor,
 }
+
+unsafe impl Send for Tensor {}
 
 pub(crate) extern "C" fn add_callback(
     data: *mut c_void,
@@ -17,31 +19,14 @@ pub(crate) extern "C" fn add_callback(
     let name = unsafe { std::ffi::CStr::from_ptr(name).to_str().unwrap() };
     let name = name.replace('|', ".");
     let v: &mut Vec<(String, Tensor)> = unsafe { &mut *(data as *mut Vec<(String, Tensor)>) };
-    v.push((name, unsafe { Tensor::from_ptr(c_tensor) }))
+    v.push((name, Tensor { c_tensor }))
 }
 
 impl Tensor {
     /// Creates a new tensor.
     pub fn new() -> Tensor {
-        Self::from_handle(torch_sys::TensorHandle::new().unwrap())
-    }
-
-    /// Creates a tensor from an owned native handle.
-    pub fn from_handle(handle: TensorHandle) -> Self {
-        Self { handle }
-    }
-
-    /// Transfers the owned native handle out of this tensor.
-    pub fn into_handle(self) -> TensorHandle {
-        self.handle
-    }
-
-    pub(crate) fn handle(&self) -> &TensorHandle {
-        &self.handle
-    }
-
-    pub(crate) fn c_tensor(&self) -> *mut CTensor {
-        self.handle.as_ptr()
+        let c_tensor = unsafe_torch!(at_new_tensor());
+        Tensor { c_tensor }
     }
 
     /// Takes ownership of a native C++ tensor wrapper.
@@ -50,16 +35,17 @@ impl Tensor {
     /// The pointer must be non-null, uniquely owned, and allocated by the
     /// LibTorch bridge. This tensor takes responsibility for releasing it.
     pub unsafe fn from_ptr(c_tensor: *mut CTensor) -> Self {
-        Self::from_handle(unsafe { torch_sys::TensorHandle::from_raw(c_tensor) })
+        Self { c_tensor }
     }
 
     /// Makes an owned shallow clone of a native C++ tensor wrapper.
     ///
     /// # Safety
-    /// The pointer must refer to a live native tensor for the duration of this call.
+    /// The pointer must refer to a live native tensor for this call.
     pub unsafe fn clone_from_ptr(c_tensor: *mut CTensor) -> Self {
-        let c_tensor = unsafe_torch!(at_shallow_clone(c_tensor));
-        unsafe { Self::from_ptr(c_tensor) }
+        let c_tensor = unsafe { at_shallow_clone(c_tensor) };
+        crate::utils::read_and_clean_error().unwrap();
+        Self { c_tensor }
     }
 
     /// Returns a pointer to the underlying C++ tensor.
@@ -67,7 +53,7 @@ impl Tensor {
     /// The caller must ensures that the Rust tensor object outlives
     /// this pointer.
     pub fn as_ptr(&self) -> *const CTensor {
-        self.c_tensor()
+        self.c_tensor
     }
 
     /// Returns a mutable pointer to the underlying C++ tensor.
@@ -75,17 +61,17 @@ impl Tensor {
     /// The caller must ensures that the Rust tensor object outlives
     /// this pointer.
     pub fn as_mut_ptr(&mut self) -> *mut CTensor {
-        self.c_tensor()
+        self.c_tensor
     }
 
     /// Returns the number of dimension of the tensor.
     pub fn dim(&self) -> usize {
-        self.handle.dim().unwrap()
+        unsafe_torch!(at_dim(self.c_tensor))
     }
 
     /// Returns the shape of the input tensor.
     pub fn size(&self) -> Vec<i64> {
-        self.handle.size().unwrap()
+        self.dimensions(0)
     }
 
     /// Returns the tensor size for single dimension tensors.
@@ -138,7 +124,24 @@ impl Tensor {
 
     /// Returns the stride of the input tensor.
     pub fn stride(&self) -> Vec<i64> {
-        self.handle.stride().unwrap()
+        self.dimensions(1)
+    }
+
+    fn dimensions(&self, use_stride: c_int) -> Vec<i64> {
+        let mut output = Vec::new();
+        loop {
+            let count = unsafe_torch!(at_tensor_dimensions(
+                self.c_tensor,
+                use_stride,
+                if output.is_empty() { std::ptr::null_mut() } else { output.as_mut_ptr() },
+                output.len(),
+            ));
+            if count <= output.len() {
+                output.truncate(count);
+                return output;
+            }
+            output.resize(count, 0);
+        }
     }
 
     /// Returns the tensor strides for single dimension tensors.
@@ -192,7 +195,7 @@ impl Tensor {
     /// Returns the kind of elements stored in the input tensor. Returns
     /// an error on undefined tensors and unsupported data types.
     pub fn f_kind(&self) -> Result<Kind, TchError> {
-        let kind = self.handle.scalar_type().map_err(TchError::Torch)?;
+        let kind = unsafe_torch_err!(at_scalar_type(self.c_tensor));
         Kind::from_c_int(kind)
     }
 
@@ -204,7 +207,7 @@ impl Tensor {
 
     /// Returns the device on which the input tensor is located.
     pub fn device(&self) -> Device {
-        let device = self.handle.device().unwrap();
+        let device = unsafe_torch!(at_device(self.c_tensor));
         Device::from_c_int(device)
     }
 
@@ -213,19 +216,23 @@ impl Tensor {
     /// Caution: this uses the C++ printer which prints the whole tensor even if
     /// it is very large.
     pub fn print(&self) {
-        unsafe_torch!(at_print(self.c_tensor()))
+        unsafe_torch!(at_print(self.c_tensor))
     }
 
     /// Returns a double value on tensors holding a single element. An error is
     /// returned otherwise.
     pub fn f_double_value(&self, idx: &[i64]) -> Result<f64, TchError> {
-        self.handle.double_value(idx).map_err(TchError::Torch)
+        Ok(unsafe_torch_err!({
+            at_double_value_at_indexes(self.c_tensor, idx.as_ptr(), idx.len() as i32)
+        }))
     }
 
     /// Returns an int value on tensors holding a single element. An error is
     /// returned otherwise.
     pub fn f_int64_value(&self, idx: &[i64]) -> Result<i64, TchError> {
-        self.handle.int64_value(idx).map_err(TchError::Torch)
+        Ok(unsafe_torch_err!({
+            at_int64_value_at_indexes(self.c_tensor, idx.as_ptr(), idx.len() as i32)
+        }))
     }
 
     /// Returns a double value on tensors holding a single element. Panics otherwise.
@@ -240,32 +247,32 @@ impl Tensor {
 
     /// Returns true if gradient are currently tracked for this tensor.
     pub fn requires_grad(&self) -> bool {
-        self.handle.requires_grad().unwrap()
+        unsafe_torch!(at_requires_grad(self.c_tensor)) != 0
     }
 
     /// Returns the address of the first element of this tensor.
     pub fn data_ptr(&self) -> *mut c_void {
-        self.handle.data_ptr().unwrap()
+        unsafe_torch!(at_data_ptr(self.c_tensor))
     }
 
     /// Returns true if the tensor is defined.
     pub fn defined(&self) -> bool {
-        self.handle.defined().unwrap()
+        unsafe_torch!(at_defined(self.c_tensor) != 0)
     }
 
     /// Returns true if the tensor is compatible with MKL-DNN (oneDNN).
     pub fn is_mkldnn(&self) -> bool {
-        self.handle.is_mkldnn().unwrap()
+        unsafe_torch!(at_is_mkldnn(self.c_tensor) != 0)
     }
 
     /// Returns true if the tensor is sparse.
     pub fn is_sparse(&self) -> bool {
-        self.handle.is_sparse().unwrap()
+        unsafe_torch!(at_is_sparse(self.c_tensor) != 0)
     }
 
     // Returns true if the tensor if contiguous
     pub fn is_contiguous(&self) -> bool {
-        self.handle.is_contiguous().unwrap()
+        unsafe_torch!(at_is_contiguous(self.c_tensor) != 0)
     }
 
     /// Copies `numel` elements from `self` to `dst`.
@@ -274,7 +281,14 @@ impl Tensor {
         if numel.checked_mul(elt_size).is_none_or(|bytes| dst.len() < bytes) {
             return Err(TchError::Shape(format!("slice len < {numel} elements")));
         }
-        self.handle.copy_bytes(dst, numel).map_err(TchError::Torch)
+        unsafe_torch_err!(at_tensor_copy_bytes(
+            self.c_tensor,
+            dst.as_mut_ptr(),
+            dst.len(),
+            numel,
+            -1,
+        ));
+        Ok(())
     }
 
     /// Copies `numel` elements from `self` to `dst`.
@@ -298,8 +312,14 @@ impl Tensor {
         if dst.len() < numel {
             return Err(TchError::Shape(format!("slice len < {numel}")));
         }
-        // Element guarantees its memory representation matches the native dtype.
-        unsafe { self.handle.copy_elements(dst, numel, T::KIND.c_int()) }.map_err(TchError::Torch)
+        unsafe_torch_err!(at_tensor_copy_bytes(
+            self.c_tensor,
+            dst.as_mut_ptr().cast(),
+            std::mem::size_of_val(dst),
+            numel,
+            T::KIND.c_int(),
+        ));
+        Ok(())
     }
 
     /// Copies `numel` elements from `self` to `dst`.
@@ -317,10 +337,14 @@ impl Tensor {
     pub fn f_from_slice<T: kind::Element>(data: &[T]) -> Result<Tensor, TchError> {
         let len = i64::try_from(data.len())
             .map_err(|_| TchError::Shape("tensor slice is too long".into()))?;
-        // Element guarantees that its initialized memory matches the native dtype.
-        unsafe { torch_sys::TensorHandle::from_elements(data, &[len], T::KIND.c_int()) }
-            .map(Self::from_handle)
-            .map_err(TchError::Torch)
+        let c_tensor = unsafe_torch_err!(at_tensor_from_bytes(
+            data.as_ptr().cast(),
+            std::mem::size_of_val(data),
+            [len].as_ptr(),
+            1,
+            T::KIND.c_int(),
+        ));
+        Ok(Tensor { c_tensor })
     }
 
     /// Converts a slice to a tensor.
@@ -330,9 +354,44 @@ impl Tensor {
 
     /// Converts some byte data to a tensor with some specified kind and shape.
     pub fn f_from_data_size(data: &[u8], size: &[i64], kind: Kind) -> Result<Tensor, TchError> {
-        torch_sys::TensorHandle::from_bytes(data, size, kind.c_int())
-            .map(Self::from_handle)
-            .map_err(TchError::Torch)
+        let c_tensor = unsafe_torch_err!(at_tensor_from_bytes(
+            data.as_ptr(),
+            data.len(),
+            size.as_ptr(),
+            size.len(),
+            kind.c_int(),
+        ));
+        Ok(Tensor { c_tensor })
+    }
+
+    /// Moves a Rust vector into CPU tensor storage without copying its elements.
+    /// Native tensor aliases keep the allocation alive. The storage cannot be resized.
+    pub fn f_from_owned_vec<T: torch_sys::tensor::TensorElement>(
+        data: Vec<T>,
+        shape: &[i64],
+    ) -> Result<Self, TchError> {
+        unsafe extern "C" fn release<T>(owner: *mut c_void) {
+            // The native constructor consumes exactly one owner created below.
+            unsafe { drop(Box::from_raw(owner.cast::<Vec<T>>())) };
+        }
+
+        if data.is_empty() {
+            return Self::f_from_data_size(&[], shape, Kind::from_c_int(T::KIND)?);
+        }
+        let mut owner = Box::new(data);
+        let ptr = owner.as_mut_ptr().cast();
+        let bytes = std::mem::size_of_val(owner.as_slice());
+        let owner = Box::into_raw(owner).cast();
+        let c_tensor = unsafe_torch_err!(at_tensor_from_owned_data(
+            ptr,
+            bytes,
+            shape.as_ptr(),
+            shape.len(),
+            T::KIND,
+            owner,
+            release::<T>,
+        ));
+        Ok(Tensor { c_tensor })
     }
 
     /// Creates a tensor from data that is assumed to be initialized.
@@ -349,11 +408,18 @@ impl Tensor {
         kind: Kind,
         device: Device,
     ) -> Result<Tensor, TchError> {
-        unsafe {
-            torch_sys::TensorHandle::from_blob(data, size, strides, kind.c_int(), device.c_int())
-        }
-        .map(Self::from_handle)
-        .map_err(TchError::Torch)
+        let data = data as *const c_void;
+        #[allow(unused_unsafe)]
+        let c_tensor = unsafe_torch_err!(at_tensor_of_blob(
+            data,
+            size.as_ptr(),
+            size.len(),
+            strides.as_ptr(),
+            strides.len(),
+            kind.c_int(),
+            device.c_int()
+        ));
+        Ok(Tensor { c_tensor })
     }
 
     /// Creates a tensor from data that is assumed to be initialized.
@@ -380,14 +446,16 @@ impl Tensor {
 
     /// Returns a new tensor that share storage with the input tensor.
     pub fn shallow_clone(&self) -> Tensor {
-        Self::from_handle(self.handle.shallow_clone().unwrap())
+        let c_tensor = unsafe_torch!(at_shallow_clone(self.c_tensor));
+        Tensor { c_tensor }
     }
 
     /// Gets the sub-tensor at the given index.
     pub fn f_get(&self, index: i64) -> Result<Tensor, TchError> {
         let index = i32::try_from(index)
             .map_err(|_| TchError::Shape("tensor index is out of range".into()))?;
-        self.handle.get(index).map(Self::from_handle).map_err(TchError::Torch)
+        let c_tensor = unsafe_torch_err!(at_get(self.c_tensor, index));
+        Ok(Tensor { c_tensor })
     }
 
     /// Gets the sub-tensor at the given index.
@@ -397,7 +465,8 @@ impl Tensor {
 
     /// Copies values from the argument tensor to the input tensor.
     pub fn f_copy_(&mut self, src: &Tensor) -> Result<(), TchError> {
-        self.handle.copy_from(&src.handle).map_err(TchError::Torch)
+        unsafe_torch_err!(at_copy_(self.c_tensor, src.c_tensor));
+        Ok(())
     }
 
     /// Copies values from the argument tensor to the input tensor.
@@ -411,7 +480,7 @@ impl Tensor {
     /// large tensors.
     pub fn to_string(&self, lw: i64) -> Result<String, TchError> {
         let s =
-            unsafe_torch_err!(ptr_to_string(torch_sys::at_to_string(self.c_tensor(), lw as c_int)));
+            unsafe_torch_err!(ptr_to_string(torch_sys::at_to_string(self.c_tensor, lw as c_int)));
         match s {
             None => Err(TchError::Kind("nullptr representation".to_string())),
             Some(s) => Ok(s),
@@ -422,6 +491,12 @@ impl Tensor {
 impl Default for Tensor {
     fn default() -> Self {
         Self::new()
+    }
+}
+
+impl Drop for Tensor {
+    fn drop(&mut self) {
+        unsafe { at_free(self.c_tensor) };
     }
 }
 

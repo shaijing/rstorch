@@ -530,40 +530,18 @@ fn fp8_tensor() {
 }
 
 #[test]
-fn native_tensor_handle_can_round_trip_without_losing_storage() {
-    let tensor = Tensor::from_slice(&[1i64, 2, 3]);
-    let cloned = tensor.shallow_clone();
-    let tensor = Tensor::from_handle(tensor.into_handle());
-    assert!(tensor.equal(&cloned));
-    drop(tensor);
-    assert_eq!(cloned.int64_value(&[1]), 2);
-
-    let pieces = cloned.split(2, 0);
-    drop(cloned);
-    assert_eq!(pieces[0].int64_value(&[0]), 1);
-    assert_eq!(pieces[1].int64_value(&[0]), 3);
-}
-
-#[test]
-fn sys_tensor_constructors_validate_storage_boundaries() -> tch::Result<()> {
+fn tensor_constructors_validate_storage_boundaries() -> tch::Result<()> {
     use tch::Kind;
-    use torch_sys::tensor::TensorElement;
 
-    let native = torch_sys::TensorHandle::from_slice(&[1i64, 2, 3]).unwrap();
-    assert_eq!(native.size().unwrap(), [3]);
+    let tensor = Tensor::from_slice(&[1i64, 2, 3]);
     let mut output = [0i64; 3];
-    native.copy_slice(&mut output, 3).unwrap();
+    tensor.f_copy_data(&mut output, 3)?;
     assert_eq!(output, [1, 2, 3]);
-    assert!(native.copy_slice(&mut [0i64; 1], 2).is_err());
-    assert!(native.copy_slice(&mut [0f64; 3], 3).is_err());
-    assert!(native.copy_bytes(&mut [0; 24], usize::MAX).is_err());
-    assert!(torch_sys::TensorHandle::from_bytes(&[], &[1], i64::KIND).is_err());
-    assert!(torch_sys::TensorHandle::from_bytes(&[2], &[1], bool::KIND).is_err());
-    assert!(torch_sys::TensorHandle::zeros(&[2], -1, -1).is_err());
-    let zeros = torch_sys::TensorHandle::zeros(&[2, 3], f64::KIND, -1).unwrap();
-    let zeros = Tensor::from_handle(zeros);
-    assert_eq!(zeros.stride(), [3, 1]);
-    assert_eq!(zeros.sum(Kind::Double).double_value(&[]), 0.);
+    assert!(tensor.f_copy_data(&mut [0i64; 1], 2).is_err());
+    assert!(tensor.f_copy_data(&mut [0f64; 3], 3).is_err());
+    assert!(tensor.f_copy_data_u8(&mut [0; 24], usize::MAX).is_err());
+    assert!(Tensor::f_from_data_size(&[], &[1], Kind::Int64).is_err());
+    assert!(Tensor::f_from_data_size(&[2], &[1], Kind::Bool).is_err());
     assert!(Tensor::f_from_data_size(&[0, 1], &[3], Kind::Uint8).is_err());
     let bf16 = half::bf16::from_f32(1.5);
     let tensor = Tensor::f_from_slice(&[bf16])?;
@@ -575,37 +553,17 @@ fn sys_tensor_constructors_validate_storage_boundaries() -> tch::Result<()> {
 }
 
 #[test]
-fn sys_tensor_owned_buffer_stays_live_through_native_aliases() {
+fn tensor_owned_buffer_stays_live_through_native_aliases() -> tch::Result<()> {
     let data = vec![3i64, 7, 11, 13];
     let pointer = data.as_ptr();
-    let native = torch_sys::TensorHandle::from_owned_vec(data, &[2, 2]).unwrap();
-    assert_eq!(native.data_ptr().unwrap().cast_const().cast::<i64>(), pointer);
-    let alias = native.get(1).unwrap();
-    drop(native);
-    assert_eq!(alias.int64_value(&[0]).unwrap(), 11);
-    assert_eq!(alias.int64_value(&[1]).unwrap(), 13);
-    assert!(torch_sys::TensorHandle::from_owned_vec(vec![1f32, 2.], &[3]).is_err());
-    let empty = torch_sys::TensorHandle::from_owned_vec(Vec::<f32>::new(), &[0, 3]).unwrap();
-    assert_eq!(empty.size().unwrap(), [0, 3]);
-}
-
-#[test]
-fn generated_tensor_lists_accept_borrowed_handles() {
-    use torch_sys::c_generated::with_handles_cat;
-
-    let native = torch_sys::TensorHandle::from_slice(&[7i64]).unwrap();
-    let borrowed = native.as_tensor_ref();
-    assert_eq!(borrowed.as_ptr(), native.as_ptr());
-    // Filter deliberately leaves the iterator's lower size hint at zero.
-    // Exercise inline capacity, growing past it, and an exact-sized range.
-    for count in [1, 8, 9, 32] {
-        let filtered = (0..count * 2).filter(|n| n % 2 == 0).map(|_| borrowed);
-        let output = with_handles_cat(filtered, 0).unwrap();
-        assert_eq!(output.size().unwrap(), [count]);
-        assert_eq!(output.int64_value(&[count - 1]).unwrap(), 7);
-    }
-    let exact = with_handles_cat((0..32).map(|_| borrowed), 0).unwrap();
-    assert_eq!(exact.size().unwrap(), [32]);
-    assert!(with_handles_cat(std::iter::empty(), 0).is_err());
-    assert_eq!(native.int64_value(&[0]).unwrap(), 7);
+    let tensor = Tensor::f_from_owned_vec(data, &[2, 2])?;
+    assert_eq!(tensor.data_ptr().cast_const().cast::<i64>(), pointer);
+    let alias = tensor.get(1);
+    drop(tensor);
+    assert_eq!(alias.int64_value(&[0]), 11);
+    assert_eq!(alias.int64_value(&[1]), 13);
+    assert!(Tensor::f_from_owned_vec(vec![1f32, 2.], &[3]).is_err());
+    let empty = Tensor::f_from_owned_vec(Vec::<f32>::new(), &[0, 3])?;
+    assert_eq!(empty.size(), [0, 3]);
+    Ok(())
 }

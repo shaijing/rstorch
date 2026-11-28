@@ -38,15 +38,6 @@ impl GeneratorHandle {
         unsafe { at_generator_seed(self.0, seed) };
         crate::take_last_error().map_or(Ok(()), Err)
     }
-    pub fn state(&self) -> Result<crate::TensorHandle, String> {
-        let ptr = unsafe { at_generator_get_state(self.0) };
-        crate::TensorHandle::checked_result(ptr)
-    }
-
-    pub fn set_state(&mut self, state: &crate::TensorHandle) -> Result<(), String> {
-        unsafe { at_generator_set_state(self.0, state.as_ptr()) };
-        crate::take_last_error().map_or(Ok(()), Err)
-    }
 }
 
 impl Drop for GeneratorHandle {

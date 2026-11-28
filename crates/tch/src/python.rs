@@ -15,7 +15,7 @@ pub unsafe fn pyobject_check(pyobject: *mut CPyObject) -> Result<bool, TchError>
 impl Tensor {
     /// Wrap a tensor in a Python object.
     pub fn pyobject_wrap(&self) -> Result<*mut CPyObject, TchError> {
-        let v = unsafe_torch_err!(python::thp_variable_wrap(self.c_tensor()));
+        let v = unsafe_torch_err!(python::thp_variable_wrap(self.c_tensor));
         Ok(v)
     }
 

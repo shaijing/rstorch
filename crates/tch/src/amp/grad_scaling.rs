@@ -14,9 +14,9 @@ impl Tensor {
         inv_scale: &Tensor,
     ) -> Result<(), TchError> {
         unsafe_torch_err!(at__amp_non_finite_check_and_unscale(
-            self.c_tensor(),
-            found_inf.c_tensor(),
-            inv_scale.c_tensor()
+            self.c_tensor,
+            found_inf.c_tensor,
+            inv_scale.c_tensor
         ));
 
         Ok(())
