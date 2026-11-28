@@ -17,7 +17,6 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/jit/ivalue.cpp",
     "cpp/torch/jit/module.cpp",
     "cpp/torch/jit/tracer.cpp",
-    "cpp/torch/optim/optimizer.cpp",
     "cpp/torch/parallel.cpp",
     "cpp/torch/random/generator.cpp",
     "cpp/torch/scalar.cpp",

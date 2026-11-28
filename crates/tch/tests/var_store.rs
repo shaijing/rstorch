@@ -329,7 +329,7 @@ fn init_test() {
     assert!(f64::abs(f64_from(&kaiming_n.std(true)) - (0.02f64).sqrt()) < 3e-3);
 }
 
-fn check_param_group(mut opt: tch::nn::Optimizer, var_foo: Tensor, var_bar: Tensor) {
+fn check_param_group(mut opt: tch::nn::Optimizer<tch::nn::Sgd>, var_foo: Tensor, var_bar: Tensor) {
     opt.set_lr(0.1);
     opt.set_lr_group(0, 0.);
     for _idx in 1..100 {

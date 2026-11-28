@@ -21,10 +21,8 @@ pub fn with_grad<T, F>(f: F) -> T
 where
     F: FnOnce() -> T,
 {
-    let prev = grad_set_enabled(true);
-    let result = f();
-    let _false = grad_set_enabled(prev);
-    result
+    let _guard = NoGradGuard { enabled: grad_set_enabled(true) };
+    f()
 }
 
 /// A RAII guard that prevents gradient tracking until deallocated.

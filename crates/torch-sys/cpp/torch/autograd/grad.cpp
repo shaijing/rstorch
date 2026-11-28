@@ -42,3 +42,11 @@ void at_run_backward(tensor *tensors, int ntensors, tensor *inputs, int ninputs,
         outputs[i] = static_cast<tensor>(new torch::autograd::Variable(vl[i]));
       })
 }
+
+void at_clear_grad(tensor t) {
+  PROTECT(if (t->grad().defined()) t->mutable_grad() = torch::Tensor();)
+}
+
+uintptr_t at_tensor_identity(tensor t) {
+  return reinterpret_cast<uintptr_t>(t->unsafeGetTensorImpl());
+}

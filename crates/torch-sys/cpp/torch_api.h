@@ -16,7 +16,6 @@ typedef at::Generator *generator;
 typedef const at::Storage *storage;
 typedef c10::Stream *torch_stream;
 typedef c10::Event *torch_event;
-typedef torch::optim::Optimizer *optimizer;
 typedef torch::jit::script::Module *module;
 typedef torch::jit::IValue *ivalue;
 #define PROTECT(x) \
@@ -27,7 +26,6 @@ typedef torch::jit::IValue *ivalue;
   }
 #else
 typedef void *tensor;
-typedef void *optimizer;
 typedef void *scalar;
 typedef void *generator;
 typedef const void *storage;
@@ -101,6 +99,8 @@ void at_autocast_exit(int device, const at_autocast_state *previous);
 
 void at_backward(tensor, int, int);
 int at_requires_grad(tensor);
+void at_clear_grad(tensor);
+uintptr_t at_tensor_identity(tensor);
 int at_grad_set_enabled(int);
 
 tensor at_get(tensor, int index);
@@ -157,40 +157,6 @@ void at_run_backward(tensor *tensors,
                       tensor *outputs,
                       int keep_graph,
                       int create_graph);
-
-optimizer ato_adam(double learning_rate,
-                   double beta1,
-                   double beta2,
-                   double weight_decay,
-                   double eps,
-                   bool amsgrad);
-optimizer ato_adamw(double learning_rate,
-                   double beta1,
-                   double beta2,
-                   double weight_decay,
-                   double eps,
-                   bool amsgrad);
-optimizer ato_rms_prop(double learning_rate,
-                       double alpha,
-                       double eps,
-                       double weight_decay,
-                       double momentum,
-                       int centered);
-optimizer ato_sgd(double learning_rate,
-                  double momentum,
-                  double dampening,
-                  double weight_decay,
-                  int nesterov);
-void ato_add_parameters(optimizer, tensor, size_t group);
-void ato_set_learning_rate(optimizer, double learning_rate);
-void ato_set_momentum(optimizer, double momentum);
-void ato_set_learning_rate_group(optimizer, size_t group, double learning_rate);
-void ato_set_momentum_group(optimizer, size_t group, double momentum);
-void ato_set_weight_decay(optimizer t, double weight_decay);
-void ato_set_weight_decay_group(optimizer t, size_t group, double weight_decay);
-void ato_zero_grad(optimizer);
-void ato_step(optimizer);
-void ato_free(optimizer);
 
 scalar ats_int(int64_t);
 scalar ats_float(double);

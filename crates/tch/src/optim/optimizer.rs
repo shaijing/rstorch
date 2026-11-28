@@ -1,324 +1,528 @@
-//! Optimizers to be used for gradient-descent based training.
-use super::COptimizer;
 use crate::nn::{VarStore, Variables};
-use crate::{TchError, Tensor};
+use crate::{Device, Kind, Result, TchError, Tensor};
+use std::collections::{BTreeMap, HashSet};
 use std::sync::{Arc, Mutex};
 
-/// An optimizer to run gradient descent.
-#[derive(Debug)]
-pub struct Optimizer {
-    opt: COptimizer,
-    variables: Arc<Mutex<Variables>>,
-    variables_in_optimizer: usize,
+/// Updates parameters using gradients produced by the caller.
+pub trait OptimizerStep {
+    fn f_zero_grad(&mut self) -> Result<()>;
+    /// Applies an in-place update. An error may occur after earlier parameters were updated.
+    fn f_step(&mut self) -> Result<()>;
+    fn trainable_variables(&self) -> Vec<Tensor>;
+
+    fn f_backward_step(&mut self, loss: &Tensor) -> Result<()> {
+        self.f_zero_grad()?;
+        loss.f_backward()?;
+        self.f_step()
+    }
 }
 
-/// Optimizer configurations. These configs can be used to build optimizer.
-pub trait OptimizerConfig
-where
-    Self: std::marker::Sized,
-{
-    fn build_copt(&self, lr: f64) -> Result<COptimizer, TchError>;
+/// A step that asks the caller to recompute a loss. Implementations can call it repeatedly.
+pub trait OptimizerClosureStep {
+    fn f_step_with_closure(&mut self, loss: &mut dyn FnMut() -> Result<Tensor>) -> Result<Tensor>;
+}
 
-    /// Builds an optimizer with the specified learning rate handling variables stored in `vs`.
-    fn build(self, vs: &VarStore, lr: f64) -> Result<Optimizer, TchError> {
-        let mut opt = self.build_copt(lr)?;
-        let v = vs.variables_.lock().unwrap();
-        for var in &v.trainable_variables {
-            opt.add_parameters(&var.tensor, var.group)?;
-        }
-        Ok(Optimizer {
-            opt,
-            variables: vs.variables_.clone(),
-            variables_in_optimizer: v.trainable_variables.len(),
+/// Learning-rate controls shared by optimizers and schedulers.
+pub trait ParameterGroups {
+    fn group_ids(&self) -> Result<Vec<usize>>;
+    fn group_lr(&self, group: usize) -> Result<f64>;
+    fn set_group_lr(&mut self, group: usize, lr: f64) -> Result<()>;
+}
+
+/// In-memory snapshots of optimizer state. Model weights are checkpointed separately.
+pub trait OptimizerState {
+    type State;
+
+    fn state_dict(&mut self) -> Result<Self::State>;
+    fn load_state_dict(&mut self, state: &Self::State) -> Result<()>;
+}
+
+/// A parameter state that can be copied without sharing mutable tensor storage.
+pub trait OptimizerParameterState {
+    fn copy_state(&self) -> Result<Self>
+    where
+        Self: Sized;
+}
+
+/// Per-group configuration and per-parameter update rule for an eager optimizer.
+pub trait OptimizerConfig: Clone {
+    type State: Default;
+
+    fn validate(&self) -> Result<()> {
+        Ok(())
+    }
+
+    /// Updates a parameter that has a gradient. Gradient tracking is disabled.
+    fn update(
+        &self,
+        lr: f64,
+        param: &mut Tensor,
+        grad: &Tensor,
+        state: &mut Self::State,
+    ) -> Result<()>;
+
+    fn set_momentum(&mut self, _momentum: f64) -> Result<()> {
+        Err(error("this optimizer has no momentum setting"))
+    }
+
+    fn set_weight_decay(&mut self, _decay: f64) -> Result<()> {
+        Err(error("this optimizer has no weight decay setting"))
+    }
+
+    /// Tracks current and subsequently registered trainable variables in the store.
+    fn build(self, vs: &VarStore, lr: f64) -> Result<Optimizer<Self>> {
+        let mut optimizer = Optimizer::empty(self, lr)?;
+        optimizer.variables = Some(Arc::clone(&vs.variables_));
+        optimizer.sync_variables()?;
+        Ok(optimizer)
+    }
+}
+
+struct Group<A: OptimizerConfig> {
+    config: A,
+    lr: f64,
+    params: Vec<(Tensor, A::State)>,
+}
+
+/// Applies a Rust update rule to ordered parameter groups.
+pub struct Optimizer<A: OptimizerConfig> {
+    default_config: A,
+    default_lr: f64,
+    groups: BTreeMap<usize, Group<A>>,
+    identities: HashSet<usize>,
+    variables: Option<Arc<Mutex<Variables>>>,
+    registered: usize,
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ParameterSpec {
+    shape: Vec<i64>,
+    kind: Kind,
+    device: Device,
+}
+
+impl ParameterSpec {
+    fn new(tensor: &Tensor) -> Self {
+        Self { shape: tensor.size(), kind: tensor.kind(), device: tensor.device() }
+    }
+}
+
+struct GroupCheckpoint<A, S> {
+    config: A,
+    lr: f64,
+    params: Vec<(ParameterSpec, S)>,
+}
+
+/// An independent optimizer snapshot, matched by group ID and position within each group.
+pub struct OptimizerCheckpoint<A: OptimizerConfig> {
+    default_config: A,
+    default_lr: f64,
+    groups: BTreeMap<usize, GroupCheckpoint<A, A::State>>,
+}
+
+impl<A: OptimizerConfig> std::fmt::Debug for Optimizer<A> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Optimizer").field("group_ids", &self.groups.keys()).finish_non_exhaustive()
+    }
+}
+
+pub(super) fn error(message: impl Into<String>) -> TchError {
+    TchError::Torch(message.into())
+}
+
+pub(super) fn nonnegative(name: &str, value: f64) -> Result<()> {
+    if value.is_finite() && value >= 0. {
+        Ok(())
+    } else {
+        Err(error(format!("{name} must be finite and non-negative")))
+    }
+}
+
+fn identity(param: &Tensor) -> usize {
+    unsafe { torch_sys::at_tensor_identity(param.c_tensor) }
+}
+
+impl<A: OptimizerConfig> Optimizer<A> {
+    fn empty(config: A, lr: f64) -> Result<Self> {
+        config.validate()?;
+        nonnegative("learning rate", lr)?;
+        Ok(Self {
+            default_config: config,
+            default_lr: lr,
+            groups: BTreeMap::new(),
+            identities: HashSet::new(),
+            variables: None,
+            registered: 0,
         })
     }
-}
 
-/// Parameters for the SGD optimizer.
-#[derive(Debug, Copy, Clone)]
-pub struct Sgd {
-    pub momentum: f64,
-    pub dampening: f64,
-    pub wd: f64,
-    pub nesterov: bool,
-}
-
-impl Default for Sgd {
-    fn default() -> Self {
-        Sgd { momentum: 0., dampening: 0., wd: 0., nesterov: false }
-    }
-}
-
-/// Creates the configuration for a Stochastic Gradient Descent (SGD) optimizer.
-pub fn sgd(momentum: f64, dampening: f64, wd: f64, nesterov: bool) -> Sgd {
-    Sgd { momentum, dampening, wd, nesterov }
-}
-
-impl OptimizerConfig for Sgd {
-    fn build_copt(&self, lr: f64) -> Result<COptimizer, TchError> {
-        COptimizer::sgd(lr, self.momentum, self.dampening, self.wd, self.nesterov)
-    }
-}
-
-/// Parameters for the Adam optimizer.
-#[derive(Debug, Copy, Clone)]
-pub struct Adam {
-    pub beta1: f64,
-    pub beta2: f64,
-    pub wd: f64,
-    pub eps: f64,
-    pub amsgrad: bool,
-}
-
-impl Default for Adam {
-    fn default() -> Self {
-        Adam { beta1: 0.9, beta2: 0.999, wd: 0., eps: 1e-8, amsgrad: false }
-    }
-}
-
-/// Creates the configuration for the Adam optimizer.
-pub fn adam(beta1: f64, beta2: f64, wd: f64) -> Adam {
-    Adam { beta1, beta2, wd, eps: 1e-8, amsgrad: false }
-}
-
-impl Adam {
-    pub fn beta1(mut self, b: f64) -> Self {
-        self.beta1 = b;
-        self
+    /// Builds an optimizer over explicit parameters, without a variable store.
+    pub fn new(params: impl IntoIterator<Item = Tensor>, config: A, lr: f64) -> Result<Self> {
+        let mut optimizer = Self::empty(config.clone(), lr)?;
+        optimizer.add_param_group(params, config, lr)?;
+        Ok(optimizer)
     }
 
-    pub fn beta2(mut self, b: f64) -> Self {
-        self.beta2 = b;
-        self
-    }
-
-    pub fn wd(mut self, w: f64) -> Self {
-        self.wd = w;
-        self
-    }
-
-    pub fn eps(mut self, e: f64) -> Self {
-        self.eps = e;
-        self
-    }
-
-    pub fn amsgrad(mut self, a: bool) -> Self {
-        self.amsgrad = a;
-        self
-    }
-}
-
-impl OptimizerConfig for Adam {
-    fn build_copt(&self, lr: f64) -> Result<COptimizer, TchError> {
-        COptimizer::adam(lr, self.beta1, self.beta2, self.wd, self.eps, self.amsgrad)
-    }
-}
-
-/// Parameters for the AdamW optimizer.
-#[derive(Debug, Copy, Clone)]
-pub struct AdamW {
-    pub beta1: f64,
-    pub beta2: f64,
-    pub wd: f64,
-    pub eps: f64,
-    pub amsgrad: bool,
-}
-
-impl Default for AdamW {
-    fn default() -> Self {
-        AdamW { beta1: 0.9, beta2: 0.999, wd: 0.01, eps: 1e-8, amsgrad: false }
-    }
-}
-
-/// Creates the configuration for the AdamW optimizer.
-pub fn adamw(beta1: f64, beta2: f64, wd: f64) -> AdamW {
-    AdamW { beta1, beta2, wd, eps: 1e-8, amsgrad: false }
-}
-
-impl AdamW {
-    pub fn beta1(mut self, b: f64) -> Self {
-        self.beta1 = b;
-        self
-    }
-
-    pub fn beta2(mut self, b: f64) -> Self {
-        self.beta2 = b;
-        self
-    }
-
-    pub fn wd(mut self, w: f64) -> Self {
-        self.wd = w;
-        self
-    }
-
-    pub fn eps(mut self, e: f64) -> Self {
-        self.eps = e;
-        self
-    }
-
-    pub fn amsgrad(mut self, a: bool) -> Self {
-        self.amsgrad = a;
-        self
-    }
-}
-
-impl OptimizerConfig for AdamW {
-    fn build_copt(&self, lr: f64) -> Result<COptimizer, TchError> {
-        COptimizer::adamw(lr, self.beta1, self.beta2, self.wd, self.eps, self.amsgrad)
-    }
-}
-
-/// Parameters for the RmsProp optimizer.
-#[derive(Debug, Copy, Clone)]
-pub struct RmsProp {
-    pub alpha: f64,
-    pub eps: f64,
-    pub wd: f64,
-    pub momentum: f64,
-    pub centered: bool,
-}
-
-impl Default for RmsProp {
-    fn default() -> Self {
-        RmsProp { alpha: 0.99, eps: 1e-8, wd: 0., momentum: 0., centered: false }
-    }
-}
-
-/// Creates the configuration for the RmsProp optimizer.
-pub fn rms_prop(alpha: f64, eps: f64, wd: f64, momentum: f64, centered: bool) -> RmsProp {
-    RmsProp { alpha, eps, wd, momentum, centered }
-}
-
-impl OptimizerConfig for RmsProp {
-    fn build_copt(&self, lr: f64) -> Result<COptimizer, TchError> {
-        COptimizer::rms_prop(lr, self.alpha, self.eps, self.wd, self.momentum, self.centered)
-    }
-}
-
-impl Optimizer {
-    fn add_missing_variables(&mut self) {
-        let v = self.variables.lock().unwrap();
-        if v.trainable_variables.len() > self.variables_in_optimizer {
-            for var in &v.trainable_variables[self.variables_in_optimizer..] {
-                self.opt.add_parameters(&var.tensor, var.group).unwrap();
-            }
-            self.variables_in_optimizer = v.trainable_variables.len();
+    /// Appends a non-empty parameter group with its own configuration and learning rate.
+    pub fn add_param_group(
+        &mut self,
+        params: impl IntoIterator<Item = Tensor>,
+        config: A,
+        lr: f64,
+    ) -> Result<usize> {
+        if self.variables.is_some() {
+            return Err(error("add parameters to the optimizer's VarStore"));
         }
-    }
-
-    /// Zeroes the gradient for the tensors tracked by this optimizer.
-    pub fn zero_grad(&mut self) {
-        self.add_missing_variables();
-        self.opt.zero_grad().unwrap()
-    }
-
-    /// Clips gradient value at some specified maximum value.
-    pub fn clip_grad_value(&self, max: f64) {
-        let v = self.variables.lock().unwrap();
-        for var in v.trainable_variables.iter() {
-            let mut grad = var.tensor.grad();
-            if grad.defined() {
-                let _t = grad.clamp_(-max, max);
+        config.validate()?;
+        nonnegative("learning rate", lr)?;
+        let params: Vec<_> = params.into_iter().collect();
+        if params.is_empty() {
+            return Err(error("optimizer parameter group is empty"));
+        }
+        let mut new_ids = HashSet::new();
+        for param in &params {
+            validate_parameter(param)?;
+            let id = identity(param);
+            if self.identities.contains(&id) || !new_ids.insert(id) {
+                return Err(error("duplicate optimizer parameter"));
             }
         }
+        let id = match self.groups.last_key_value() {
+            Some((&last, _)) => {
+                last.checked_add(1).ok_or_else(|| error("parameter group ID overflow"))?
+            }
+            None => 0,
+        };
+        self.groups.insert(
+            id,
+            Group {
+                config,
+                lr,
+                params: params.into_iter().map(|p| (p, A::State::default())).collect(),
+            },
+        );
+        self.identities.extend(new_ids);
+        Ok(id)
     }
 
-    /// Clips gradient L2 norm over all trainable parameters.
-    ///
-    /// The norm is computed over all gradients together, as if they were
-    /// concatenated into a single vector.
-    pub fn clip_grad_norm(&self, max: f64) {
-        crate::no_grad(|| {
-            let v = self.variables.lock().unwrap();
-            let mut norms = vec![];
-            for var in v.trainable_variables.iter() {
-                let grad = var.tensor.grad();
+    fn sync_variables(&mut self) -> Result<()> {
+        let Some(variables) = &self.variables else { return Ok(()) };
+        let variables = variables.lock().map_err(|_| error("VarStore lock poisoned"))?;
+        let pending = variables
+            .trainable_variables
+            .get(self.registered..)
+            .ok_or_else(|| error("VarStore removed registered optimizer parameters"))?;
+        let mut new_ids = HashSet::new();
+        for var in pending {
+            validate_parameter(&var.tensor)?;
+            let id = identity(&var.tensor);
+            if self.identities.contains(&id) || !new_ids.insert(id) {
+                return Err(error("duplicate optimizer parameter in VarStore"));
+            }
+        }
+        for var in pending {
+            let group = self.groups.entry(var.group).or_insert_with(|| Group {
+                config: self.default_config.clone(),
+                lr: self.default_lr,
+                params: Vec::new(),
+            });
+            group.params.push((var.tensor.shallow_clone(), A::State::default()));
+        }
+        self.identities.extend(new_ids);
+        self.registered += pending.len();
+        Ok(())
+    }
+
+    fn groups_with_pending(&self) -> Result<BTreeMap<usize, f64>> {
+        let mut groups: BTreeMap<_, _> =
+            self.groups.iter().map(|(&id, group)| (id, group.lr)).collect();
+        if let Some(variables) = &self.variables {
+            let variables = variables.lock().map_err(|_| error("VarStore lock poisoned"))?;
+            let pending = variables
+                .trainable_variables
+                .get(self.registered..)
+                .ok_or_else(|| error("VarStore removed registered optimizer parameters"))?;
+            for var in pending {
+                groups.entry(var.group).or_insert(self.default_lr);
+            }
+        }
+        Ok(groups)
+    }
+
+    pub fn f_zero_grad(&mut self) -> Result<()> {
+        self.sync_variables()?;
+        for group in self.groups.values_mut() {
+            for (param, _) in &mut group.params {
+                param.f_clear_grad()?;
+            }
+        }
+        Ok(())
+    }
+
+    pub fn f_step(&mut self) -> Result<()> {
+        self.sync_variables()?;
+        let _guard = crate::no_grad_guard();
+        for group in self.groups.values_mut() {
+            for (param, state) in &mut group.params {
+                let grad = param.f_grad()?;
                 if grad.defined() {
-                    norms.push(grad.norm());
+                    group.config.update(group.lr, param, &grad, state)?;
                 }
             }
-            let total_norm = f64::try_from(Tensor::stack(&norms, 0).norm()).unwrap();
-            let clip_coef = max / (total_norm + 1e-6);
-            if clip_coef < 1.0 {
-                for var in v.trainable_variables.iter() {
-                    let mut grad = var.tensor.grad();
-                    if grad.defined() {
-                        let _t = grad.g_mul_scalar_(clip_coef);
-                    }
-                }
-            }
-        })
+        }
+        Ok(())
     }
 
-    /// Performs an optimization step, updating the tracked tensors based on their gradients.
+    pub fn zero_grad(&mut self) {
+        self.f_zero_grad().unwrap();
+    }
     pub fn step(&mut self) {
-        self.add_missing_variables();
-        self.opt.step().unwrap()
+        self.f_step().unwrap();
     }
-
-    /// Applies a backward step pass, update the gradients, and performs an optimization step.
     pub fn backward_step(&mut self, loss: &Tensor) {
-        self.add_missing_variables();
-        self.opt.zero_grad().unwrap();
-        loss.backward();
-        self.opt.step().unwrap()
+        self.f_backward_step(loss).unwrap();
     }
 
-    /// Applies a backward step pass, update the gradients, and performs an optimization step.
-    ///
-    /// The gradients are clipped based on `max` before being applied.
+    pub fn trainable_variables(&self) -> Vec<Tensor> {
+        if let Some(variables) = &self.variables {
+            return variables
+                .lock()
+                .unwrap()
+                .trainable_variables
+                .iter()
+                .map(|var| var.tensor.shallow_clone())
+                .collect();
+        }
+        self.groups
+            .values()
+            .flat_map(|group| &group.params)
+            .map(|(param, _)| param.shallow_clone())
+            .collect()
+    }
+
+    pub fn clip_grad_value(&self, max: f64) {
+        let _guard = crate::no_grad_guard();
+        for param in self.trainable_variables() {
+            let mut grad = param.grad();
+            if grad.defined() {
+                let _ = grad.clamp_(-max, max);
+            }
+        }
+    }
+
+    pub fn clip_grad_norm(&self, max: f64) {
+        let _guard = crate::no_grad_guard();
+        let grads: Vec<_> =
+            self.trainable_variables().iter().map(Tensor::grad).filter(Tensor::defined).collect();
+        if let Some(first) = grads.first() {
+            let norms: Vec<_> =
+                grads.iter().map(|grad| grad.norm().to_device(first.device())).collect();
+            let norm = f64::try_from(Tensor::stack(&norms, 0).norm()).unwrap();
+            let scale = max / (norm + 1e-6);
+            if scale < 1. {
+                for mut grad in grads {
+                    let _ = grad.g_mul_scalar_(scale);
+                }
+            }
+        }
+    }
+
     pub fn backward_step_clip(&mut self, loss: &Tensor, max: f64) {
-        self.add_missing_variables();
-        self.opt.zero_grad().unwrap();
+        self.zero_grad();
         loss.backward();
         self.clip_grad_value(max);
-        self.opt.step().unwrap()
+        self.step();
     }
 
-    /// Applies a backward step pass, update the gradients, and performs an optimization step.
-    ///
-    /// The gradients L2 norm is clipped based on `max`.
     pub fn backward_step_clip_norm(&mut self, loss: &Tensor, max: f64) {
-        self.add_missing_variables();
-        self.opt.zero_grad().unwrap();
+        self.zero_grad();
         loss.backward();
         self.clip_grad_norm(max);
-        self.opt.step().unwrap()
+        self.step();
     }
 
-    /// Sets the optimizer learning rate.
     pub fn set_lr(&mut self, lr: f64) {
-        self.opt.set_learning_rate(lr).unwrap()
+        nonnegative("learning rate", lr).unwrap();
+        self.default_lr = lr;
+        for group in self.groups.values_mut() {
+            group.lr = lr;
+        }
     }
 
-    /// Sets the optimizer momentum.
-    pub fn set_momentum(&mut self, m: f64) {
-        self.opt.set_momentum(m).unwrap()
-    }
-
-    /// Sets the optimizer learning rate for a parameter group.
     pub fn set_lr_group(&mut self, group: usize, lr: f64) {
-        self.opt.set_learning_rate_group(group, lr).unwrap()
+        self.set_group_lr(group, lr).unwrap();
     }
 
-    /// Sets the optimizer momentum.
-    pub fn set_momentum_group(&mut self, group: usize, m: f64) {
-        self.opt.set_momentum_group(group, m).unwrap()
+    pub fn set_momentum(&mut self, momentum: f64) {
+        self.change_configs(|config| config.set_momentum(momentum)).unwrap();
     }
 
-    /// Returns all the trainable variables for this optimizer.
-    pub fn trainable_variables(&self) -> Vec<Tensor> {
-        let variables = self.variables.lock().unwrap();
-        variables.trainable_variables.iter().map(|v| v.tensor.shallow_clone()).collect()
+    pub fn set_momentum_group(&mut self, group: usize, momentum: f64) {
+        self.change_group_config(group, |config| config.set_momentum(momentum)).unwrap();
     }
 
-    /// Sets the optimizer weight decay.
-    pub fn set_weight_decay(&mut self, weight_decay: f64) {
-        self.opt.set_weight_decay(weight_decay).unwrap()
+    pub fn set_weight_decay(&mut self, decay: f64) {
+        self.change_configs(|config| config.set_weight_decay(decay)).unwrap();
     }
 
-    /// Sets the optimizer weight decay.
-    pub fn set_weight_decay_group(&mut self, group: usize, weight_decay: f64) {
-        self.opt.set_weight_decay_group(group, weight_decay).unwrap()
+    pub fn set_weight_decay_group(&mut self, group: usize, decay: f64) {
+        self.change_group_config(group, |config| config.set_weight_decay(decay)).unwrap();
+    }
+
+    fn change_configs(&mut self, change: impl Fn(&mut A) -> Result<()>) -> Result<()> {
+        let mut default = self.default_config.clone();
+        change(&mut default)?;
+        default.validate()?;
+        let configs = self
+            .groups
+            .values()
+            .map(|group| {
+                let mut config = group.config.clone();
+                change(&mut config)?;
+                config.validate()?;
+                Ok(config)
+            })
+            .collect::<Result<Vec<_>>>()?;
+        for (group, config) in self.groups.values_mut().zip(configs) {
+            group.config = config;
+        }
+        self.default_config = default;
+        Ok(())
+    }
+
+    fn change_group_config(
+        &mut self,
+        id: usize,
+        change: impl FnOnce(&mut A) -> Result<()>,
+    ) -> Result<()> {
+        self.sync_variables()?;
+        let group = self
+            .groups
+            .get_mut(&id)
+            .ok_or_else(|| error(format!("unknown parameter group {id}")))?;
+        let mut config = group.config.clone();
+        change(&mut config)?;
+        config.validate()?;
+        group.config = config;
+        Ok(())
+    }
+}
+
+fn validate_parameter(param: &Tensor) -> Result<()> {
+    if param.defined() && param.f_is_leaf()? {
+        Ok(())
+    } else {
+        Err(error("optimizer parameters must be defined leaf tensors"))
+    }
+}
+
+impl<A: OptimizerConfig> OptimizerStep for Optimizer<A> {
+    fn f_zero_grad(&mut self) -> Result<()> {
+        Optimizer::f_zero_grad(self)
+    }
+    fn f_step(&mut self) -> Result<()> {
+        Optimizer::f_step(self)
+    }
+    fn trainable_variables(&self) -> Vec<Tensor> {
+        Optimizer::trainable_variables(self)
+    }
+}
+
+impl<A: OptimizerConfig> OptimizerClosureStep for Optimizer<A> {
+    fn f_step_with_closure(&mut self, loss: &mut dyn FnMut() -> Result<Tensor>) -> Result<Tensor> {
+        self.f_zero_grad()?;
+        let loss = crate::with_grad(|| {
+            let loss = loss()?;
+            loss.f_backward()?;
+            loss.f_detach()
+        })?;
+        self.f_step()?;
+        Ok(loss)
+    }
+}
+
+impl<A: OptimizerConfig> ParameterGroups for Optimizer<A> {
+    fn group_ids(&self) -> Result<Vec<usize>> {
+        Ok(self.groups_with_pending()?.into_keys().collect())
+    }
+
+    fn group_lr(&self, group: usize) -> Result<f64> {
+        self.groups_with_pending()?
+            .get(&group)
+            .copied()
+            .ok_or_else(|| error(format!("unknown parameter group {group}")))
+    }
+
+    fn set_group_lr(&mut self, id: usize, lr: f64) -> Result<()> {
+        nonnegative("learning rate", lr)?;
+        self.sync_variables()?;
+        let group = self
+            .groups
+            .get_mut(&id)
+            .ok_or_else(|| error(format!("unknown parameter group {id}")))?;
+        group.lr = lr;
+        Ok(())
+    }
+}
+
+impl<A: OptimizerConfig> OptimizerState for Optimizer<A>
+where
+    A::State: OptimizerParameterState,
+{
+    type State = OptimizerCheckpoint<A>;
+
+    fn state_dict(&mut self) -> Result<Self::State> {
+        self.sync_variables()?;
+        let mut groups = BTreeMap::new();
+        for (&id, group) in &self.groups {
+            let params = group
+                .params
+                .iter()
+                .map(|(param, state)| Ok((ParameterSpec::new(param), state.copy_state()?)))
+                .collect::<Result<_>>()?;
+            groups
+                .insert(id, GroupCheckpoint { config: group.config.clone(), lr: group.lr, params });
+        }
+        Ok(OptimizerCheckpoint {
+            default_config: self.default_config.clone(),
+            default_lr: self.default_lr,
+            groups,
+        })
+    }
+
+    fn load_state_dict(&mut self, checkpoint: &Self::State) -> Result<()> {
+        self.sync_variables()?;
+        if self.groups.len() != checkpoint.groups.len() {
+            return Err(error("optimizer checkpoint group count differs"));
+        }
+        let mut states = Vec::new();
+        for (&id, group) in &self.groups {
+            let saved = checkpoint
+                .groups
+                .get(&id)
+                .ok_or_else(|| error(format!("optimizer checkpoint missing group {id}")))?;
+            if group.params.len() != saved.params.len() {
+                return Err(error(format!(
+                    "optimizer checkpoint parameter count differs in group {id}"
+                )));
+            }
+            for ((param, _), (spec, state)) in group.params.iter().zip(&saved.params) {
+                if ParameterSpec::new(param) != *spec {
+                    return Err(error(format!("optimizer checkpoint parameter shape, kind or device differs in group {id}")));
+                }
+                states.push(state.copy_state()?);
+            }
+        }
+        self.default_config = checkpoint.default_config.clone();
+        self.default_lr = checkpoint.default_lr;
+        let mut states = states.into_iter();
+        for ((_, group), saved) in self.groups.iter_mut().zip(checkpoint.groups.values()) {
+            group.config = saved.config.clone();
+            group.lr = saved.lr;
+            for (_, state) in &mut group.params {
+                *state = states.next().unwrap();
+            }
+        }
+        Ok(())
     }
 }

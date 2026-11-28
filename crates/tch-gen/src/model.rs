@@ -201,6 +201,11 @@ impl Declaration {
             .contains(&self.name.as_str())
         {
             Some("params")
+        } else if matches!(
+            self.name.as_str(),
+            "add" | "add_" | "addcmul" | "addcmul_" | "addcdiv" | "addcdiv_"
+        ) {
+            Some(if self.name.starts_with("addc") { "value" } else { "alpha" })
         } else if matches!(self.name.as_str(), "copy" | "copy_") {
             // Keep the existing hand-written copy methods and expose the full ATen overloads.
             Some("non_blocking")
@@ -287,7 +292,7 @@ impl Declaration {
                 self.name.as_str(),
                 "linalg__powsum" | "gradient" | "_sparse_semi_structured_addmm"
             )
-            || matches!(expanded, Some("params" | "generator"));
+            || matches!(expanded, Some("params" | "generator" | "alpha" | "value"));
         let mut args = Vec::new();
         for arg in self.arguments {
             let default = arg.has_default;

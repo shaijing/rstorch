@@ -93,6 +93,8 @@ unsafe extern "C" {
     pub fn at_dim(arg: *mut C_tensor) -> size_t;
     pub fn at_get(arg: *mut C_tensor, index: c_int) -> *mut C_tensor;
     pub fn at_requires_grad(arg: *mut C_tensor) -> c_int;
+    pub fn at_clear_grad(arg: *mut C_tensor);
+    pub fn at_tensor_identity(arg: *const C_tensor) -> usize;
     pub fn at_shape(arg: *mut C_tensor, sz: *mut i64);
     pub fn at_stride(arg: *mut C_tensor, sz: *mut i64);
     pub fn at_double_value_at_indexes(arg: *mut C_tensor, idx: *const i64, idx_len: c_int) -> f64;
@@ -228,53 +230,7 @@ unsafe extern "C" {
     pub fn get_and_reset_last_err() -> *mut c_char;
 }
 
-#[repr(C)]
-pub struct C_optimizer {
-    _private: [u8; 0],
-}
-
 unsafe extern "C" {
-    pub fn ato_adam(
-        lr: f64,
-        beta1: f64,
-        beta2: f64,
-        wd: f64,
-        eps: f64,
-        amsgrad: bool,
-    ) -> *mut C_optimizer;
-    pub fn ato_adamw(
-        lr: f64,
-        beta1: f64,
-        beta2: f64,
-        wd: f64,
-        eps: f64,
-        amsgrad: bool,
-    ) -> *mut C_optimizer;
-    pub fn ato_rms_prop(
-        lr: f64,
-        alpha: f64,
-        eps: f64,
-        wd: f64,
-        momentum: f64,
-        centered: c_int,
-    ) -> *mut C_optimizer;
-    pub fn ato_sgd(
-        lr: f64,
-        momentum: f64,
-        dampening: f64,
-        wd: f64,
-        nesterov: c_int,
-    ) -> *mut C_optimizer;
-    pub fn ato_add_parameters(arg: *mut C_optimizer, ts: *mut C_tensor, group: size_t);
-    pub fn ato_set_learning_rate(arg: *mut C_optimizer, lr: f64);
-    pub fn ato_set_learning_rate_group(arg: *mut C_optimizer, group: size_t, lr: f64);
-    pub fn ato_set_momentum(arg: *mut C_optimizer, momentum: f64);
-    pub fn ato_set_momentum_group(arg: *mut C_optimizer, group: size_t, momentum: f64);
-    pub fn ato_set_weight_decay(arg: *mut C_optimizer, weight_decay: f64);
-    pub fn ato_set_weight_decay_group(arg: *mut C_optimizer, group: size_t, weight_decay: f64);
-    pub fn ato_zero_grad(arg: *mut C_optimizer);
-    pub fn ato_step(arg: *mut C_optimizer);
-    pub fn ato_free(arg: *mut C_optimizer);
     pub fn at_save_image(arg: *mut C_tensor, filename: *const c_char) -> c_int;
     pub fn at_load_image(filename: *const c_char) -> *mut C_tensor;
     pub fn at_load_image_from_memory(

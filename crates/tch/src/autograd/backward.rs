@@ -4,6 +4,17 @@ use std::borrow::Borrow;
 use torch_sys::{at_backward, at_run_backward};
 
 impl Tensor {
+    /// Clears the attached gradient, leaving it undefined until the next backward pass.
+    pub fn f_clear_grad(&mut self) -> crate::Result<()> {
+        unsafe_torch_err!(torch_sys::at_clear_grad(self.c_tensor));
+        Ok(())
+    }
+
+    /// Clears the attached gradient.
+    pub fn clear_grad(&mut self) {
+        self.f_clear_grad().unwrap();
+    }
+
     /// Zeroes the gradient tensor attached to this tensor if defined.
     pub fn zero_grad(&mut self) {
         let mut grad = self.grad();

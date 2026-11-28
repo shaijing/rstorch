@@ -10,7 +10,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | --- | --- | --- |
 | `torch.Tensor`, `torch.functional` | [tensor/](src/tensor/) | `tch::Tensor` combines handwritten methods and generated ATen bindings. Python free functions may be associated functions or methods on `Tensor`. |
 | `torch.nn.modules`, `torch.nn.init` | [nn/modules/](src/nn/modules/), [nn/init.rs](src/nn/init.rs), [nn/var_store.rs](src/nn/var_store.rs) | `tch::nn` exposes layers, containers, initialization and the `VarStore` parameter registry. `tch::nn::modules` groups layers and module traits. |
-| `torch.optim` | [optim/](src/optim/) | SGD, Adam, AdamW and RMSprop. The same types and constructors are also available through `tch::nn`. |
+| `torch.optim` | [optim/](src/optim/) | Rust SGD, Adam, AdamW and RMSprop use eager ATen operations. `Optimizer<A>` supports explicit parameter groups, `VarStore` tracking and in-memory checkpoints. The configurations and constructors are also available through `tch::nn`. |
 | `torch.autograd` | [autograd/](src/autograd/) | Backward calls are on `Tensor`. Gradient tracking controls are exposed by `tch::autograd` and at the crate root. |
 | `torch.amp` | [amp/](src/amp/) | `tch::amp::autocast` and lower-level unscale operations. The high-level `GradScaler` is a coverage gap. |
 | `torch.cuda` | [cuda/](src/cuda/) | CUDA availability, stream and event handles. `Device` also represents CPU, CUDA, MPS and Vulkan devices. |

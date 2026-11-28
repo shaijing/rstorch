@@ -1,9 +1,25 @@
-//! Training optimizers.
+//! Rust optimizers backed by ATen tensor operations.
+//!
+//! Build from a model's `VarStore` with [OptimizerConfig::build] or pass
+//! tensors directly to [Optimizer::new]. To add a per-parameter algorithm,
+//! implement [OptimizerConfig] with its own state and ATen update rule.
+//! Implement [OptimizerStep] directly for optimizers that coordinate updates
+//! across parameters or use their own batching strategy.
 
-mod ffi;
+mod adam;
+mod adam_update;
+mod adamw;
 mod optimizer;
+mod rmsprop;
+mod sgd;
+mod tensor_ops;
 
-pub use ffi::COptimizer;
+pub use adam::{adam, Adam};
+pub use adam_update::AdamState;
+pub use adamw::{adamw, AdamW};
 pub use optimizer::{
-    adam, adamw, rms_prop, sgd, Adam, AdamW, Optimizer, OptimizerConfig, RmsProp, Sgd,
+    Optimizer, OptimizerCheckpoint, OptimizerClosureStep, OptimizerConfig, OptimizerParameterState,
+    OptimizerState, OptimizerStep, ParameterGroups,
 };
+pub use rmsprop::{rms_prop, RmsProp, RmsPropState};
+pub use sgd::{sgd, Sgd, SgdState};

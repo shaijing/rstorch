@@ -33,7 +33,6 @@ pub use jit::{CModule, IValue, TrainableCModule};
 pub use kind::{Kind, QScheme};
 pub use layout::Layout;
 pub use memory_format::MemoryFormat;
-pub use optim::COptimizer;
 pub use random::Generator;
 pub use scalar::Scalar;
 pub use storage::Storage;
