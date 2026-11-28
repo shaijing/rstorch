@@ -11,6 +11,7 @@ pub enum LibTorchBuild {
     Cuda129,
     Cuda130,
     Cuda132,
+    Cuda134,
 }
 
 /// Targets with known LibTorch archive naming conventions.
@@ -99,6 +100,12 @@ register_libtorch! {
         WindowsArm64 => [Cpu],
         MacosArm64 => [Cpu],
     },
+    V2_15_0("2.15.0", 20) {
+        LinuxX86_64 => [Cpu, Cuda132, Cuda134],
+        WindowsX86_64 => [Cpu, Cuda132, Cuda134],
+        WindowsArm64 => [Cpu],
+        MacosArm64 => [Cpu],
+    },
 }
 
 impl LibTorchVersion {
@@ -116,6 +123,7 @@ impl LibTorchBuild {
             Self::Cuda129 => "cu129",
             Self::Cuda130 => "cu130",
             Self::Cuda132 => "cu132",
+            Self::Cuda134 => "cu134",
         }
     }
 }
