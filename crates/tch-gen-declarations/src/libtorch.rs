@@ -1,4 +1,6 @@
-//! LibTorch releases, declaration snapshots, and official shared archives.
+//! LibTorch releases, declaration snapshots, and installation settings.
+
+use std::path::PathBuf;
 
 /// CPU and CUDA variants of the official LibTorch archives.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -20,12 +22,33 @@ pub enum LibTorchTarget {
     MacosArm64,
 }
 
-/// A registered LibTorch release and the ATen declarations generated from it.
+/// Operating systems supported by the native LibTorch build.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LibTorchOs {
+    Linux,
+    Macos,
+    Windows,
+}
+
+/// Native build settings resolved from a LibTorch installation.
+#[derive(Clone, Debug)]
+pub struct LibTorchInstallation {
+    pub os: LibTorchOs,
+    pub cxx11_abi: String,
+    pub cxx_standard: u16,
+    pub libtorch_include_dirs: Vec<PathBuf>,
+    pub libtorch_lib_dir: PathBuf,
+    pub static_link: bool,
+}
+
+/// LibTorch release metadata and, after discovery, its installation settings.
+#[derive(Clone)]
 pub struct LibTorch {
     pub version: LibTorchVersion,
     pub number: &'static str,
     /// Default C++ standard when the installation does not report one.
-    pub cxx_standard: u16,
+    pub default_cxx_standard: u16,
+    pub installation: Option<LibTorchInstallation>,
     pub declarations: &'static str,
     supported_builds: [&'static [LibTorchBuild]; 4],
 }
@@ -44,7 +67,8 @@ macro_rules! register_libtorch {
             $(LibTorch {
                 version: LibTorchVersion::$version,
                 number: $number,
-                cxx_standard: $cxx_standard,
+                default_cxx_standard: $cxx_standard,
+                installation: None,
                 declarations: include_str!(concat!("../Declarations-v", $number, ".yaml")),
                 supported_builds: {
                     let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];

@@ -1,6 +1,6 @@
 use std::{env, path::PathBuf};
 use tch_gen_declarations::LIBTORCH;
-use torch_sys_build::LibTorch;
+use torch_sys_build::{cpp_build, discover, has_library, link};
 
 const CPP_SOURCES: &[&str] = &[
     "cpp/torch/amp/autocast.cpp",
@@ -55,9 +55,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let python_extension = cfg!(feature = "python-extension");
-    let libtorch = LibTorch::discover(LIBTORCH, python_extension)?;
+    let libtorch = discover(LIBTORCH, python_extension)?;
+    let installation = libtorch.installation.as_ref().ok_or("missing LibTorch installation")?;
     println!("cargo:rerun-if-changed=cpp");
-    let mut build = libtorch.cpp_build();
+    let mut build = cpp_build(installation);
     build.include("cpp").files(CPP_SOURCES).files(tch_gen::cpp_sources(&out_dir));
     if python_extension {
         build.file("cpp/torch/python/torch_python.cpp");
@@ -66,23 +67,23 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     println!("cargo:rustc-link-lib=static=tch");
     for name in ["torch_cuda", "torch_cuda_cu", "torch_cuda_cpp", "torch_hip"] {
-        if libtorch.has_library(name) {
-            libtorch.link(name);
+        if has_library(installation, name) {
+            link(installation, name);
         }
     }
     if python_extension {
-        libtorch.link("torch_python");
+        link(installation, "torch_python");
     }
-    if libtorch.is_static() {
+    if installation.static_link {
         for name in STATIC_DEPENDENCIES {
-            libtorch.link(name);
+            link(installation, name);
         }
     }
     for name in ["torch_cpu", "torch", "c10"] {
-        libtorch.link(name);
+        link(installation, name);
     }
-    if libtorch.has_library("torch_hip") {
-        libtorch.link("c10_hip");
+    if has_library(installation, "torch_hip") {
+        link(installation, "c10_hip");
     }
 
     let target = env::var("TARGET")?;
