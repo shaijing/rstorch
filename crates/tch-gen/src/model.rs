@@ -197,7 +197,7 @@ struct Operator {
 
 impl Declaration {
     fn variants(self) -> impl Iterator<Item = Operator> {
-        let option = if ["celu", "elu", "hardtanh", "leaky_relu", "softplus"]
+        let option = if ["celu", "elu", "hardtanh", "leaky_relu", "softplus", "addmm", "addmm_"]
             .contains(&self.name.as_str())
         {
             Some("params")

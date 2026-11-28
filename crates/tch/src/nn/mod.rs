@@ -12,5 +12,6 @@ pub mod modules;
 pub use modules::*;
 
 pub use crate::optim::{
-    adam, adamw, rms_prop, sgd, Adam, AdamW, Optimizer, OptimizerConfig, RmsProp, Sgd,
+    adam, adamw, rms_prop, sgd, Adadelta, Adafactor, Adagrad, Adam, AdamW, Adamax, Asgd, Lbfgs,
+    LbfgsConfig, Muon, NAdam, Optimizer, OptimizerConfig, RAdam, RmsProp, Rprop, Sgd, SparseAdam,
 };

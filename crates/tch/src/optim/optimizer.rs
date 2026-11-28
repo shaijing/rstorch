@@ -182,7 +182,7 @@ pub(super) fn nonnegative(name: &str, value: f64) -> Result<()> {
     }
 }
 
-fn identity(param: &Tensor) -> usize {
+pub(super) fn identity(param: &Tensor) -> usize {
     unsafe { torch_sys::at_tensor_identity(param.c_tensor) }
 }
 
@@ -384,6 +384,17 @@ impl<A: OptimizerConfig> Optimizer<A> {
             .flat_map(|group| &group.params)
             .map(|(param, _)| param.shallow_clone())
             .collect()
+    }
+
+    pub(super) fn parameter_states(
+        &mut self,
+    ) -> Result<impl Iterator<Item = (&Tensor, &A::State)>> {
+        self.sync_variables()?;
+        Ok(self
+            .groups
+            .values()
+            .flat_map(|group| &group.params)
+            .map(|(param, state)| (param, state)))
     }
 
     pub fn clip_grad_value(&self, max: f64) {

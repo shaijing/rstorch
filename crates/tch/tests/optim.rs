@@ -174,3 +174,165 @@ fn fused_rejects_rmsprop_and_sparse_sgd() -> Result<()> {
     )?);
     Ok(())
 }
+
+#[test]
+fn additional_optimizers_match_pytorch() -> Result<()> {
+    use tch::optim::{Adadelta, Adafactor, Adagrad, Adamax, Asgd, Muon, NAdam, RAdam, Rprop};
+
+    fn compare(
+        config: impl OptimizerConfig,
+        initial: &[f64],
+        shape: &[i64],
+        expected: &[f64],
+    ) -> Result<()> {
+        let param = Tensor::from_slice(initial).reshape(shape).set_requires_grad(true);
+        let mut opt = Optimizer::new([param.shallow_clone()], config, 0.05)?;
+        for grad in [
+            [0.4, -0.8],
+            [-0.3, 0.1],
+            [0.7, 0.5],
+            [0.2, -0.1],
+            [-0.4, 0.7],
+            [0.3, 0.6],
+            [-0.4, -0.2],
+        ] {
+            step(&mut opt, &param, grad)?;
+        }
+        let expected = Tensor::from_slice(expected).reshape(shape);
+        assert!(param.f_allclose(&expected, 1e-8, 1e-9, false)?, "{param:?} vs {expected:?}");
+        Ok(())
+    }
+    fn vector(config: impl OptimizerConfig, expected: [f64; 2]) -> Result<()> {
+        compare(config, &[1., -2.], &[2], &expected)
+    }
+    let wd = 0.02;
+    vector(
+        Adadelta { weight_decay: wd, ..Default::default() },
+        [0.9998323647549259, -2.0001536266302407],
+    )?;
+    vector(
+        Adagrad { weight_decay: wd, ..Default::default() },
+        [0.9461022877925422, -2.011017203035931],
+    )?;
+    vector(
+        Adamax { weight_decay: wd, ..Default::default() },
+        [0.8813698725013265, -1.9441519834445937],
+    )?;
+    vector(
+        Asgd { weight_decay: wd, t0: 1., ..Default::default() },
+        [0.9681766758919377, -2.026001262125499],
+    )?;
+    vector(
+        NAdam { weight_decay: wd, ..Default::default() },
+        [0.9291785713960512, -2.0222089023772067],
+    )?;
+    vector(
+        RAdam { weight_decay: wd, ..Default::default() },
+        [0.9413424784374638, -1.9382793238324718],
+    )?;
+    vector(Rprop::default(), [0.8799999999999999, -2.0025])?;
+    let matrix = [1., -2., 3., 4., 2., 1.];
+    compare(
+        Adafactor { weight_decay: wd, ..Default::default() },
+        &matrix,
+        &[3, 2],
+        &[
+            0.9039582807003919,
+            -2.1801992009932483,
+            2.890000210770349,
+            3.777926589216626,
+            1.8969792457353711,
+            0.7988636941116883,
+        ],
+    )?;
+    compare(
+        Muon::default(),
+        &matrix,
+        &[3, 2],
+        &[
+            0.9057972003494651,
+            -1.9577545166162273,
+            2.836838493968434,
+            3.8353693642406785,
+            1.8713178471589493,
+            0.9388074238122258,
+        ],
+    )
+}
+
+#[test]
+fn sparse_adagrad_and_sparse_adam_match_pytorch() -> Result<()> {
+    fn compare(config: impl OptimizerConfig, expected: [f64; 4]) -> Result<()> {
+        let param =
+            Tensor::from_slice(&[1.0f64, 2., 3., 4.]).reshape([2, 2]).set_requires_grad(true);
+        let mut opt = Optimizer::new([param.shallow_clone()], config, 0.05)?;
+        for ids in [[1i64, 1], [0, 1], [0, 0]] {
+            let ids = Tensor::from_slice(&ids);
+            let loss = Tensor::f_embedding(&param, &ids, -1, false, true)?.f_sum(Kind::Double)?;
+            opt.f_backward_step(&loss)?;
+        }
+        let expected = Tensor::from_slice(&expected).reshape([2, 2]);
+        assert!(param.f_allclose(&expected, 1e-10, 1e-10, false)?, "{param:?} vs {expected:?}");
+        Ok(())
+    }
+    compare(
+        tch::optim::Adagrad::default(),
+        [0.9052786404570041, 1.9052786404570041, 2.927639320228502, 3.927639320228502],
+    )?;
+    compare(
+        tch::optim::SparseAdam::default(),
+        [0.921364545013669, 1.9213645450136692, 2.903391032559265, 3.903391032559265],
+    )
+}
+
+#[test]
+fn adagrad_foreach_and_fused_match_eager() -> Result<()> {
+    let config = tch::optim::Adagrad {
+        lr_decay: 0.08,
+        weight_decay: 0.02,
+        initial_accumulator_value: 0.1,
+        maximize: true,
+        ..Default::default()
+    };
+    let devices = std::iter::once(tch::Device::Cpu)
+        .chain(tch::Cuda::is_available().then_some(tch::Device::Cuda(0)));
+    for device in devices {
+        for mode in [OptimizerExecution::Foreach, OptimizerExecution::Fused] {
+            compare_execution(config, mode, device)?;
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn lbfgs_rechecks_loss_and_restores_parameters_on_error() -> Result<()> {
+    use tch::optim::{Lbfgs, LbfgsConfig, LineSearch};
+
+    for line_search in [None, Some(LineSearch::StrongWolfe)] {
+        let param = Tensor::from_slice(&[4.0f64, -3.]).set_requires_grad(true);
+        let mut opt =
+            Lbfgs::new([param.shallow_clone()], LbfgsConfig { line_search, ..Default::default() })?;
+        let target = Tensor::from_slice(&[1.0f64, 2.]);
+        let objective = || param.f_sub(&target)?.f_square()?.f_sum(Kind::Double);
+        let initial = param.f_detach()?.f_clone_with_memory_format(None)?;
+        let mut evaluations = 0;
+        let err = opt.step(|| {
+            evaluations += 1;
+            if evaluations > 1 {
+                return Err(tch::TchError::Torch("test closure failure".into()));
+            }
+            objective()
+        });
+        assert!(err.is_err());
+        assert!(param.f_equal(&initial)?);
+        assert_eq!(opt.state_dict()?.evaluations, 0);
+        let before = objective()?.f_double_value(&[])?;
+        let loss = opt.step(objective)?;
+        assert_eq!(loss.f_double_value(&[])?, before);
+        assert!(param.f_allclose(&target, 1e-6, 1e-6, false)?);
+        let state = opt.state_dict()?;
+        assert!(state.evaluations > 1);
+        opt.load_state_dict(&state)?;
+    }
+    Ok(())
+}
