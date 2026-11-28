@@ -1,4 +1,5 @@
-use std::{env, path::PathBuf};
+use cc::compile_commands::{json_compilation_database, CompileCommandCollector};
+use std::{env, fs, path::PathBuf, sync::Arc};
 use tch_gen_declarations::LIBTORCH;
 use torch_sys_build::{cpp_build, has_library, link, Builder};
 
@@ -47,6 +48,7 @@ const STATIC_DEPENDENCIES: &[&str] = &[
 ];
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    println!("cargo:rerun-if-env-changed=TCH_COMPILE_COMMANDS");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     tch_gen::generate_sys(LIBTORCH.declarations, &out_dir)
         .map_err(|err| format!("generate LibTorch bindings: {err}"))?;
@@ -63,7 +65,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     if python_extension {
         build.file("cpp/torch/python/torch_python.cpp");
     }
-    build.compile("tch");
+    if let Some(path) = env::var_os("TCH_COMPILE_COMMANDS").map(PathBuf::from) {
+        let (collector, commands) = CompileCommandCollector::new();
+        build.message_logger(Some(Arc::new(collector)));
+        build.compile("tch");
+        fs::write(&path, json_compilation_database(commands).to_string()).map_err(|err| {
+            format!("write the C++ compilation database to {}: {err}", path.display())
+        })?;
+    } else {
+        build.compile("tch");
+    }
 
     println!("cargo:rustc-link-lib=static=tch");
     for name in ["torch_cuda", "torch_cuda_cu", "torch_cuda_cpp", "torch_hip"] {

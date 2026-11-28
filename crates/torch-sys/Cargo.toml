@@ -26,6 +26,7 @@ python-extension = []
 libc = "0.2.0"
 
 [build-dependencies]
+cc = { version = "1.12.0", features = ["compile-commands"] }
 tch-gen = { path = "../tch-gen", version = "0.26.0" }
 tch-gen-declarations = { path = "../tch-gen-declarations", version = "0.26.0" }
 torch-sys-build = { path = "../torch-sys-build", version = "0.26.0" }

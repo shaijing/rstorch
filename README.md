@@ -65,6 +65,23 @@ If the `LIBTORCH_USE_PYTORCH` environment variable is set, the active python
 interpreter is called to retrieve information about the torch python package.
 This version is then linked against.
 
+### C++ compilation database
+
+Set `TCH_COMPILE_COMMANDS` to an absolute output path to record the C++
+compiler invocations used by `torch-sys`, including its generated bindings.
+For example, with the project's Python virtual environment active, run from
+the workspace root:
+
+```bash
+mkdir -p target
+LIBTORCH_USE_PYTORCH=1 TCH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
+  cargo check --locked -p torch-sys
+```
+
+Point clangd at the database with `--compile-commands-dir=target`. Cargo
+refreshes it when the build script runs. If the database is deleted while
+the build is still fresh, use a different output path to trigger regeneration.
+
 ### Libtorch Manual Install
 
 - Get `libtorch` from the

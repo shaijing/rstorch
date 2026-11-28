@@ -5,7 +5,7 @@
 #include <torch/csrc/jit/passes/normalize_ops.h>
 #include <torch/script.h>
 
-module atm_create_for_tracing(char *modl_name, tensor *inputs, int ninputs) {
+::module atm_create_for_tracing(char *modl_name, tensor *inputs, int ninputs) {
   PROTECT(torch::jit::script::Module modl(modl_name);
           if (torch::jit::tracer::isTracing()) throw std::invalid_argument(
               "cannot nest tracing calls");
