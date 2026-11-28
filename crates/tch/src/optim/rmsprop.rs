@@ -1,6 +1,7 @@
+use super::batch::{tensors, update_batches};
 use super::optimizer::nonnegative;
 use super::tensor_ops::{copy_tensor, coupled_decay, real_view, reject_sparse, zeros_state};
-use super::{OptimizerConfig, OptimizerParameterState};
+use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter, OptimizerParameterState};
 use crate::{Result, Tensor};
 
 /// Parameters for the RmsProp optimizer.
@@ -62,6 +63,27 @@ impl OptimizerConfig for RmsProp {
         Ok(())
     }
 
+    fn supports_execution(&self, execution: OptimizerExecution) -> bool {
+        execution != OptimizerExecution::Fused
+    }
+
+    fn update_batch(
+        &self,
+        lr: f64,
+        execution: OptimizerExecution,
+        batch: &mut [OptimizerParameter<'_, Self::State>],
+    ) -> Result<()> {
+        if !self.supports_execution(execution) {
+            return Err(super::optimizer::error("RMSprop has no fused ATen update"));
+        }
+        update_batches(
+            batch,
+            execution,
+            |entry| self.update(lr, entry.parameter, &entry.gradient, entry.state),
+            |_, batch| self.update_foreach(lr, batch),
+        )
+    }
+
     fn update(
         &self,
         lr: f64,
@@ -92,5 +114,51 @@ impl OptimizerConfig for RmsProp {
             let _ = param.f_addcdiv_with_value_(&grad, &denom, -lr)?;
         }
         Ok(())
+    }
+}
+
+impl RmsProp {
+    fn update_foreach(
+        &self,
+        lr: f64,
+        batch: &mut [&mut OptimizerParameter<'_, RmsPropState>],
+    ) -> Result<()> {
+        let (params, mut grads) = tensors(batch);
+        if self.wd != 0. {
+            grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.wd)?;
+        }
+        let params = params.iter().map(real_view).collect::<Result<Vec<_>>>()?;
+        let grads = grads.iter().map(real_view).collect::<Result<Vec<_>>>()?;
+        let mut squares = Vec::with_capacity(batch.len());
+        let mut means = Vec::new();
+        let mut buffers = Vec::new();
+        for (entry, param) in batch.iter_mut().zip(&params) {
+            squares.push(zeros_state(&mut entry.state.square_average, param)?.shallow_clone());
+            if self.centered {
+                means.push(zeros_state(&mut entry.state.grad_average, param)?.shallow_clone());
+            }
+            if self.momentum > 0. {
+                buffers.push(zeros_state(&mut entry.state.momentum, param)?.shallow_clone());
+            }
+        }
+
+        Tensor::f_internal_foreach_mul_(&squares, self.alpha)?;
+        Tensor::f_internal_foreach_addcmul_(&squares, &grads, &grads, 1. - self.alpha)?;
+        let denom = if self.centered {
+            Tensor::f_internal_foreach_lerp_scalar_(&means, &grads, 1. - self.alpha)?;
+            let average = Tensor::f_internal_foreach_addcmul(&squares, &means, &means, -1.)?;
+            Tensor::f_internal_foreach_sqrt_(&average)?;
+            average
+        } else {
+            Tensor::f_internal_foreach_sqrt(&squares)?
+        };
+        Tensor::f_internal_foreach_add_(&denom, self.eps)?;
+        if self.momentum > 0. {
+            Tensor::f_internal_foreach_mul_(&buffers, self.momentum)?;
+            Tensor::f_internal_foreach_addcdiv_(&buffers, &grads, &denom, 1.)?;
+            Tensor::f_internal_foreach_add_list_(&params, &buffers, -lr)
+        } else {
+            Tensor::f_internal_foreach_addcdiv_(&params, &grads, &denom, -lr)
+        }
     }
 }

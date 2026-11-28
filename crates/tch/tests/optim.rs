@@ -1,6 +1,6 @@
 use tch::optim::{
-    adam, adamw, rms_prop, sgd, Optimizer, OptimizerClosureStep, OptimizerConfig, OptimizerState,
-    OptimizerStep, ParameterGroups,
+    adam, adamw, rms_prop, sgd, Optimizer, OptimizerClosureStep, OptimizerConfig,
+    OptimizerExecution, OptimizerState, OptimizerStep, ParameterGroups,
 };
 use tch::{Kind, Result, Tensor};
 
@@ -76,5 +76,101 @@ fn sgd_reuses_sparse_momentum() -> Result<()> {
     }
     let expected = Tensor::from_slice(&[1.0f64, 2., 2.5, 3.5]).reshape([2, 2]);
     assert!(param.f_allclose(&expected, 1e-12, 1e-12, false)?);
+    Ok(())
+}
+
+fn compare_execution(
+    config: impl OptimizerConfig,
+    execution: OptimizerExecution,
+    device: tch::Device,
+) -> Result<()> {
+    fn params(device: tch::Device) -> [Tensor; 3] {
+        [
+            Tensor::from_slice(&[1.0f64, -2.]).to_device(device).set_requires_grad(true),
+            Tensor::from_slice(&[2.0f64, -3.]).to_device(device).set_requires_grad(true),
+            Tensor::from_slice(&[3.0f32, -4.]).to_device(device).set_requires_grad(true),
+        ]
+    }
+    fn run(opt: &mut impl OptimizerStep, params: &[Tensor; 3], step: usize) -> Result<()> {
+        let mut loss = params[0].f_square()?.f_sum(Kind::Double)?;
+        if step > 0 {
+            loss = loss.f_add(&params[1].f_mul_scalar(-0.4)?.f_sum(Kind::Double)?)?;
+        }
+        if step != 1 {
+            loss = loss.f_add(&params[2].f_mul_scalar(0.7)?.f_sum(Kind::Float)?)?;
+        }
+        opt.f_backward_step(&loss)
+    }
+
+    let expected = params(device);
+    let actual = params(device);
+    let mut eager =
+        Optimizer::new(expected.each_ref().map(Tensor::shallow_clone), config.clone(), 0.05)?
+            .with_execution(OptimizerExecution::Eager)?;
+    let mut batch = Optimizer::new(actual.each_ref().map(Tensor::shallow_clone), config, 0.05)?
+        .with_execution(execution)?;
+    for step in 0..4 {
+        run(&mut eager, &expected, step)?;
+        run(&mut batch, &actual, step)?;
+        for (actual, expected) in actual.iter().zip(&expected) {
+            assert!(
+                actual.f_allclose(expected, 1e-6, 1e-8, false)?,
+                "{execution:?} at step {step}: {actual:?} vs {expected:?}"
+            );
+            let actual = actual.grad();
+            let expected = expected.grad();
+            assert_eq!(actual.defined(), expected.defined());
+            if actual.defined() {
+                assert!(actual.f_allclose(&expected, 1e-6, 1e-8, false)?);
+            }
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn foreach_and_fused_match_eager_with_mixed_dtypes_and_staggered_gradients() -> Result<()> {
+    let devices = std::iter::once(tch::Device::Cpu)
+        .chain(tch::Cuda::is_available().then_some(tch::Device::Cuda(0)));
+    for device in devices {
+        for execution in
+            [OptimizerExecution::Auto, OptimizerExecution::Foreach, OptimizerExecution::Fused]
+        {
+            compare_execution(sgd(0., 0., 0.02, false), execution, device)?;
+            compare_execution(sgd(0.8, 0.1, 0.02, false), execution, device)?;
+            compare_execution(sgd(0.8, 0., 0., true), execution, device)?;
+            compare_execution(adam(0.8, 0.94, 0.02).amsgrad(true), execution, device)?;
+            compare_execution(adamw(0.8, 0.94, 0.02).amsgrad(true), execution, device)?;
+        }
+        compare_execution(
+            rms_prop(0.93, 1e-8, 0.02, 0.8, true),
+            OptimizerExecution::Foreach,
+            device,
+        )?;
+    }
+    Ok(())
+}
+
+#[test]
+fn fused_rejects_rmsprop_and_sparse_sgd() -> Result<()> {
+    let initial = Tensor::from_slice(&[1.0f64, 2., 3., 4.]).reshape([2, 2]);
+    let param = initial.f_clone_with_memory_format(None)?.set_requires_grad(true);
+    assert!(Optimizer::new([param.shallow_clone()], rms_prop(0.9, 1e-8, 0., 0., false), 0.1)?
+        .with_execution(OptimizerExecution::Fused)
+        .is_err());
+    let mut optimizer = Optimizer::new([param.shallow_clone()], sgd(0., 0., 0., false), 0.1)?
+        .with_execution(OptimizerExecution::Fused)?;
+    let indices = Tensor::from_slice(&[1i64, 1]);
+    let loss = Tensor::f_embedding(&param, &indices, -1, false, true)?.f_sum(Kind::Double)?;
+    assert!(optimizer.f_backward_step(&loss).is_err());
+    assert!(param.f_equal(&initial)?);
+    optimizer.set_execution(OptimizerExecution::Foreach)?;
+    optimizer.f_step()?;
+    assert!(param.f_allclose(
+        &Tensor::from_slice(&[1.0f64, 2., 2.8, 3.8]).reshape([2, 2]),
+        1e-12,
+        1e-12,
+        false
+    )?);
     Ok(())
 }

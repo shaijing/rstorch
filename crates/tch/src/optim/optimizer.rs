@@ -44,7 +44,28 @@ pub trait OptimizerParameterState {
         Self: Sized;
 }
 
-/// Per-group configuration and per-parameter update rule for an eager optimizer.
+/// Selects how an optimizer dispatches ATen updates.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum OptimizerExecution {
+    /// Uses foreach on CUDA for supported algorithms and eager updates otherwise.
+    #[default]
+    Auto,
+    /// Updates parameters individually.
+    Eager,
+    /// Uses ATen tensor-list operations.
+    Foreach,
+    /// Uses an algorithm-specific ATen fused kernel.
+    Fused,
+}
+
+/// A parameter with a defined gradient and its mutable algorithm state.
+pub struct OptimizerParameter<'a, S> {
+    pub parameter: &'a mut Tensor,
+    pub gradient: Tensor,
+    pub state: &'a mut S,
+}
+
+/// Per-group configuration and update rules for an optimizer.
 pub trait OptimizerConfig: Clone {
     type State: Default;
 
@@ -60,6 +81,28 @@ pub trait OptimizerConfig: Clone {
         grad: &Tensor,
         state: &mut Self::State,
     ) -> Result<()>;
+
+    /// Reports the execution modes accepted by this algorithm.
+    fn supports_execution(&self, execution: OptimizerExecution) -> bool {
+        matches!(execution, OptimizerExecution::Auto | OptimizerExecution::Eager)
+    }
+
+    /// Updates the parameters with defined gradients in one group. Gradient
+    /// tracking is disabled. Override this method for foreach or fused updates.
+    fn update_batch(
+        &self,
+        lr: f64,
+        execution: OptimizerExecution,
+        parameters: &mut [OptimizerParameter<'_, Self::State>],
+    ) -> Result<()> {
+        if !matches!(execution, OptimizerExecution::Auto | OptimizerExecution::Eager) {
+            return Err(error("optimizer does not implement this batch update"));
+        }
+        for entry in parameters {
+            self.update(lr, entry.parameter, &entry.gradient, entry.state)?;
+        }
+        Ok(())
+    }
 
     fn set_momentum(&mut self, _momentum: f64) -> Result<()> {
         Err(error("this optimizer has no momentum setting"))
@@ -92,6 +135,7 @@ pub struct Optimizer<A: OptimizerConfig> {
     identities: HashSet<usize>,
     variables: Option<Arc<Mutex<Variables>>>,
     registered: usize,
+    execution: OptimizerExecution,
 }
 
 #[derive(Debug, PartialEq, Eq)]
@@ -153,6 +197,7 @@ impl<A: OptimizerConfig> Optimizer<A> {
             identities: HashSet::new(),
             variables: None,
             registered: 0,
+            execution: OptimizerExecution::default(),
         })
     }
 
@@ -174,6 +219,9 @@ impl<A: OptimizerConfig> Optimizer<A> {
             return Err(error("add parameters to the optimizer's VarStore"));
         }
         config.validate()?;
+        if !config.supports_execution(self.execution) {
+            return Err(error("parameter group does not support the optimizer execution mode"));
+        }
         nonnegative("learning rate", lr)?;
         let params: Vec<_> = params.into_iter().collect();
         if params.is_empty() {
@@ -203,6 +251,31 @@ impl<A: OptimizerConfig> Optimizer<A> {
         );
         self.identities.extend(new_ids);
         Ok(id)
+    }
+
+    /// Returns the execution mode used for all parameter groups.
+    pub fn execution(&self) -> OptimizerExecution {
+        self.execution
+    }
+
+    /// Changes how updates are dispatched, using the existing optimizer state.
+    ///
+    /// Fused updates require supported tensors. An ineligible tensor is reported
+    /// when a gradient becomes available to update it.
+    pub fn set_execution(&mut self, execution: OptimizerExecution) -> Result<()> {
+        if !self.default_config.supports_execution(execution)
+            || !self.groups.values().all(|group| group.config.supports_execution(execution))
+        {
+            return Err(error(format!("optimizer does not support {execution:?} execution")));
+        }
+        self.execution = execution;
+        Ok(())
+    }
+
+    /// Selects an execution mode while building an optimizer.
+    pub fn with_execution(mut self, execution: OptimizerExecution) -> Result<Self> {
+        self.set_execution(execution)?;
+        Ok(self)
     }
 
     fn sync_variables(&mut self) -> Result<()> {
@@ -263,11 +336,24 @@ impl<A: OptimizerConfig> Optimizer<A> {
         self.sync_variables()?;
         let _guard = crate::no_grad_guard();
         for group in self.groups.values_mut() {
-            for (param, state) in &mut group.params {
-                let grad = param.f_grad()?;
-                if grad.defined() {
-                    group.config.update(group.lr, param, &grad, state)?;
+            if self.execution == OptimizerExecution::Eager {
+                for (param, state) in &mut group.params {
+                    let grad = param.f_grad()?;
+                    if grad.defined() {
+                        group.config.update(group.lr, param, &grad, state)?;
+                    }
                 }
+                continue;
+            }
+            let mut active = Vec::new();
+            for (parameter, state) in &mut group.params {
+                let gradient = parameter.f_grad()?;
+                if gradient.defined() {
+                    active.push(OptimizerParameter { parameter, gradient, state });
+                }
+            }
+            if !active.is_empty() {
+                group.config.update_batch(group.lr, self.execution, &mut active)?;
             }
         }
         Ok(())
@@ -492,6 +578,14 @@ where
 
     fn load_state_dict(&mut self, checkpoint: &Self::State) -> Result<()> {
         self.sync_variables()?;
+        if !checkpoint.default_config.supports_execution(self.execution)
+            || !checkpoint
+                .groups
+                .values()
+                .all(|group| group.config.supports_execution(self.execution))
+        {
+            return Err(error("optimizer checkpoint does not support the current execution mode"));
+        }
         if self.groups.len() != checkpoint.groups.len() {
             return Err(error("optimizer checkpoint group count differs"));
         }

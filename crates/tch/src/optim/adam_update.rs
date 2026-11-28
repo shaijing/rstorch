@@ -1,7 +1,8 @@
+use super::batch::{tensors, update_batches};
 use super::optimizer::{error, nonnegative};
 use super::tensor_ops::{copy_tensor, coupled_decay, real_view, reject_sparse, zeros_state};
-use super::OptimizerParameterState;
-use crate::{Result, Tensor};
+use super::{OptimizerExecution, OptimizerParameter, OptimizerParameterState};
+use crate::{Result, Scalar, Tensor};
 
 fn unit_interval(name: &str, value: f64) -> Result<()> {
     if (0.0..1.0).contains(&value) {
@@ -56,7 +57,7 @@ impl AdamUpdate {
         state: &mut AdamState,
     ) -> Result<()> {
         reject_sparse(grad, "Adam and AdamW")?;
-        let step = state.step.checked_add(1).ok_or_else(|| error("Adam step overflow"))?;
+        let step = next_step(state)?;
         let grad = coupled_decay(param, grad, if self.decoupled_decay { 0. } else { self.wd })?;
         let grad = real_view(&grad)?;
         let mut param = real_view(param)?;
@@ -72,14 +73,126 @@ impl AdamUpdate {
         } else {
             variance
         };
-        let bias1 = 1. - self.beta1.powf(step as f64);
-        let bias2 = 1. - self.beta2.powf(step as f64);
-        let denom = variance.f_sqrt()?.f_div_scalar(bias2.sqrt())?.f_add_scalar(self.eps)?;
+        let (step_size, correction) = self.bias_correction(lr, step);
+        let denom = variance.f_sqrt()?.f_div_scalar(correction)?.f_add_scalar(self.eps)?;
         if self.decoupled_decay && self.wd != 0. {
             let _ = param.f_mul_scalar_(1. - lr * self.wd)?;
         }
-        let _ = param.f_addcdiv_with_value_(mean, &denom, -lr / bias1)?;
+        let _ = param.f_addcdiv_with_value_(mean, &denom, step_size)?;
         state.step = step;
         Ok(())
     }
+}
+
+impl AdamUpdate {
+    pub(super) fn update_batch(
+        &self,
+        lr: f64,
+        execution: OptimizerExecution,
+        batch: &mut [OptimizerParameter<'_, AdamState>],
+    ) -> Result<()> {
+        update_batches(
+            batch,
+            execution,
+            |entry| self.update(lr, entry.parameter, &entry.gradient, entry.state),
+            |mode, batch| self.update_many(lr, mode, batch),
+        )
+    }
+
+    fn update_many(
+        &self,
+        lr: f64,
+        mode: OptimizerExecution,
+        batch: &mut [&mut OptimizerParameter<'_, AdamState>],
+    ) -> Result<()> {
+        let steps = batch.iter().map(|entry| next_step(entry.state)).collect::<Result<Vec<_>>>()?;
+        let (params, mut grads) = tensors(batch);
+        let fused = mode == OptimizerExecution::Fused;
+        if !fused && !self.decoupled_decay && self.wd != 0. {
+            grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.wd)?;
+        }
+        let (params, grads) = if fused {
+            (params, grads)
+        } else {
+            (
+                params.iter().map(real_view).collect::<Result<Vec<_>>>()?,
+                grads.iter().map(real_view).collect::<Result<Vec<_>>>()?,
+            )
+        };
+        let mut means = Vec::with_capacity(batch.len());
+        let mut variances = Vec::with_capacity(batch.len());
+        let mut maxima = Vec::new();
+        for (entry, param) in batch.iter_mut().zip(&params) {
+            means.push(zeros_state(&mut entry.state.mean, param)?.shallow_clone());
+            variances.push(zeros_state(&mut entry.state.variance, param)?.shallow_clone());
+            if self.amsgrad {
+                maxima.push(zeros_state(&mut entry.state.max_variance, param)?.shallow_clone());
+            }
+        }
+
+        if fused {
+            let kernel = if self.decoupled_decay {
+                Tensor::f_internal_fused_adamw_::<Tensor>
+            } else {
+                Tensor::f_internal_fused_adam_::<Tensor>
+            };
+            let counters: Vec<_> = steps.iter().map(|&step| step as f32).collect();
+            let counters =
+                Tensor::f_from_slice(&counters)?.f_to_device(params[0].device())?.f_unbind(0)?;
+            kernel(
+                &params,
+                &grads,
+                &means,
+                &variances,
+                &maxima,
+                &counters,
+                lr,
+                self.beta1,
+                self.beta2,
+                self.wd,
+                self.eps,
+                self.amsgrad,
+                false,
+                None,
+                None,
+            )?;
+        } else {
+            Tensor::f_internal_foreach_lerp_scalar_(&means, &grads, 1. - self.beta1)?;
+            Tensor::f_internal_foreach_mul_(&variances, self.beta2)?;
+            Tensor::f_internal_foreach_addcmul_(&variances, &grads, &grads, 1. - self.beta2)?;
+            let denom = if self.amsgrad {
+                Tensor::f_internal_foreach_maximum_list_(&maxima, &variances)?;
+                Tensor::f_internal_foreach_sqrt(&maxima)?
+            } else {
+                Tensor::f_internal_foreach_sqrt(&variances)?
+            };
+            let (step_sizes, bias_corrections): (Vec<_>, Vec<_>) = steps
+                .iter()
+                .map(|&step| {
+                    let (size, correction) = self.bias_correction(lr, step);
+                    (Scalar::from(size), Scalar::from(correction))
+                })
+                .unzip();
+            Tensor::f_internal_foreach_div_scalarlist_(&denom, &bias_corrections)?;
+            Tensor::f_internal_foreach_add_(&denom, self.eps)?;
+            if self.decoupled_decay && self.wd != 0. {
+                Tensor::f_internal_foreach_mul_(&params, 1. - lr * self.wd)?;
+            }
+            Tensor::f_internal_foreach_addcdiv_scalarlist_(&params, &means, &denom, &step_sizes)?;
+        }
+        for (entry, step) in batch.iter_mut().zip(steps) {
+            entry.state.step = step;
+        }
+        Ok(())
+    }
+
+    fn bias_correction(&self, lr: f64, step: u64) -> (f64, f64) {
+        let bias1 = 1. - self.beta1.powf(step as f64);
+        let bias2 = 1. - self.beta2.powf(step as f64);
+        (-lr / bias1, bias2.sqrt())
+    }
+}
+
+fn next_step(state: &AdamState) -> Result<u64> {
+    state.step.checked_add(1).ok_or_else(|| error("Adam step overflow"))
 }

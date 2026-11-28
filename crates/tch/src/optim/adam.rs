@@ -1,5 +1,5 @@
 use super::adam_update::{AdamState, AdamUpdate};
-use super::OptimizerConfig;
+use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter};
 use crate::{Result, Tensor};
 
 /// Parameters for the Adam optimizer.
@@ -76,6 +76,19 @@ impl OptimizerConfig for Adam {
         self.wd = decay;
         Ok(())
     }
+    fn supports_execution(&self, _execution: OptimizerExecution) -> bool {
+        true
+    }
+
+    fn update_batch(
+        &self,
+        lr: f64,
+        execution: OptimizerExecution,
+        batch: &mut [OptimizerParameter<'_, Self::State>],
+    ) -> Result<()> {
+        self.update_rule().update_batch(lr, execution, batch)
+    }
+
     fn update(
         &self,
         lr: f64,
