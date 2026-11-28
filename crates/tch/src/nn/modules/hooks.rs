@@ -1,8 +1,9 @@
 //! Explicit, typed hooks for a module invocation.
 
 use super::ModuleT;
-use crate::{Result, Tensor};
+use crate::{Device, Kind, Result, TchError, Tensor};
 use std::ffi::c_void;
+use std::marker::PhantomData;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::sync::Arc;
 use torch_sys::CTensor;
@@ -12,7 +13,54 @@ pub struct HookId(u64);
 
 type PreHook<M> = Box<dyn Fn(&M, &Tensor, bool) -> Option<Tensor> + Send>;
 type PostHook<M> = Box<dyn Fn(&M, &Tensor, &Tensor, bool) -> Option<Tensor> + Send>;
-pub(super) type GradientHook = Arc<dyn Fn(&Tensor) -> Result<Option<Tensor>> + Send + Sync>;
+pub(super) type GradientHook =
+    Arc<dyn for<'a> Fn(GradientRef<'a>) -> Result<Option<Tensor>> + Send + Sync>;
+
+/// A gradient borrowed for the duration of a hook invocation.
+#[derive(Debug, Clone, Copy)]
+pub struct GradientRef<'a> {
+    raw: *mut CTensor,
+    _lifetime: PhantomData<&'a CTensor>,
+}
+
+impl GradientRef<'_> {
+    pub fn size(&self) -> Result<Vec<i64>> {
+        let mut sizes = Vec::new();
+        loop {
+            let rank = unsafe_torch_err!(torch_sys::at_tensor_dimensions(
+                self.raw,
+                0,
+                sizes.as_mut_ptr(),
+                sizes.len(),
+            ));
+            if rank <= sizes.len() {
+                sizes.truncate(rank);
+                return Ok(sizes);
+            }
+            sizes.resize(rank, 0);
+        }
+    }
+
+    pub fn kind(&self) -> Result<Kind> {
+        Kind::from_c_int(unsafe_torch_err!(torch_sys::at_scalar_type(self.raw)))
+    }
+
+    pub fn device(&self) -> Result<Device> {
+        Ok(Device::from_c_int(unsafe_torch_err!(torch_sys::at_device(self.raw))))
+    }
+
+    pub fn double_value(&self, index: &[i64]) -> Result<f64> {
+        let len = i32::try_from(index.len())
+            .map_err(|_| TchError::Shape("too many gradient indices".into()))?;
+        Ok(unsafe_torch_err!(torch_sys::at_double_value_at_indexes(self.raw, index.as_ptr(), len)))
+    }
+
+    /// Creates an owned shallow clone when the hook needs to retain the gradient.
+    pub fn shallow_clone(&self) -> Result<Tensor> {
+        let ptr = unsafe_torch_err!(torch_sys::at_shallow_clone(self.raw));
+        Ok(unsafe { Tensor::from_ptr(ptr) })
+    }
+}
 
 enum Hook<M> {
     Pre(PreHook<M>),
@@ -71,7 +119,17 @@ impl<M> Hooked<M> {
         &mut self,
         hook: impl Fn(&Tensor) -> Option<Tensor> + Send + Sync + 'static,
     ) -> HookId {
-        self.push(Hook::Gradient(Arc::new(move |grad| Ok(hook(grad)))))
+        self.add_borrowed_gradient_hook(move |grad| Ok(hook(&grad.shallow_clone()?)))
+    }
+
+    /// Observes or replaces a gradient without eagerly cloning it.
+    ///
+    /// Return `Ok(None)` to keep the original gradient.
+    pub fn add_borrowed_gradient_hook(
+        &mut self,
+        hook: impl for<'a> Fn(GradientRef<'a>) -> Result<Option<Tensor>> + Send + Sync + 'static,
+    ) -> HookId {
+        self.push(Hook::Gradient(Arc::new(hook)))
     }
 
     /// Removes a hook for subsequent forward calls. Existing graphs keep their hooks.
@@ -135,7 +193,7 @@ impl<M: ModuleT> ModuleHooksExt for M {}
 pub(super) fn attach_gradient_hook(output: &Tensor, hook: GradientHook) -> Result<()> {
     let context = Box::into_raw(Box::new(hook)).cast();
     // The native hook consumes context even if registration raises.
-    unsafe_torch_err!(torch_sys::at_attach_gradient_hook(
+    unsafe_torch_err!(torch_sys::at_attach_borrowed_gradient_hook(
         output.c_tensor,
         context,
         run_hook,
@@ -144,16 +202,22 @@ pub(super) fn attach_gradient_hook(output: &Tensor, hook: GradientHook) -> Resul
     Ok(())
 }
 
-unsafe extern "C" fn run_hook(context: *mut c_void, grad: *const c_void) -> *mut CTensor {
+unsafe extern "C" fn run_hook(
+    context: *mut c_void,
+    grad: *const c_void,
+    output: *mut *mut CTensor,
+) -> bool {
     let result = catch_unwind(AssertUnwindSafe(|| {
         let hook = unsafe { &*context.cast::<GradientHook>() };
-        let grad = unsafe { Tensor::clone_from_ptr(grad.cast_mut().cast()) };
-        let result = hook(&grad)?.unwrap_or(grad);
-        let raw = result.c_tensor;
-        std::mem::forget(result);
-        Ok::<_, crate::TchError>(raw)
+        let gradient = GradientRef { raw: grad.cast_mut().cast(), _lifetime: PhantomData };
+        if let Some(replacement) = hook(gradient)? {
+            let raw = replacement.c_tensor;
+            std::mem::forget(replacement);
+            unsafe { output.write(raw) };
+        }
+        Ok::<_, TchError>(())
     }));
-    result.ok().and_then(Result::ok).unwrap_or(std::ptr::null_mut())
+    matches!(result, Ok(Ok(())))
 }
 
 unsafe extern "C" fn drop_hook(context: *mut c_void) {

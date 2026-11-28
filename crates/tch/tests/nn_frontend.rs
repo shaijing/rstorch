@@ -450,3 +450,41 @@ fn sync_batch_norm_all_reduce_adapter_participates_in_backward() -> Result<()> {
     assert_eq!(calls.load(Ordering::SeqCst), 4);
     Ok(())
 }
+
+#[test]
+fn borrowed_gradient_hooks_can_observe_keep_and_replace() -> Result<()> {
+    use nn::ModuleHooksExt;
+    use std::sync::{Arc, Mutex};
+
+    let seen = Arc::new(Mutex::new(Vec::new()));
+    let calls = Arc::clone(&seen);
+    let input = Tensor::from_slice(&[2f64, 3.]).set_requires_grad(true);
+    let mut module = nn::func(|x| x * 2.).with_hooks();
+    let observer = module.add_borrowed_gradient_hook(move |grad| {
+        assert_eq!(grad.size()?, [2]);
+        assert_eq!(grad.kind()?, Kind::Double);
+        assert_eq!(grad.device()?, Device::Cpu);
+        calls.lock().unwrap().push(grad.double_value(&[0])?);
+        Ok(None)
+    });
+    let replace = module.add_borrowed_gradient_hook(|grad| Ok(Some(grad.shallow_clone()? * 3.)));
+    let first = module.try_forward_t(&input, false)?;
+    assert!(module.remove_hook(observer));
+    assert!(module.remove_hook(replace));
+    let second = module.try_forward_t(&input, false)?;
+    (first + second).sum(Kind::Double).f_backward()?;
+    assert_eq!(*seen.lock().unwrap(), [1.0]);
+    assert!(input.grad().equal(&Tensor::from_slice(&[8f64, 8.])));
+    Ok(())
+}
+
+#[test]
+fn borrowed_gradient_hook_errors_reach_backward() -> Result<()> {
+    use nn::ModuleHooksExt;
+    let input = Tensor::from(2f64).set_requires_grad(true);
+    let mut module = nn::func(|x| x.shallow_clone()).with_hooks();
+    module.add_borrowed_gradient_hook(|_| Err(tch::TchError::Torch("hook error".into())));
+    let output = module.try_forward_t(&input, false)?;
+    assert!(output.f_backward().unwrap_err().to_string().contains("Rust gradient hook failed"));
+    Ok(())
+}

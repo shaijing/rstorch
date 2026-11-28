@@ -114,6 +114,9 @@ void at_autocast_exit(int device, const at_autocast_state *previous);
 
 void at_backward(tensor, int, int);
 int at_requires_grad(tensor);
+void at_attach_borrowed_gradient_hook(tensor value, void *context,
+                                      bool (*callback)(void *, const void *, tensor *),
+                                      void (*release)(void *));
 void at_attach_gradient_hook(tensor value, void *context,
                              tensor (*callback)(void *, const void *),
                              void (*release)(void *));

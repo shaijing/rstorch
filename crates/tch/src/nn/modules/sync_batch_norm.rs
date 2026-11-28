@@ -283,7 +283,9 @@ impl<R: SyncBatchNormAllReduce + 'static> SyncBatchNormCollective for AutogradAl
             let transport = std::sync::Arc::clone(&self.0);
             super::hooks::attach_gradient_hook(
                 &output,
-                std::sync::Arc::new(move |grad| transport.all_reduce_sum(grad).map(Some)),
+                std::sync::Arc::new(move |grad| {
+                    transport.all_reduce_sum(&grad.shallow_clone()?).map(Some)
+                }),
             )?;
         }
         Ok(output)

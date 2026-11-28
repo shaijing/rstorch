@@ -68,3 +68,19 @@ void at_attach_gradient_hook(tensor value, void *context,
     });
   )
 }
+
+void at_attach_borrowed_gradient_hook(tensor value, void *context,
+                                      bool (*callback)(void *, const void *, tensor *),
+                                      void (*release)(void *)) {
+  PROTECT(
+    auto owned = std::shared_ptr<void>(context, release);
+    value->register_hook([owned, callback](const torch::Tensor &grad) {
+      tensor replacement = nullptr;
+      const bool success = callback(owned.get(), &grad, &replacement);
+      std::unique_ptr<torch::Tensor> result(replacement);
+      TORCH_CHECK(success, "Rust gradient hook failed");
+      // An undefined result tells autograd to keep the original gradient.
+      return result ? std::move(*result) : torch::Tensor();
+    });
+  )
+}

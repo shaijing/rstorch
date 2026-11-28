@@ -6,6 +6,16 @@ use libc::c_int;
 unsafe extern "C" {
     pub fn at_backward(arg: *mut CTensor, keep_graph: c_int, create_graph: c_int);
     pub fn at_requires_grad(arg: *mut CTensor) -> c_int;
+    pub fn at_attach_borrowed_gradient_hook(
+        value: *mut CTensor,
+        context: *mut libc::c_void,
+        callback: unsafe extern "C" fn(
+            *mut libc::c_void,
+            *const libc::c_void,
+            *mut *mut CTensor,
+        ) -> bool,
+        release: unsafe extern "C" fn(*mut libc::c_void),
+    );
     pub fn at_attach_gradient_hook(
         value: *mut CTensor,
         context: *mut libc::c_void,
