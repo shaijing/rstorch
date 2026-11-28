@@ -1,7 +1,7 @@
 use std::{env, path::PathBuf};
+use tch_gen_declarations::LIBTORCH;
 use torch_sys_build::LibTorch;
 
-const TORCH_VERSION: &str = "2.13.0";
 const CPP_SOURCES: &[&str] = &[
     "cpp/torch/amp/autocast.cpp",
     "cpp/torch/amp/unscale.cpp",
@@ -48,14 +48,14 @@ const STATIC_DEPENDENCIES: &[&str] = &[
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    tch_gen::generate_sys(tch_gen_declarations::DECLARATIONS, &out_dir)
+    tch_gen::generate_sys(LIBTORCH.declarations, &out_dir)
         .map_err(|err| format!("generate LibTorch bindings: {err}"))?;
     if cfg!(feature = "doc-only") {
         return Ok(());
     }
 
     let python_extension = cfg!(feature = "python-extension");
-    let libtorch = LibTorch::discover(TORCH_VERSION, python_extension)?;
+    let libtorch = LibTorch::discover(LIBTORCH, python_extension)?;
     println!("cargo:rerun-if-changed=cpp");
     let mut build = libtorch.cpp_build();
     build.include("cpp").files(CPP_SOURCES).files(tch_gen::cpp_sources(&out_dir));

@@ -1,0 +1,134 @@
+//! LibTorch releases, declaration snapshots, and official shared archives.
+
+/// CPU and CUDA variants of the official LibTorch archives.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LibTorchBuild {
+    Cpu,
+    Cuda126,
+    Cuda128,
+    Cuda129,
+    Cuda130,
+    Cuda132,
+}
+
+/// Targets with known LibTorch archive naming conventions.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub enum LibTorchTarget {
+    LinuxX86_64,
+    WindowsX86_64,
+    WindowsArm64,
+    MacosArm64,
+}
+
+/// A registered LibTorch release and the ATen declarations generated from it.
+pub struct LibTorch {
+    pub version: LibTorchVersion,
+    pub number: &'static str,
+    pub declarations: &'static str,
+    supported_builds: [&'static [LibTorchBuild]; 4],
+}
+
+// Generate the version keys and their corresponding registry entries together.
+macro_rules! register_libtorch {
+    ($($version:ident($number:literal) { $($target:ident => [$($build:ident),*]),* $(,)? }),* $(,)?) => {
+        /// Releases registered with a declaration snapshot and download metadata.
+        #[derive(Clone, Copy, Debug, Eq, PartialEq)]
+        pub enum LibTorchVersion {
+            $($version),*
+        }
+
+        /// All registered LibTorch releases.
+        pub static LIBTORCH_RELEASES: &[LibTorch] = &[
+            $(LibTorch {
+                version: LibTorchVersion::$version,
+                number: $number,
+                declarations: include_str!(concat!("Declarations-v", $number, ".yaml")),
+                supported_builds: {
+                    let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];
+                    $(builds[LibTorchTarget::$target as usize] = &[$(LibTorchBuild::$build),*];)*
+                    builds
+                },
+            }),*
+        ];
+    };
+}
+
+register_libtorch! {
+    V2_11_0("2.11.0") {
+        LinuxX86_64 => [Cpu, Cuda126, Cuda128, Cuda129, Cuda130],
+        WindowsX86_64 => [Cpu, Cuda126, Cuda128, Cuda130],
+        WindowsArm64 => [Cpu],
+        MacosArm64 => [Cpu],
+    },
+    V2_12_0("2.12.0") {
+        LinuxX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
+        WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
+        WindowsArm64 => [],
+        MacosArm64 => [Cpu],
+    },
+    V2_13_0("2.13.0") {
+        LinuxX86_64 => [Cpu, Cuda126, Cuda129, Cuda130, Cuda132],
+        WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
+        WindowsArm64 => [Cpu],
+        MacosArm64 => [Cpu],
+    },
+}
+
+impl LibTorchVersion {
+    pub const fn release(self) -> &'static LibTorch {
+        &LIBTORCH_RELEASES[self as usize]
+    }
+}
+
+impl LibTorchBuild {
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Cpu => "cpu",
+            Self::Cuda126 => "cu126",
+            Self::Cuda128 => "cu128",
+            Self::Cuda129 => "cu129",
+            Self::Cuda130 => "cu130",
+            Self::Cuda132 => "cu132",
+        }
+    }
+}
+
+impl LibTorchTarget {
+    pub fn from_os_arch(os: &str, arch: &str) -> Option<Self> {
+        match (os, arch) {
+            ("linux", "x86_64") => Some(Self::LinuxX86_64),
+            ("windows", "x86_64") => Some(Self::WindowsX86_64),
+            ("windows", "aarch64") => Some(Self::WindowsArm64),
+            ("macos", "aarch64") => Some(Self::MacosArm64),
+            _ => None,
+        }
+    }
+}
+
+impl LibTorch {
+    /// Release archives listed at <https://download.pytorch.org/libtorch/>.
+    pub const fn supported_builds(&self, target: LibTorchTarget) -> &'static [LibTorchBuild] {
+        self.supported_builds[target as usize]
+    }
+
+    pub fn archive_url(&self, target: LibTorchTarget, build: LibTorchBuild) -> Option<String> {
+        if !self.supported_builds(target).contains(&build) {
+            return None;
+        }
+        let version = self.number;
+        let tag = build.tag();
+        let filename = match target {
+            LibTorchTarget::LinuxX86_64 => {
+                format!("libtorch-shared-with-deps-{version}%2B{tag}.zip")
+            }
+            LibTorchTarget::WindowsX86_64 => {
+                format!("libtorch-win-shared-with-deps-{version}%2B{tag}.zip")
+            }
+            LibTorchTarget::WindowsArm64 => {
+                format!("libtorch-win-arm64-shared-with-deps-{version}%2B{tag}.zip")
+            }
+            LibTorchTarget::MacosArm64 => format!("libtorch-macos-arm64-{version}.zip"),
+        };
+        Some(format!("https://download.pytorch.org/libtorch/{tag}/{filename}"))
+    }
+}

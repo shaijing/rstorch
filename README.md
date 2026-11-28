@@ -50,9 +50,9 @@ your system. You can either:
 - Use a Python PyTorch install, to do this set `LIBTORCH_USE_PYTORCH=1`.
 - When a system-wide libtorch can't be found and `LIBTORCH` is not set, the
   build script can download a pre-built binary version of libtorch by using
-  the `download-libtorch` feature. By default a CPU version is used. The
-  `TORCH_CUDA_VERSION` environment variable can be set to `cu117` in order to
-  get a pre-built binary using CUDA 11.7.
+  the `download-libtorch` feature. By default a CPU version is used. Set
+  `TORCH_CUDA_VERSION=cu130` to request the CUDA 13.0 archive on Linux or
+  Windows x86-64. Available builds depend on the LibTorch release and target.
 
 ### System-wide Libtorch
 

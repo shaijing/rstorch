@@ -3,17 +3,17 @@
 // When not specified this script downloads the cpu version for libtorch
 // and extracts it in OUT_DIR.
 //
-// On Linux, the TORCH_CUDA_VERSION environment variable can be used,
-// like 9.0, 90, or cu90 to specify the version of CUDA to use for libtorch.
+// Use TORCH_CUDA_VERSION to select a published CUDA build, such as cu130.
 
 //! Build-time support for the `torch-sys` Cargo build script.
 
 mod download;
 
 use anyhow::{Context, Result};
-use download::{download, extract, get_pypi_wheel_url_for_aarch64_macosx};
+use download::{download, extract};
 use std::path::{Path, PathBuf};
 use std::{env, fs};
+use tch_gen_declarations::{LibTorch as LibTorchRelease, LibTorchBuild, LibTorchTarget};
 
 const PYTHON_PRINT_PYTORCH_DETAILS: &str = r"
 import torch
@@ -87,7 +87,8 @@ fn version_check(version: &str, expected_version: &str) -> Result<()> {
 
 impl LibTorch {
     /// Locate LibTorch and optionally add the Python headers to its include paths.
-    pub fn discover(expected_version: &str, python_extension: bool) -> Result<Self> {
+    pub fn discover(release: &LibTorchRelease, python_extension: bool) -> Result<Self> {
+        let expected_version = release.number;
         let os = match env::var("CARGO_CFG_TARGET_OS").expect("Unable to get TARGET_OS").as_str() {
             "linux" => Os::Linux,
             "windows" => Os::Windows,
@@ -148,7 +149,7 @@ impl LibTorch {
                 None => anyhow::bail!("no cxx11 abi returned by python {output:?}"),
             }
         } else {
-            let libtorch = Self::prepare_libtorch_dir(os, expected_version)?;
+            let libtorch = Self::prepare_libtorch_dir(os, release)?;
             let includes = env_var_rerun("LIBTORCH_INCLUDE")
                 .map(PathBuf::from)
                 .unwrap_or_else(|_| libtorch.clone());
@@ -182,87 +183,47 @@ impl LibTorch {
         }
     }
 
-    fn prepare_libtorch_dir(os: Os, expected_version: &str) -> Result<PathBuf> {
+    fn prepare_libtorch_dir(os: Os, release: &LibTorchRelease) -> Result<PathBuf> {
         if let Ok(libtorch) = env_var_rerun("LIBTORCH") {
-            Ok(PathBuf::from(libtorch))
-        } else if let Some(pathbuf) = Self::check_system_location(os) {
-            Ok(pathbuf)
-        } else {
-            if !cfg!(feature = "download-libtorch") {
-                anyhow::bail!(NO_DOWNLOAD_ERROR_MESSAGE)
-            }
-
-            let device = match env_var_rerun("TORCH_CUDA_VERSION") {
-                Ok(cuda_env) => match os {
-                    Os::Linux | Os::Windows => cuda_env
-                        .trim()
-                        .to_lowercase()
-                        .trim_start_matches("cu")
-                        .split('.')
-                        .take(2)
-                        .fold("cu".to_owned(), |mut acc, curr| {
-                            acc += curr;
-                            acc
-                        }),
-                    os => anyhow::bail!(
-                        "CUDA was specified with `TORCH_CUDA_VERSION`, but pre-built \
-                 binaries with CUDA are only available for Linux and Windows, not: {os:?}.",
-                    ),
-                },
-                Err(_) => "cpu".to_owned(),
-            };
-
-            let libtorch_dir =
-                PathBuf::from(env::var("OUT_DIR").context("OUT_DIR variable not set")?)
-                    .join("libtorch");
-            if !libtorch_dir.exists() {
-                fs::create_dir(&libtorch_dir).unwrap_or_default();
-                let libtorch_url = match os {
-                Os::Linux => format!(
-                    "https://download.pytorch.org/libtorch/{}/libtorch-shared-with-deps-{}{}.zip",
-                    device, expected_version, match device.as_ref() {
-                        "cpu" => "%2Bcpu",
-                        "cu118" => "%2Bcu118",
-                        "cu121" => "%2Bcu121",
-                        "cu124" => "%2Bcu124",
-                        "cu126" => "%2Bcu126",
-                        "cu128" => "%2Bcu128",
-                        _ => anyhow::bail!("unsupported device {device}, TORCH_CUDA_VERSION may be set incorrectly?"),
-                    }
-                ),
-                Os::Macos => {
-                    if env::var("CARGO_CFG_TARGET_ARCH") == Ok(String::from("aarch64")) {
-                        get_pypi_wheel_url_for_aarch64_macosx(expected_version).with_context(|| format!(
-                            "Failed to retrieve torch from pypi.  Pre-built version of libtorch for apple silicon are not available.
-                            You can install torch manually following the indications from https://github.com/LaurentMazare/tch-rs/issues/629
-                            pip3 install torch=={expected_version}
-                            Then update the following environment variables:
-                            export LIBTORCH=$(python3 -c 'import torch; from pathlib import Path; print(Path(torch.__file__).parent)')
-                            export DYLD_LIBRARY_PATH=${{LIBTORCH}}/lib
-                            "))?
-                    } else {
-                        format!("https://download.pytorch.org/libtorch/cpu/libtorch-macos-x86_64-{expected_version}.zip")
-                    }
-                },
-                Os::Windows => format!(
-                    "https://download.pytorch.org/libtorch/{}/libtorch-win-shared-with-deps-{}{}.zip",
-                    device, expected_version, match device.as_ref() {
-                        "cpu" => "%2Bcpu",
-                        "cu118" => "%2Bcu118",
-                        "cu121" => "%2Bcu121",
-                        "cu124" => "%2Bcu124",
-                        "cu126" => "%2Bcu126",
-                        "cu128" => "%2Bcu128",
-                        _ => ""
-                    }),
-            };
-
-                let filename = libtorch_dir.join(format!("v{expected_version}.zip"));
-                download(&libtorch_url, &filename)?;
-                extract(&filename, &libtorch_dir)?;
-            }
-            Ok(libtorch_dir.join("libtorch"))
+            return Ok(PathBuf::from(libtorch));
         }
+        if let Some(path) = Self::check_system_location(os) {
+            return Ok(path);
+        }
+        if !cfg!(feature = "download-libtorch") {
+            anyhow::bail!(NO_DOWNLOAD_ERROR_MESSAGE)
+        }
+
+        let target_os = env::var("CARGO_CFG_TARGET_OS")?;
+        let arch = env::var("CARGO_CFG_TARGET_ARCH")?;
+        let version = release.number;
+        let target = LibTorchTarget::from_os_arch(&target_os, &arch).with_context(|| {
+            format!("no prebuilt LibTorch {version} archive for {arch}-{target_os}; set LIBTORCH to a local installation")
+        })?;
+        let requested = env_var_rerun("TORCH_CUDA_VERSION").ok();
+        let build =
+            select_libtorch_build(release, target, requested.as_deref()).with_context(|| {
+                format!("cannot select a LibTorch {version} archive for {arch}-{target_os}")
+            })?;
+        let url = release.archive_url(target, build).context("missing LibTorch archive URL")?;
+
+        let cache = PathBuf::from(env::var_os("OUT_DIR").context("OUT_DIR variable not set")?)
+            .join("libtorch")
+            .join(format!("{version}-{}", build.tag()));
+        let libtorch_dir = cache.join("libtorch");
+        let complete = cache.join(".complete");
+        if !complete.is_file() || !libtorch_dir.is_dir() {
+            if cache.exists() {
+                fs::remove_dir_all(&cache)?;
+            }
+            fs::create_dir_all(&cache)?;
+            let archive = cache.join("libtorch.zip");
+            download(&url, &archive).with_context(|| format!("download {url}"))?;
+            extract(&archive, &cache).with_context(|| format!("extract {url}"))?;
+            anyhow::ensure!(libtorch_dir.is_dir(), "missing libtorch directory in {url}");
+            fs::write(complete, [])?;
+        }
+        Ok(libtorch_dir)
     }
 
     /// Emit Cargo metadata and configure a C++ compiler for this LibTorch installation.
@@ -306,5 +267,67 @@ impl LibTorch {
                 println!("cargo:rustc-link-lib=static:+whole-archive,-bundle={lib_name}")
             }
         }
+    }
+}
+
+fn select_libtorch_build(
+    release: &LibTorchRelease,
+    target: LibTorchTarget,
+    requested: Option<&str>,
+) -> Result<LibTorchBuild> {
+    let supported = release.supported_builds(target);
+    if supported.is_empty() {
+        anyhow::bail!("no release archive is available; set LIBTORCH to a local installation");
+    }
+    let tag = match requested {
+        None => "cpu".to_owned(),
+        Some(requested) => {
+            let requested = requested.trim().to_ascii_lowercase();
+            let cuda = requested.strip_prefix("cu").unwrap_or(&requested);
+            let mut parts = cuda.split('.');
+            let major = parts.next().unwrap_or_default();
+            match parts.next() {
+                Some(minor) if minor.len() == 1 => format!("cu{major}{minor}"),
+                _ => format!("cu{cuda}"),
+            }
+        }
+    };
+    supported.iter().copied().find(|build| build.tag() == tag).with_context(|| {
+        let supported = supported.iter().map(|build| build.tag()).collect::<Vec<_>>().join(", ");
+        let requested = requested.unwrap_or_default();
+        format!("unsupported TORCH_CUDA_VERSION={requested:?}; available builds: {supported} (unset TORCH_CUDA_VERSION to use CPU)")
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use tch_gen_declarations::LibTorchVersion;
+
+    #[test]
+    fn selects_cuda_aliases_and_defaults_to_cpu() -> Result<()> {
+        let version = LibTorchVersion::V2_13_0.release();
+        let target = LibTorchTarget::LinuxX86_64;
+        for request in ["13.0", "130", " cu130 ", "CU13.0.1"] {
+            assert_eq!(
+                select_libtorch_build(version, target, Some(request))?,
+                LibTorchBuild::Cuda130
+            );
+        }
+        assert_eq!(select_libtorch_build(version, target, None)?, LibTorchBuild::Cpu);
+        assert!(select_libtorch_build(version, target, Some("1.30")).is_err());
+        Ok(())
+    }
+
+    #[test]
+    fn rejects_cuda_builds_unavailable_for_release_or_target() {
+        let linux = LibTorchTarget::LinuxX86_64;
+        assert!(
+            select_libtorch_build(LibTorchVersion::V2_11_0.release(), linux, Some("cu128")).is_ok()
+        );
+        let version = LibTorchVersion::V2_13_0.release();
+        let error = select_libtorch_build(version, linux, Some("cu128")).unwrap_err().to_string();
+        assert!(error.contains("cu132"));
+        assert!(select_libtorch_build(version, LibTorchTarget::MacosArm64, Some("cu130")).is_err());
     }
 }

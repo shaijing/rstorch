@@ -1294,6 +1294,7 @@ dependencies = [
  "cc",
  "serde",
  "serde_json",
+ "tch-gen-declarations",
  "ureq",
  "zip",
 ]

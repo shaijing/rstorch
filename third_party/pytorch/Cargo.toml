@@ -3,9 +3,17 @@ name = "tch-gen-declarations"
 version = "0.26.0"
 edition.workspace = true
 license = "BSD-3-Clause"
-description = "PyTorch operator declarations used by the tch build"
+description = "PyTorch operator declarations and LibTorch release metadata"
 repository = "https://github.com/LaurentMazare/tch-rs"
-include = ["Cargo.toml", "lib.rs", "Declarations-v2.13.0.yaml", "LICENSE"]
+include = [
+    "Cargo.toml",
+    "lib.rs",
+    "libtorch.rs",
+    "Declarations-v2.11.0.yaml",
+    "Declarations-v2.12.0.yaml",
+    "Declarations-v2.13.0.yaml",
+    "LICENSE",
+]
 
 [lib]
 path = "lib.rs"

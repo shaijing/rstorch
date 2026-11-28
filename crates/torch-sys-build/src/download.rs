@@ -1,5 +1,5 @@
-#[cfg(feature = "download-libtorch")]
-use anyhow::Context;
+#[cfg(feature = "ureq")]
+use std::io::Write;
 use std::path::Path;
 use std::{fs, io};
 
@@ -14,49 +14,13 @@ pub(super) fn download<P: AsRef<Path>>(source_url: &str, target_file: P) -> anyh
     }
     let mut reader = response.into_reader();
     std::io::copy(&mut reader, &mut writer)?;
+    writer.flush()?;
     Ok(())
 }
 
 #[cfg(not(feature = "ureq"))]
 pub(super) fn download<P: AsRef<Path>>(_source_url: &str, _target_file: P) -> anyhow::Result<()> {
     anyhow::bail!("cannot use download without the ureq feature")
-}
-
-#[cfg(not(feature = "download-libtorch"))]
-pub(super) fn get_pypi_wheel_url_for_aarch64_macosx(_version: &str) -> anyhow::Result<String> {
-    anyhow::bail!("cannot get pypi wheel url without the ureq feature")
-}
-
-#[cfg(feature = "download-libtorch")]
-#[derive(serde::Deserialize, Debug)]
-struct PyPiPackageUrl {
-    url: String,
-    filename: String,
-}
-#[cfg(feature = "download-libtorch")]
-#[derive(serde::Deserialize, Debug)]
-struct PyPiPackage {
-    urls: Vec<PyPiPackageUrl>,
-}
-#[cfg(feature = "download-libtorch")]
-pub(super) fn get_pypi_wheel_url_for_aarch64_macosx(version: &str) -> anyhow::Result<String> {
-    let pypi_url = format!("https://pypi.org/pypi/torch/{version}/json");
-    let response = ureq::get(pypi_url.as_str()).call()?;
-    let response_code = response.status();
-    if response_code != 200 {
-        anyhow::bail!("Unexpected response code {} for {}", response_code, pypi_url)
-    }
-    let pypi_package: PyPiPackage = response.into_json()?;
-    let urls = pypi_package.urls;
-    let expected_filename = format!("torch-{version}-cp311-none-macosx_11_0_arm64.whl");
-    let url = urls.iter().find_map(|pypi_url: &PyPiPackageUrl| {
-        if pypi_url.filename == expected_filename {
-            Some(pypi_url.url.clone())
-        } else {
-            None
-        }
-    });
-    url.context("Failed to find arm64 macosx wheel from pypi")
 }
 
 pub(super) fn extract<P: AsRef<Path>>(filename: P, outpath: P) -> anyhow::Result<()> {
@@ -83,9 +47,5 @@ pub(super) fn extract<P: AsRef<Path>>(filename: P, outpath: P) -> anyhow::Result
         }
     }
 
-    // This is if we're unzipping a python wheel.
-    if outpath.as_ref().join("torch").exists() {
-        fs::rename(outpath.as_ref().join("torch"), outpath.as_ref().join("libtorch"))?;
-    }
     Ok(())
 }

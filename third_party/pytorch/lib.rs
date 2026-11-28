@@ -1,3 +1,10 @@
-//! Default ATen declarations for the LibTorch version targeted by this workspace.
+//! PyTorch declaration snapshot and LibTorch release metadata.
 
-pub const DECLARATIONS: &str = include_str!("Declarations-v2.13.0.yaml");
+mod libtorch;
+
+pub use libtorch::{LibTorch, LibTorchBuild, LibTorchTarget, LibTorchVersion, LIBTORCH_RELEASES};
+
+/// The LibTorch release targeted by this workspace.
+pub const LIBTORCH: &LibTorch = LibTorchVersion::V2_13_0.release();
+
+pub const DECLARATIONS: &str = LIBTORCH.declarations;
