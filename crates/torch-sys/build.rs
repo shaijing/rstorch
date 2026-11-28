@@ -1,6 +1,6 @@
 use std::{env, path::PathBuf};
 use tch_gen_declarations::LIBTORCH;
-use torch_sys_build::{cpp_build, discover, has_library, link};
+use torch_sys_build::{cpp_build, has_library, link, Builder};
 
 const CPP_SOURCES: &[&str] = &[
     "cpp/torch/amp/autocast.cpp",
@@ -55,7 +55,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     let python_extension = cfg!(feature = "python-extension");
-    let libtorch = discover(LIBTORCH, python_extension)?;
+    let libtorch = Builder::new(LIBTORCH).auto().python_extension(python_extension).build()?;
     let installation = libtorch.installation.as_ref().ok_or("missing LibTorch installation")?;
     println!("cargo:rerun-if-changed=cpp");
     let mut build = cpp_build(installation);

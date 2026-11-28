@@ -5,7 +5,7 @@ mod download;
 mod native;
 mod python;
 
-pub use discovery::discover;
+pub use discovery::Builder;
 pub use native::{cpp_build, has_library, link};
 
 use anyhow::Result;
