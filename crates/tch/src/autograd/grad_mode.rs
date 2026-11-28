@@ -1,18 +1,12 @@
-use torch_sys::at_grad_set_enabled;
-
-fn grad_set_enabled(b: bool) -> bool {
-    unsafe_torch!(at_grad_set_enabled(i32::from(b)) != 0)
-}
+use torch_sys::GradModeGuard;
 
 /// Runs a closure without keeping track of gradients.
 pub fn no_grad<T, F>(f: F) -> T
 where
     F: FnOnce() -> T,
 {
-    let prev = grad_set_enabled(false);
-    let result = f();
-    let _false = grad_set_enabled(prev);
-    result
+    let _guard = no_grad_guard();
+    f()
 }
 
 /// Runs a closure explicitly keeping track of gradients, this could be
@@ -21,13 +15,13 @@ pub fn with_grad<T, F>(f: F) -> T
 where
     F: FnOnce() -> T,
 {
-    let _guard = NoGradGuard { enabled: grad_set_enabled(true) };
+    let _guard = GradModeGuard::new(true).unwrap();
     f()
 }
 
 /// A RAII guard that prevents gradient tracking until deallocated.
 pub struct NoGradGuard {
-    enabled: bool,
+    _guard: GradModeGuard,
 }
 
 /// Disables gradient tracking, this will be enabled back when the
@@ -37,11 +31,5 @@ pub struct NoGradGuard {
 /// See <https://internals.rust-lang.org/t/pre-rfc-must-bind/12658/46>
 /// for more details.
 pub fn no_grad_guard() -> NoGradGuard {
-    NoGradGuard { enabled: grad_set_enabled(false) }
-}
-
-impl Drop for NoGradGuard {
-    fn drop(&mut self) {
-        let _enabled = grad_set_enabled(self.enabled);
-    }
+    NoGradGuard { _guard: GradModeGuard::new(false).unwrap() }
 }

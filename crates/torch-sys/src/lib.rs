@@ -28,7 +28,7 @@ pub use autograd::*;
 pub use backends::*;
 pub use cuda::{events::*, streams::*};
 pub use device::*;
-pub use error::get_and_reset_last_err;
+pub use error::{get_and_reset_last_err, take_last_error, take_string};
 pub use jit::{graph_executor::*, ivalue::*, module::*, tracing::*};
 pub use nn::loss::*;
 pub use parallel::*;

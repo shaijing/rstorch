@@ -24,3 +24,25 @@ unsafe extern "C" {
     );
     pub fn at_grad_set_enabled(b: c_int) -> c_int;
 }
+
+/// Restores the calling thread's gradient mode when dropped.
+pub struct GradModeGuard {
+    previous: bool,
+    _thread_bound: std::marker::PhantomData<std::rc::Rc<()>>,
+}
+
+impl GradModeGuard {
+    pub fn new(enabled: bool) -> Result<Self, String> {
+        let previous = unsafe { at_grad_set_enabled(i32::from(enabled)) } != 0;
+        match crate::take_last_error() {
+            Some(error) => Err(error),
+            None => Ok(Self { previous, _thread_bound: std::marker::PhantomData }),
+        }
+    }
+}
+
+impl Drop for GradModeGuard {
+    fn drop(&mut self) {
+        unsafe { at_grad_set_enabled(i32::from(self.previous)) };
+    }
+}

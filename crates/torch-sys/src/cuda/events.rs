@@ -17,3 +17,47 @@ unsafe extern "C" {
     pub fn at_cuda_event_synchronize(event: *mut C_event);
     pub fn at_cuda_event_elapsed(start: *mut C_event, end: *mut C_event) -> f64;
 }
+
+use super::streams::{checked, StreamHandle};
+
+/// An owned CUDA event.
+pub struct EventHandle(*mut C_event);
+
+impl EventHandle {
+    pub fn new(timing: bool) -> Result<Self, String> {
+        let handle = checked(unsafe { at_cuda_event_new(i32::from(timing)) })?;
+        if handle.is_null() {
+            return Err("LibTorch returned a null event handle".into());
+        }
+        Ok(Self(handle))
+    }
+
+    pub fn record(&mut self, stream: &StreamHandle) -> Result<(), String> {
+        unsafe { at_cuda_event_record(self.0, stream.as_ptr()) };
+        checked(())
+    }
+
+    pub fn wait(&self, stream: &StreamHandle) -> Result<(), String> {
+        unsafe { at_cuda_event_wait(self.0, stream.as_ptr()) };
+        checked(())
+    }
+
+    pub fn query(&self) -> Result<bool, String> {
+        checked(unsafe { at_cuda_event_query(self.0) } != 0)
+    }
+
+    pub fn synchronize(&self) -> Result<(), String> {
+        unsafe { at_cuda_event_synchronize(self.0) };
+        checked(())
+    }
+
+    pub fn elapsed_ms(&self, end: &Self) -> Result<f64, String> {
+        checked(unsafe { at_cuda_event_elapsed(self.0, end.0) })
+    }
+}
+
+impl Drop for EventHandle {
+    fn drop(&mut self) {
+        unsafe { at_cuda_event_free(self.0) };
+    }
+}

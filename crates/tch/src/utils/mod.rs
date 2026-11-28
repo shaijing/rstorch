@@ -3,27 +3,14 @@ pub mod data;
 pub use crate::random::manual_seed;
 
 use crate::TchError;
-use libc::c_char;
 use std::io;
 
-// This returns None on the null pointer. If not null, the pointer gets
-// freed.
-pub(super) unsafe fn ptr_to_string(ptr: *mut c_char) -> Option<String> {
-    if !ptr.is_null() {
-        let str = unsafe { std::ffi::CStr::from_ptr(ptr) }.to_string_lossy().into_owned();
-        unsafe { libc::free(ptr as *mut libc::c_void) };
-        Some(str)
-    } else {
-        None
-    }
-}
+pub(super) use torch_sys::take_string as ptr_to_string;
 
 pub(super) fn read_and_clean_error() -> Result<(), TchError> {
-    unsafe {
-        match ptr_to_string(torch_sys::get_and_reset_last_err()) {
-            None => Ok(()),
-            Some(c_error) => Err(TchError::Torch(c_error)),
-        }
+    match torch_sys::take_last_error() {
+        None => Ok(()),
+        Some(error) => Err(TchError::Torch(error)),
     }
 }
 

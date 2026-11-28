@@ -45,3 +45,56 @@ unsafe extern "C" {
         f: extern "C" fn(*mut c_void, name: *const c_char, t: *mut C_tensor),
     );
 }
+
+/// Owns a native TorchScript module.
+#[derive(Debug)]
+pub struct ModuleHandle(*mut CModule_);
+
+// LibTorch modules can be transferred and called through shared references.
+unsafe impl Send for ModuleHandle {}
+unsafe impl Sync for ModuleHandle {}
+
+impl ModuleHandle {
+    pub fn load(path: &std::ffi::CStr, device: Option<c_int>) -> Result<Self, String> {
+        let handle = unsafe {
+            match device {
+                Some(device) => atm_load_on_device(path.as_ptr(), device),
+                None => atm_load(path.as_ptr()),
+            }
+        };
+        unsafe { Self::from_owned_ptr(handle) }
+    }
+
+    pub fn load_data(data: &[u8], device: Option<c_int>) -> Result<Self, String> {
+        let ptr = data.as_ptr().cast();
+        let handle = unsafe {
+            match device {
+                Some(device) => atm_load_str_on_device(ptr, data.len(), device),
+                None => atm_load_str(ptr, data.len()),
+            }
+        };
+        unsafe { Self::from_owned_ptr(handle) }
+    }
+
+    /// Takes ownership of a native result.
+    ///
+    /// # Safety
+    /// A non-null pointer must be a newly owned module returned by the native bridge.
+    pub unsafe fn from_owned_ptr(handle: *mut CModule_) -> Result<Self, String> {
+        match crate::take_last_error() {
+            Some(error) => Err(error),
+            None if handle.is_null() => Err("LibTorch returned a null module handle".into()),
+            None => Ok(Self(handle)),
+        }
+    }
+
+    pub fn as_ptr(&self) -> *mut CModule_ {
+        self.0
+    }
+}
+
+impl Drop for ModuleHandle {
+    fn drop(&mut self) {
+        unsafe { atm_free(self.0) };
+    }
+}

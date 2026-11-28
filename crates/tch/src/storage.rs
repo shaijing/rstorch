@@ -1,25 +1,20 @@
-use crate::{Result, Tensor};
-use torch_sys::{at_storage_free, at_tensor_storage, C_storage};
+use crate::{Result, TchError, Tensor};
+use torch_sys::StorageHandle;
 
-/// A reference-counted handle to the storage underlying a tensor.
+/// A reference-counted handle that keeps the underlying tensor storage alive.
 pub struct Storage {
-    pub(super) handle: *const C_storage,
+    pub(crate) handle: StorageHandle,
 }
 
 impl Tensor {
-    /// Returns a handle that keeps the underlying storage alive.
     pub fn f_storage(&self) -> Result<Storage> {
-        let handle = unsafe_torch_err!(at_tensor_storage(self.c_tensor));
+        // The Tensor owns the native handle for the entire call.
+        let handle =
+            unsafe { StorageHandle::from_tensor(self.c_tensor) }.map_err(TchError::Torch)?;
         Ok(Storage { handle })
     }
 
     pub fn storage(&self) -> Storage {
         self.f_storage().unwrap()
-    }
-}
-
-impl Drop for Storage {
-    fn drop(&mut self) {
-        unsafe { at_storage_free(self.handle) };
     }
 }

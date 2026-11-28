@@ -1,6 +1,4 @@
-use crate::{Cuda, Device, Kind, Result};
-use libc::c_int;
-use torch_sys::{at_autocast_enter, at_autocast_exit, AutocastState};
+use crate::{Cuda, Device, Kind, Result, TchError};
 
 /// Options for an autocast scope on a specific device type.
 #[derive(Debug, Clone, Copy)]
@@ -17,18 +15,6 @@ pub struct AutocastOptions {
 impl Default for AutocastOptions {
     fn default() -> Self {
         Self { dtype: None, enabled: true, cache_enabled: None }
-    }
-}
-
-struct AutocastGuard {
-    device: c_int,
-    previous: AutocastState,
-}
-
-impl Drop for AutocastGuard {
-    fn drop(&mut self) {
-        // The private guard is dropped on the same thread that saved this state.
-        unsafe { at_autocast_exit(self.device, &self.previous) };
     }
 }
 
@@ -50,18 +36,14 @@ pub fn autocast_with<T>(
         device => device,
     }
     .c_int();
-    let dtype = options.dtype.map_or(-1, Kind::c_int);
-    let cache_enabled = options.cache_enabled.map_or(-1, c_int::from);
-    let mut previous = AutocastState::default();
-    unsafe_torch_err!(at_autocast_enter(
+    torch_sys::with_autocast(
         device,
-        dtype,
-        c_int::from(options.enabled),
-        cache_enabled,
-        &mut previous,
-    ));
-    let _guard = AutocastGuard { device, previous };
-    Ok(f())
+        options.dtype.map(Kind::c_int),
+        options.enabled,
+        options.cache_enabled,
+        f,
+    )
+    .map_err(TchError::Torch)
 }
 
 /// Runs a closure with CUDA autocast, using the current CUDA autocast dtype.

@@ -417,24 +417,14 @@ impl IValue {
 /// [TorchScript python api](https://pytorch.org/docs/stable/jit.html).
 #[derive(Debug)]
 pub struct CModule {
-    pub(super) c_module: *mut CModule_,
-}
-
-unsafe impl Send for CModule {}
-
-unsafe impl Sync for CModule {}
-
-impl Drop for CModule {
-    fn drop(&mut self) {
-        unsafe_torch!(atm_free(self.c_module))
-    }
+    c_module: ModuleHandle,
 }
 
 impl CModule {
     /// Loads a PyTorch saved JIT model from a file.
     pub fn load<T: AsRef<std::path::Path>>(path: T) -> Result<CModule, TchError> {
         let path = path_to_cstring(path)?;
-        let c_module = unsafe_torch_err!(atm_load(path.as_ptr()));
+        let c_module = ModuleHandle::load(&path, None).map_err(TchError::Torch)?;
         Ok(CModule { c_module })
     }
 
@@ -447,7 +437,7 @@ impl CModule {
         device: Device,
     ) -> Result<CModule, TchError> {
         let path = path_to_cstring(path)?;
-        let c_module = unsafe_torch_err!(atm_load_on_device(path.as_ptr(), device.c_int()));
+        let c_module = ModuleHandle::load(&path, Some(device.c_int())).map_err(TchError::Torch)?;
         Ok(CModule { c_module })
     }
 
@@ -455,8 +445,7 @@ impl CModule {
     pub fn load_data<T: std::io::Read>(f: &mut T) -> Result<CModule, TchError> {
         let mut buffer = Vec::new();
         f.read_to_end(&mut buffer)?;
-        let buffer_ptr = buffer.as_ptr() as *const libc::c_char;
-        let c_module = unsafe_torch_err!(atm_load_str(buffer_ptr, buffer.len()));
+        let c_module = ModuleHandle::load_data(&buffer, None).map_err(TchError::Torch)?;
         Ok(CModule { c_module })
     }
 
@@ -470,9 +459,8 @@ impl CModule {
     ) -> Result<CModule, TchError> {
         let mut buffer = Vec::new();
         f.read_to_end(&mut buffer)?;
-        let buffer_ptr = buffer.as_ptr() as *const libc::c_char;
         let c_module =
-            unsafe_torch_err!(atm_load_str_on_device(buffer_ptr, buffer.len(), device.c_int()));
+            ModuleHandle::load_data(&buffer, Some(device.c_int())).map_err(TchError::Torch)?;
         Ok(CModule { c_module })
     }
 
@@ -481,7 +469,7 @@ impl CModule {
     pub fn forward_ts<T: Borrow<Tensor>>(&self, ts: &[T]) -> Result<Tensor, TchError> {
         let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor).collect();
         let c_tensor =
-            unsafe_torch_err!(atm_forward(self.c_module, ts.as_ptr(), ts.len() as c_int));
+            unsafe_torch_err!(atm_forward(self.c_module.as_ptr(), ts.as_ptr(), ts.len() as c_int));
         Ok(Tensor { c_tensor })
     }
 
@@ -490,7 +478,7 @@ impl CModule {
     pub fn forward_is<T: Borrow<IValue>>(&self, ts: &[T]) -> Result<IValue, TchError> {
         let ts = ts.iter().map(|x| x.borrow().to_c()).collect::<Result<Vec<_>, TchError>>()?;
         let c_ivalue =
-            unsafe_torch_err!(atm_forward_(self.c_module, ts.as_ptr(), ts.len() as c_int));
+            unsafe_torch_err!(atm_forward_(self.c_module.as_ptr(), ts.as_ptr(), ts.len() as c_int));
         for x in ts {
             unsafe { ati_free(x) }
         }
@@ -506,7 +494,7 @@ impl CModule {
         let ts: Vec<_> = ts.iter().map(|x| x.borrow().c_tensor).collect();
         let method_name = std::ffi::CString::new(method_name)?;
         let c_tensor = unsafe_torch_err!(atm_method(
-            self.c_module,
+            self.c_module.as_ptr(),
             method_name.as_ptr(),
             ts.as_ptr(),
             ts.len() as c_int
@@ -523,7 +511,7 @@ impl CModule {
         let ts = ts.iter().map(|x| x.borrow().to_c()).collect::<Result<Vec<_>, TchError>>()?;
         let method_name = std::ffi::CString::new(method_name)?;
         let c_ivalue = unsafe_torch_err!(atm_method_(
-            self.c_module,
+            self.c_module.as_ptr(),
             method_name.as_ptr(),
             ts.as_ptr(),
             ts.len() as c_int
@@ -543,7 +531,7 @@ impl CModule {
         let ts = ts.iter().map(|x| x.borrow().to_c()).collect::<Result<Vec<_>, TchError>>()?;
         let clz_name = std::ffi::CString::new(clz_name)?;
         let c_ivalue = unsafe_torch_err!(atm_create_class_(
-            self.c_module,
+            self.c_module.as_ptr(),
             clz_name.as_ptr(),
             ts.as_ptr(),
             ts.len() as c_int
@@ -556,7 +544,7 @@ impl CModule {
 
     /// Switches the module to evaluation mode.
     pub fn f_set_eval(&mut self) -> Result<(), TchError> {
-        unsafe_torch_err!(atm_eval(self.c_module));
+        unsafe_torch_err!(atm_eval(self.c_module.as_ptr()));
         Ok(())
     }
 
@@ -567,7 +555,7 @@ impl CModule {
 
     /// Switches the module to training mode.
     pub fn f_set_train(&mut self) -> Result<(), TchError> {
-        unsafe_torch_err!(atm_train(self.c_module));
+        unsafe_torch_err!(atm_train(self.c_module.as_ptr()));
         Ok(())
     }
 
@@ -578,13 +566,13 @@ impl CModule {
 
     /// Moves the module to a different device and converts the kind.
     pub fn to(&mut self, device: Device, kind: Kind, non_blocking: bool) {
-        unsafe_torch!(atm_to(self.c_module, device.c_int(), kind.c_int(), non_blocking));
+        unsafe_torch!(atm_to(self.c_module.as_ptr(), device.c_int(), kind.c_int(), non_blocking));
     }
 
     /// Saves a module to a given path.
     pub fn save<T: AsRef<std::path::Path>>(&self, path: T) -> Result<(), TchError> {
         let path = path_to_cstring(path)?;
-        unsafe_torch_err!(atm_save(self.c_module, path.as_ptr()));
+        unsafe_torch_err!(atm_save(self.c_module.as_ptr(), path.as_ptr()));
         Ok(())
     }
 
@@ -592,7 +580,7 @@ impl CModule {
     pub fn named_parameters(&self) -> Result<Vec<(String, Tensor)>, TchError> {
         let mut v: Vec<(String, Tensor)> = vec![];
         unsafe_torch_err!(atm_named_parameters(
-            self.c_module,
+            self.c_module.as_ptr(),
             &mut v as *mut _ as *mut c_void,
             crate::tensor::add_callback
         ));
@@ -618,10 +606,13 @@ impl CModule {
             c_inputs.as_ptr(),
             c_inputs.len() as c_int
         ));
+        let c_module =
+            unsafe { ModuleHandle::from_owned_ptr(c_module) }.map_err(TchError::Torch)?;
+
         let outputs = closure(inputs);
         let c_outputs = outputs.iter().map(|tensor| tensor.c_tensor).collect::<Vec<_>>();
         unsafe_torch_err!(atm_end_tracing(
-            c_module,
+            c_module.as_ptr(),
             fn_name.as_ptr(),
             c_outputs.as_ptr(),
             c_outputs.len() as c_int,

@@ -3,7 +3,7 @@
 #include <ATen/CPUGeneratorImpl.h>
 #include <mutex>
 
-void at_manual_seed(int64_t seed) { torch::manual_seed(seed); }
+void at_manual_seed(int64_t seed) { PROTECT(torch::manual_seed(seed);) }
 
 generator at_generator_new(int device, uint64_t seed, int use_default) {
   PROTECT(

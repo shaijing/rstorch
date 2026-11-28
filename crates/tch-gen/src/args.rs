@@ -164,12 +164,14 @@ impl Arg {
             BoolOption => format!("{n}.map_or(-1, i32::from)"),
             DeviceOption => format!("{n}.map_or(i32::MIN, Device::c_int)"),
             DeviceIndex => n.into_owned(),
-            Storage => format!("{n}.handle"),
+            Storage => format!("{n}.handle.as_ptr()"),
             BoolArray(_) => format!("{n}.map(u8::from).as_ptr()"),
             MemoryFormat => format!("{n}.map_or(-1, |format| format as i8)"),
             RequiredMemoryFormat => format!("{n} as i8"),
-            Generator => format!("{n}.map_or(std::ptr::null_mut(), |generator| generator.handle)"),
-            Stream => format!("{n}.handle"),
+            Generator => {
+                format!("{n}.map_or(std::ptr::null_mut(), |generator| generator.handle.as_ptr())")
+            }
+            Stream => format!("{n}.handle.as_ptr()"),
             ScalarType | Device => format!("{n}.c_int()"),
             ScalarTypeOption => format!("{n}.into().map_or(-1, |s| s.c_int())"),
             TensorOptions => format!("{n}.0.c_int(), {n}.1.c_int()"),
