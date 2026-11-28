@@ -17,10 +17,14 @@ if 'headers' in sys.argv:
     print('INCLUDE:', sysconfig.get_path('include'))
 
 if 'torch' in sys.argv:
+    import re
     import torch
     from torch.utils import cpp_extension
     print('VERSION:', torch.__version__)
     print('ABI:', int(torch._C._GLIBCXX_USE_CXX11_ABI))
+    standard = re.search(r'(?m)^\s*- C\+\+ Version:\s*(\d+)', torch.__config__.show())
+    if standard is not None:
+        print('CXX_VERSION:', standard.group(1))
     for path in cpp_extension.include_paths():
         print('INCLUDE:', path)
     for path in cpp_extension.library_paths():
@@ -49,6 +53,7 @@ enum Os {
 pub struct LibTorch {
     os: Os,
     cxx11_abi: String,
+    cxx_standard: u16,
     libtorch_include_dirs: Vec<PathBuf>,
     libtorch_lib_dir: PathBuf,
     static_link: bool,
@@ -70,6 +75,31 @@ fn version_check(version: &str, expected_version: &str) -> Result<()> {
     Ok(())
 }
 
+fn cxx_standard_from_version(version: &str) -> Option<u16> {
+    match version {
+        "201703" => Some(17),
+        "202002" => Some(20),
+        "202302" => Some(23),
+        _ => None,
+    }
+}
+
+fn installed_cxx_standard(lib_dir: &Path) -> Option<u16> {
+    // Standalone archives and Python wheels can install the config in different directories.
+    ["cmake", "../share/cmake"].into_iter().find_map(|dir| {
+        let path = lib_dir.join(dir).join("Torch/TorchConfig.cmake");
+        let config = fs::read_to_string(&path).ok()?;
+        println!("cargo:rerun-if-changed={}", path.display());
+        config.lines().find_map(|line| {
+            let mut words = line.split_whitespace();
+            if words.next()? != "CXX_STANDARD" {
+                return None;
+            }
+            words.next()?.trim_end_matches(')').parse().ok()
+        })
+    })
+}
+
 impl LibTorch {
     /// Locate LibTorch and optionally add the Python headers to its include paths.
     pub fn discover(release: &LibTorchRelease, python_extension: bool) -> Result<Self> {
@@ -85,6 +115,7 @@ impl LibTorch {
         let mut libtorch_include_dirs = Vec::new();
         let mut python_lib_dir = None;
         let mut python_abi = None;
+        let mut python_cxx_standard = None;
         if python_extension || use_pytorch {
             let python = match os {
                 Os::Windows => "python.exe",
@@ -109,6 +140,9 @@ impl LibTorch {
                 match line.split_once(": ") {
                     Some(("VERSION", version)) => version_check(version, release.number)?,
                     Some(("ABI", abi @ ("0" | "1"))) => python_abi = Some(abi.to_owned()),
+                    Some(("CXX_VERSION", version)) => {
+                        python_cxx_standard = cxx_standard_from_version(version);
+                    }
                     Some(("INCLUDE", path)) => libtorch_include_dirs.push(PathBuf::from(path)),
                     Some(("LIB", path)) => python_lib_dir = Some(PathBuf::from(path)),
                     _ => {}
@@ -141,7 +175,17 @@ impl LibTorch {
             env_var_rerun("LIBTORCH_STATIC").as_deref(),
             Err(_) | Ok("0" | "false" | "FALSE")
         );
-        Ok(Self { os, cxx11_abi, libtorch_include_dirs, libtorch_lib_dir, static_link })
+        let cxx_standard = python_cxx_standard
+            .or_else(|| installed_cxx_standard(&libtorch_lib_dir))
+            .unwrap_or(release.cxx_standard);
+        Ok(Self {
+            os,
+            cxx11_abi,
+            cxx_standard,
+            libtorch_include_dirs,
+            libtorch_lib_dir,
+            static_link,
+        })
     }
 
     fn prepare_libtorch_dir(target_os: &str, release: &LibTorchRelease) -> Result<PathBuf> {
@@ -190,19 +234,23 @@ impl LibTorch {
     pub fn cpp_build(&self) -> cc::Build {
         println!("cargo:rustc-link-search=native={}", self.libtorch_lib_dir.display());
         let mut build = cc::Build::new();
-        build.cpp(true).pic(true).warnings(false).includes(&self.libtorch_include_dirs);
+        build
+            .cpp(true)
+            .std(&format!("c++{}", self.cxx_standard))
+            .pic(true)
+            .warnings(false)
+            .includes(&self.libtorch_include_dirs);
         match self.os {
             Os::Linux | Os::Macos => {
                 // Expose the LibTorch path to dependent Cargo build scripts.
                 println!("cargo:libtorch_lib={}", self.libtorch_lib_dir.display());
                 build
                     .flag(format!("-Wl,-rpath={}", self.libtorch_lib_dir.display()))
-                    .flag("-std=c++17")
                     .flag(format!("-D_GLIBCXX_USE_CXX11_ABI={}", self.cxx11_abi))
                     .flag("-DGLOG_USE_GLOG_EXPORT");
             }
             Os::Windows => {
-                build.flag("/std:c++17").flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT");
+                build.flag("/p:DefineConstants=GLOG_USE_GLOG_EXPORT");
             }
         }
         build

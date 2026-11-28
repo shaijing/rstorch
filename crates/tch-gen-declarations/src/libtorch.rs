@@ -24,13 +24,15 @@ pub enum LibTorchTarget {
 pub struct LibTorch {
     pub version: LibTorchVersion,
     pub number: &'static str,
+    /// Default C++ standard when the installation does not report one.
+    pub cxx_standard: u16,
     pub declarations: &'static str,
     supported_builds: [&'static [LibTorchBuild]; 4],
 }
 
 // Generate the version keys and their corresponding registry entries together.
 macro_rules! register_libtorch {
-    ($($version:ident($number:literal) { $($target:ident => [$($build:ident),*]),* $(,)? }),* $(,)?) => {
+    ($($version:ident($number:literal, $cxx_standard:literal) { $($target:ident => [$($build:ident),*]),* $(,)? }),* $(,)?) => {
         /// Releases registered with a declaration snapshot and download metadata.
         #[derive(Clone, Copy, Debug, Eq, PartialEq)]
         pub enum LibTorchVersion {
@@ -42,6 +44,7 @@ macro_rules! register_libtorch {
             $(LibTorch {
                 version: LibTorchVersion::$version,
                 number: $number,
+                cxx_standard: $cxx_standard,
                 declarations: include_str!(concat!("../Declarations-v", $number, ".yaml")),
                 supported_builds: {
                     let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];
@@ -54,19 +57,19 @@ macro_rules! register_libtorch {
 }
 
 register_libtorch! {
-    V2_11_0("2.11.0") {
+    V2_11_0("2.11.0", 17) {
         LinuxX86_64 => [Cpu, Cuda126, Cuda128, Cuda129, Cuda130],
         WindowsX86_64 => [Cpu, Cuda126, Cuda128, Cuda130],
         WindowsArm64 => [Cpu],
         MacosArm64 => [Cpu],
     },
-    V2_12_0("2.12.0") {
+    V2_12_0("2.12.0", 20) {
         LinuxX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsArm64 => [],
         MacosArm64 => [Cpu],
     },
-    V2_13_0("2.13.0") {
+    V2_13_0("2.13.0", 20) {
         LinuxX86_64 => [Cpu, Cuda126, Cuda129, Cuda130, Cuda132],
         WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsArm64 => [Cpu],
