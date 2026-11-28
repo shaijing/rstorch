@@ -1,10 +1,3 @@
-// The LIBTORCH environment variable can be used to specify the directory
-// where libtorch has been installed.
-// When not specified this script downloads the cpu version for libtorch
-// and extracts it in OUT_DIR.
-//
-// Use TORCH_CUDA_VERSION to select a published CUDA build, such as cu130.
-
 //! Build-time support for the `torch-sys` Cargo build script.
 
 mod download;
@@ -12,23 +5,26 @@ mod download;
 use anyhow::{Context, Result};
 use download::{download, extract};
 use std::path::{Path, PathBuf};
+use std::process::Command;
 use std::{env, fs};
 use tch_gen_declarations::{LibTorch as LibTorchRelease, LibTorchBuild, LibTorchTarget};
 
-const PYTHON_PRINT_PYTORCH_DETAILS: &str = r"
-import torch
-from torch.utils import cpp_extension
-print('LIBTORCH_VERSION:', torch.__version__.split('+')[0])
-print('LIBTORCH_CXX11:', torch._C._GLIBCXX_USE_CXX11_ABI)
-for include_path in cpp_extension.include_paths():
-  print('LIBTORCH_INCLUDE:', include_path)
-for library_path in cpp_extension.library_paths():
-  print('LIBTORCH_LIB:', library_path)
-";
+const PYTHON_PROBE: &str = r"
+import sys
 
-const PYTHON_PRINT_INCLUDE_PATH: &str = r"
-import sysconfig
-print('PYTHON_INCLUDE:', sysconfig.get_path('include'))
+if 'headers' in sys.argv:
+    import sysconfig
+    print('INCLUDE:', sysconfig.get_path('include'))
+
+if 'torch' in sys.argv:
+    import torch
+    from torch.utils import cpp_extension
+    print('VERSION:', torch.__version__)
+    print('ABI:', int(torch._C._GLIBCXX_USE_CXX11_ABI))
+    for path in cpp_extension.include_paths():
+        print('INCLUDE:', path)
+    for path in cpp_extension.library_paths():
+        print('LIB:', path)
 ";
 
 const NO_DOWNLOAD_ERROR_MESSAGE: &str = r"
@@ -40,12 +36,6 @@ Cannot find a libtorch install, you can either:
 See the readme for more details:
 https://github.com/LaurentMazare/tch-rs/blob/main/README.md
 ";
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum LinkType {
-    Dynamic,
-    Static,
-}
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 enum Os {
@@ -61,7 +51,7 @@ pub struct LibTorch {
     cxx11_abi: String,
     libtorch_include_dirs: Vec<PathBuf>,
     libtorch_lib_dir: PathBuf,
-    link_type: LinkType,
+    static_link: bool,
 }
 
 fn env_var_rerun(name: &str) -> Result<String, env::VarError> {
@@ -73,12 +63,7 @@ fn version_check(version: &str, expected_version: &str) -> Result<()> {
     if env_var_rerun("LIBTORCH_BYPASS_VERSION_CHECK").is_ok() {
         return Ok(());
     }
-    let version = version.trim();
-    // Typical version number is 2.13.0+cpu or 2.13.0+cu129
-    let version = match version.split_once('+') {
-        None => version,
-        Some((version, _)) => version,
-    };
+    let version = version.trim().split('+').next().unwrap_or_default();
     if version != expected_version {
         anyhow::bail!("expected PyTorch {expected_version}, got {version}, this check can be bypassed by setting the LIBTORCH_BYPASS_VERSION_CHECK environment variable")
     }
@@ -88,116 +73,91 @@ fn version_check(version: &str, expected_version: &str) -> Result<()> {
 impl LibTorch {
     /// Locate LibTorch and optionally add the Python headers to its include paths.
     pub fn discover(release: &LibTorchRelease, python_extension: bool) -> Result<Self> {
-        let expected_version = release.number;
-        let os = match env::var("CARGO_CFG_TARGET_OS").expect("Unable to get TARGET_OS").as_str() {
+        let target_os = env::var("CARGO_CFG_TARGET_OS").context("missing Cargo target OS")?;
+        let os = match target_os.as_str() {
             "linux" => Os::Linux,
             "windows" => Os::Windows,
             "macos" => Os::Macos,
             os => anyhow::bail!("unsupported TARGET_OS '{os}'"),
         };
-        // Locate the currently active Python binary, similar to:
-        // https://github.com/PyO3/maturin/blob/243b8ec91d07113f97a6fe74d9b2dcb88086e0eb/src/target.rs#L547
-        let python_interpreter = match os {
-            Os::Windows => PathBuf::from("python.exe"),
-            Os::Linux | Os::Macos => {
-                if env::var_os("VIRTUAL_ENV").is_some() {
-                    PathBuf::from("python")
-                } else {
-                    PathBuf::from("python3")
-                }
+
+        let use_pytorch = env_var_rerun("LIBTORCH_USE_PYTORCH").is_ok();
+        let mut libtorch_include_dirs = Vec::new();
+        let mut python_lib_dir = None;
+        let mut python_abi = None;
+        if python_extension || use_pytorch {
+            let python = match os {
+                Os::Windows => "python.exe",
+                _ if env::var_os("VIRTUAL_ENV").is_some() => "python",
+                _ => "python3",
+            };
+            let mut command = Command::new(python);
+            command.args(["-c", PYTHON_PROBE]);
+            if python_extension {
+                command.arg("headers");
             }
-        };
-        let mut libtorch_include_dirs = vec![];
-        if python_extension {
-            let output = std::process::Command::new(&python_interpreter)
-                .arg("-c")
-                .arg(PYTHON_PRINT_INCLUDE_PATH)
-                .output()
-                .with_context(|| format!("error running {python_interpreter:?}"))?;
-            for line in String::from_utf8_lossy(&output.stdout).lines() {
-                if let Some(path) = line.strip_prefix("PYTHON_INCLUDE: ") {
-                    libtorch_include_dirs.push(PathBuf::from(path))
-                }
+            if use_pytorch {
+                command.arg("torch");
             }
-        }
-        let mut libtorch_lib_dir = None;
-        let cxx11_abi = if env_var_rerun("LIBTORCH_USE_PYTORCH").is_ok() {
-            let output = std::process::Command::new(&python_interpreter)
-                .arg("-c")
-                .arg(PYTHON_PRINT_PYTORCH_DETAILS)
-                .output()
-                .with_context(|| format!("error running {python_interpreter:?}"))?;
-            let mut cxx11_abi = None;
+            let output = command.output().with_context(|| format!("error running {python:?}"))?;
+            anyhow::ensure!(
+                output.status.success(),
+                "{python} failed to probe LibTorch or Python headers: {}",
+                String::from_utf8_lossy(&output.stderr).trim()
+            );
             for line in String::from_utf8_lossy(&output.stdout).lines() {
-                if let Some(version) = line.strip_prefix("LIBTORCH_VERSION: ") {
-                    version_check(version, expected_version)?
-                }
-                match line.strip_prefix("LIBTORCH_CXX11: ") {
-                    Some("True") => cxx11_abi = Some("1".to_owned()),
-                    Some("False") => cxx11_abi = Some("0".to_owned()),
+                match line.split_once(": ") {
+                    Some(("VERSION", version)) => version_check(version, release.number)?,
+                    Some(("ABI", abi @ ("0" | "1"))) => python_abi = Some(abi.to_owned()),
+                    Some(("INCLUDE", path)) => libtorch_include_dirs.push(PathBuf::from(path)),
+                    Some(("LIB", path)) => python_lib_dir = Some(PathBuf::from(path)),
                     _ => {}
                 }
-                if let Some(path) = line.strip_prefix("LIBTORCH_INCLUDE: ") {
-                    libtorch_include_dirs.push(PathBuf::from(path))
-                }
-                if let Some(path) = line.strip_prefix("LIBTORCH_LIB: ") {
-                    libtorch_lib_dir = Some(PathBuf::from(path))
-                }
             }
-            match cxx11_abi {
-                Some(cxx11_abi) => cxx11_abi,
-                None => anyhow::bail!("no cxx11 abi returned by python {output:?}"),
-            }
+        }
+
+        let (libtorch_lib_dir, cxx11_abi) = if use_pytorch {
+            (
+                python_lib_dir.context("PyTorch did not report a library directory")?,
+                python_abi.context("PyTorch did not report a C++11 ABI setting")?,
+            )
         } else {
-            let libtorch = Self::prepare_libtorch_dir(os, release)?;
+            let root = Self::prepare_libtorch_dir(&target_os, release)?;
+            if let Ok(version) = fs::read_to_string(root.join("build-version")) {
+                version_check(&version, release.number)?;
+            }
             let includes = env_var_rerun("LIBTORCH_INCLUDE")
                 .map(PathBuf::from)
-                .unwrap_or_else(|_| libtorch.clone());
-            let lib = env_var_rerun("LIBTORCH_LIB")
-                .map(PathBuf::from)
-                .unwrap_or_else(|_| libtorch.clone());
-            let mut version_file = libtorch;
-            version_file.push("build-version");
-            if version_file.exists() {
-                if let Ok(version) = std::fs::read_to_string(&version_file) {
-                    version_check(&version, expected_version)?
-                }
-            }
-            libtorch_include_dirs.push(includes.join("include"));
-            libtorch_include_dirs.push(includes.join("include/torch/csrc/api/include"));
-            libtorch_lib_dir = Some(lib.join("lib"));
-            env_var_rerun("LIBTORCH_CXX11_ABI").unwrap_or_else(|_| "1".to_owned())
+                .unwrap_or_else(|_| root.clone());
+            libtorch_include_dirs.extend([
+                includes.join("include"),
+                includes.join("include/torch/csrc/api/include"),
+            ]);
+            let lib = env_var_rerun("LIBTORCH_LIB").map(PathBuf::from).unwrap_or(root);
+            let abi = env_var_rerun("LIBTORCH_CXX11_ABI").unwrap_or_else(|_| "1".to_owned());
+            (lib.join("lib"), abi)
         };
-        let libtorch_lib_dir = libtorch_lib_dir.expect("no libtorch lib dir found");
-        let link_type = match env_var_rerun("LIBTORCH_STATIC").as_deref() {
-            Err(_) | Ok("0") | Ok("false") | Ok("FALSE") => LinkType::Dynamic,
-            Ok(_) => LinkType::Static,
-        };
-        Ok(Self { os, cxx11_abi, libtorch_include_dirs, libtorch_lib_dir, link_type })
+        let static_link = !matches!(
+            env_var_rerun("LIBTORCH_STATIC").as_deref(),
+            Err(_) | Ok("0" | "false" | "FALSE")
+        );
+        Ok(Self { os, cxx11_abi, libtorch_include_dirs, libtorch_lib_dir, static_link })
     }
 
-    fn check_system_location(os: Os) -> Option<PathBuf> {
-        match os {
-            Os::Linux => Path::new("/usr/lib/libtorch.so").exists().then(|| PathBuf::from("/usr")),
-            _ => None,
-        }
-    }
-
-    fn prepare_libtorch_dir(os: Os, release: &LibTorchRelease) -> Result<PathBuf> {
+    fn prepare_libtorch_dir(target_os: &str, release: &LibTorchRelease) -> Result<PathBuf> {
         if let Ok(libtorch) = env_var_rerun("LIBTORCH") {
             return Ok(PathBuf::from(libtorch));
         }
-        if let Some(path) = Self::check_system_location(os) {
-            return Ok(path);
+        if target_os == "linux" && Path::new("/usr/lib/libtorch.so").exists() {
+            return Ok(PathBuf::from("/usr"));
         }
         if !cfg!(feature = "download-libtorch") {
             anyhow::bail!(NO_DOWNLOAD_ERROR_MESSAGE)
         }
 
-        let target_os = env::var("CARGO_CFG_TARGET_OS")?;
         let arch = env::var("CARGO_CFG_TARGET_ARCH")?;
         let version = release.number;
-        let target = LibTorchTarget::from_os_arch(&target_os, &arch).with_context(|| {
+        let target = LibTorchTarget::from_os_arch(target_os, &arch).with_context(|| {
             format!("no prebuilt LibTorch {version} archive for {arch}-{target_os}; set LIBTORCH to a local installation")
         })?;
         let requested = env_var_rerun("TORCH_CUDA_VERSION").ok();
@@ -256,17 +216,13 @@ impl LibTorch {
 
     /// Indicate whether the caller needs the static LibTorch dependencies.
     pub fn is_static(&self) -> bool {
-        self.link_type == LinkType::Static
+        self.static_link
     }
 
     /// Link a library using the selected LibTorch link mode.
     pub fn link(&self, lib_name: &str) {
-        match self.link_type {
-            LinkType::Dynamic => println!("cargo:rustc-link-lib={lib_name}"),
-            LinkType::Static => {
-                println!("cargo:rustc-link-lib=static:+whole-archive,-bundle={lib_name}")
-            }
-        }
+        let prefix = if self.static_link { "static:+whole-archive,-bundle=" } else { "" };
+        println!("cargo:rustc-link-lib={prefix}{lib_name}");
     }
 }
 
