@@ -21,6 +21,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/jit/module.cpp",
     "cpp/torch/jit/tracer.cpp",
     "cpp/torch/nn/linear_cross_entropy.cpp",
+    "cpp/torch/nn/quantization.cpp",
     "cpp/torch/parallel.cpp",
     "cpp/torch/random/generator.cpp",
     "cpp/torch/scalar.cpp",
