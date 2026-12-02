@@ -3,7 +3,7 @@
 use crate::model::{BindingType, Function, ReturnItem, ReturnTransport, ScalarReturn};
 use std::fmt::Write as _;
 
-#[derive(Clone, Copy)]
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
 enum AbiType {
     Void,
     CInt,
@@ -77,6 +77,34 @@ impl AbiType {
     }
 }
 
+/// Logical operand identity within a single ABI argument.
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SlotRole {
+    Value,
+    Data,
+    Length,
+    StringPointer,
+    ScalarValue,
+    IsNull,
+    Kind,
+    Device,
+}
+
+impl SlotRole {
+    pub(crate) fn suffix(self) -> &'static str {
+        match self {
+            Self::Value => "",
+            Self::Data => "_data",
+            Self::Length => "_len",
+            Self::StringPointer => "_ptr",
+            Self::ScalarValue => "_v",
+            Self::IsNull => "_null",
+            Self::Kind => "_kind",
+            Self::Device => "_device",
+        }
+    }
+}
+
 struct Slot {
     name: String,
     ty: AbiType,
@@ -87,7 +115,7 @@ struct Slot {
 enum Suffix {
     None,
     RustUnderscore,
-    Field(&'static str),
+    Field(SlotRole),
 }
 
 impl Slot {
@@ -104,7 +132,7 @@ impl Slot {
             }
             out.push_str(&self.name);
             if let Suffix::Field(field) = self.suffix {
-                out.push_str(field);
+                out.push_str(field.suffix());
             }
         }
     }
@@ -114,19 +142,19 @@ impl Slot {
         match self.suffix {
             Suffix::None => {}
             Suffix::RustUnderscore => out.push('_'),
-            Suffix::Field(field) => out.push_str(field),
+            Suffix::Field(field) => out.push_str(field.suffix()),
         }
         write!(out, ": {}", self.ty.rust()).unwrap();
     }
 }
 
 impl BindingType {
-    fn slots(self, name: &str, slots: &mut Vec<Slot>) {
+    fn layout(self) -> &'static [(AbiType, Suffix)] {
         use AbiType as A;
         use BindingType::*;
         use Suffix::{Field, RustUnderscore};
 
-        let layout: &[(AbiType, Suffix)] = match self {
+        match self {
             Bool | BoolOption | Device | DeviceOption | ScalarType | ScalarTypeOption => {
                 &[(A::CInt, RustUnderscore)]
             }
@@ -141,18 +169,102 @@ impl BindingType {
             Double => &[(A::F64, RustUnderscore)],
             Tensor | TensorOption => &[(A::Tensor, RustUnderscore)],
             Scalar | ScalarOption => &[(A::Scalar, RustUnderscore)],
-            Str => &[(A::StringData, Field("_ptr")), (A::CInt, Field("_len"))],
-            IntList | IntListOption => &[(A::I64Data, Field("_data")), (A::CInt, Field("_len"))],
-            DoubleList => &[(A::F64Data, Field("_data")), (A::CInt, Field("_len"))],
-            TensorList | TensorOptList => {
-                &[(A::TensorData, Field("_data")), (A::CInt, Field("_len"))]
+            Str => &[
+                (A::StringData, Field(SlotRole::StringPointer)),
+                (A::CInt, Field(SlotRole::Length)),
+            ],
+            IntList | IntListOption => {
+                &[(A::I64Data, Field(SlotRole::Data)), (A::CInt, Field(SlotRole::Length))]
             }
-            ScalarList => &[(A::ScalarData, Field("_data")), (A::CInt, Field("_len"))],
-            Int64Option => &[(A::I64, Field("_v")), (A::Byte, Field("_null"))],
-            DoubleOption => &[(A::F64, Field("_v")), (A::Byte, Field("_null"))],
-            TensorOptions => &[(A::CInt, Field("_kind")), (A::CInt, Field("_device"))],
+            DoubleList => {
+                &[(A::F64Data, Field(SlotRole::Data)), (A::CInt, Field(SlotRole::Length))]
+            }
+            TensorList | TensorOptList => {
+                &[(A::TensorData, Field(SlotRole::Data)), (A::CInt, Field(SlotRole::Length))]
+            }
+            ScalarList => {
+                &[(A::ScalarData, Field(SlotRole::Data)), (A::CInt, Field(SlotRole::Length))]
+            }
+            Int64Option => {
+                &[(A::I64, Field(SlotRole::ScalarValue)), (A::Byte, Field(SlotRole::IsNull))]
+            }
+            DoubleOption => {
+                &[(A::F64, Field(SlotRole::ScalarValue)), (A::Byte, Field(SlotRole::IsNull))]
+            }
+            TensorOptions => {
+                &[(A::CInt, Field(SlotRole::Kind)), (A::CInt, Field(SlotRole::Device))]
+            }
+        }
+    }
+
+    fn slots(self, name: &str, slots: &mut Vec<Slot>) {
+        slots.extend(self.layout().iter().map(|&(ty, suffix)| Slot::new(name, ty, suffix)));
+    }
+}
+
+impl Suffix {
+    fn role(self) -> SlotRole {
+        match self {
+            Self::Field(role) => role,
+            Self::None | Self::RustUnderscore => SlotRole::Value,
+        }
+    }
+}
+
+/// C++ decoding operands in semantic order. Options decode device before kind,
+/// while the two fields are transmitted kind-first across the ABI.
+pub(crate) struct Decode {
+    pub roles: &'static [SlotRole],
+}
+
+impl Decode {
+    pub(crate) fn for_type(ty: BindingType) -> Self {
+        use BindingType::*;
+        use SlotRole as R;
+        let roles: &[SlotRole] = match ty {
+            TensorOptions => &[R::Device, R::Kind],
+            Int64Option | DoubleOption => &[R::IsNull, R::ScalarValue],
+            Str => &[R::StringPointer, R::Length],
+            IntList | IntListOption | DoubleList | TensorList | TensorOptList | ScalarList => {
+                &[R::Data, R::Length]
+            }
+            _ => &[R::Value],
         };
-        slots.extend(layout.iter().map(|&(ty, suffix)| Slot::new(name, ty, suffix)));
+        Self { roles }
+    }
+
+    fn verify(&self, ty: BindingType, layout: &[(AbiType, Suffix)]) -> Result<(), &'static str> {
+        use AbiType as A;
+        use SlotRole as R;
+        let expected: &[(SlotRole, AbiType)] = match ty {
+            BindingType::TensorOptions => &[(R::Device, A::CInt), (R::Kind, A::CInt)],
+            BindingType::Int64Option => &[(R::IsNull, A::Byte), (R::ScalarValue, A::I64)],
+            BindingType::DoubleOption => &[(R::IsNull, A::Byte), (R::ScalarValue, A::F64)],
+            BindingType::Str => &[(R::StringPointer, A::StringData), (R::Length, A::CInt)],
+            BindingType::IntList | BindingType::IntListOption => {
+                &[(R::Data, A::I64Data), (R::Length, A::CInt)]
+            }
+            BindingType::DoubleList => &[(R::Data, A::F64Data), (R::Length, A::CInt)],
+            BindingType::TensorList | BindingType::TensorOptList => {
+                &[(R::Data, A::TensorData), (R::Length, A::CInt)]
+            }
+            BindingType::ScalarList => &[(R::Data, A::ScalarData), (R::Length, A::CInt)],
+            _ => &[(R::Value, ty.layout()[0].0)],
+        };
+        if !self.roles.iter().copied().eq(expected.iter().map(|&(role, _)| role)) {
+            return Err("C++ decoder operand roles are out of order or missing");
+        }
+        if !expected.iter().all(|&(role, ty_expected)| {
+            layout.iter().any(|&(ty, suffix)| suffix.role() == role && ty == ty_expected)
+        }) || expected.len() != layout.len()
+        {
+            return Err("C++ decoder operand types disagree with ABI slots");
+        }
+        Ok(())
+    }
+
+    pub(crate) fn operands(&self, name: &str) -> Vec<String> {
+        self.roles.iter().map(|role| format!("{name}{}", role.suffix())).collect()
     }
 }
 
@@ -170,22 +282,14 @@ pub(crate) fn verify_call(function: &Function) -> Result<(), String> {
         let mut slots = Vec::new();
         arg.ty.slots(&arg.name, &mut slots);
         let encoded = arg.binding_slots(false);
-        let suffix = |slot: &Slot| match slot.suffix {
-            Suffix::Field(field) => field,
-            Suffix::None | Suffix::RustUnderscore => "",
-        };
-        if !slots.iter().map(suffix).eq(encoded.iter().map(|(field, _)| *field)) {
+        if !slots.iter().map(|slot| slot.suffix.role()).eq(encoded.iter().map(|(role, _)| *role)) {
             return Err(format!("Rust encoder slot mismatch for {}", arg.name));
         }
-
-        let expression = arg.cpp_arg();
-        let tokens = expression.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'));
-        let tokens: std::collections::BTreeSet<_> = tokens.collect();
+        Decode::for_type(arg.ty)
+            .verify(arg.ty, arg.ty.layout())
+            .map_err(|error| format!("{}: {error}", arg.name))?;
         for slot in &slots {
-            let name = format!("{}{}", slot.name, suffix(slot));
-            if !tokens.contains(name.as_str()) {
-                return Err(format!("C++ decoder does not consume slot {name}"));
-            }
+            let name = format!("{}{}", slot.name, slot.suffix.role().suffix());
             if !cpp_names.insert(name.clone()) {
                 return Err(format!("duplicate C++ argument slot {name}"));
             }
@@ -323,5 +427,25 @@ mod tests {
         assert_eq!(signature.cpp("factory", false), "void atg_factory(tensor *)");
         assert_eq!(signature.cpp("factory", true), "void atg_factory(tensor *out__)");
         assert_eq!(signature.rust("factory"), "    pub fn atg_factory(out__: *mut *mut CTensor)");
+    }
+
+    #[test]
+    fn rejects_swapped_missing_and_incorrectly_typed_decoder_operands() {
+        use super::{AbiType as A, Decode, SlotRole as R, Suffix};
+
+        for (ty, roles) in [
+            (BindingType::TensorOptions, &[R::Kind, R::Device][..]),
+            (BindingType::TensorList, &[R::Data][..]),
+            (BindingType::DoubleOption, &[R::Length, R::ScalarValue][..]),
+        ] {
+            assert!(Decode { roles }.verify(ty, ty.layout()).is_err());
+        }
+        let wrong_flag =
+            [(A::F64, Suffix::Field(R::ScalarValue)), (A::CInt, Suffix::Field(R::IsNull))];
+        assert_eq!(
+            Decode::for_type(BindingType::DoubleOption)
+                .verify(BindingType::DoubleOption, &wrong_flag),
+            Err("C++ decoder operand types disagree with ABI slots")
+        );
     }
 }

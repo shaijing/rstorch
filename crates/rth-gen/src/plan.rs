@@ -105,8 +105,13 @@ fn variants(declaration: Declaration, report: &mut Option<&mut String>) -> Vec<O
                 expanded.unwrap_or("base")
             );
             match &result {
-                Ok(_) => {
-                    writeln!(report, "{identity}\tselected\t\t\t").unwrap();
+                Ok(operator) => {
+                    writeln!(
+                        report,
+                        "{identity}\tselected\t\t\t{}",
+                        operator.function.cpp_overload()
+                    )
+                    .unwrap();
                     for (parameter, ty, reason) in defaults.into_iter().flatten() {
                         writeln!(report, "{identity}\tdefault\t{parameter}\t{ty}\t{reason}")
                             .unwrap();
@@ -206,6 +211,7 @@ fn lower(
     let mut arguments = Vec::new();
     for arg in declaration.arguments {
         let default = arg.has_default;
+        let cpp_type = arg.cpp_type.unwrap_or_else(|| arg.dynamic_type.clone());
         let ty = match BindingType::parse(&arg.dynamic_type, arg.is_nullable) {
             Some(ty)
                 if default
@@ -225,6 +231,7 @@ fn lower(
                     } =>
             {
                 arguments.push(ArgumentPlan {
+                    cpp_type,
                     source: arg.source,
                     passing: ArgumentPassing::CppDefault,
                 });
@@ -252,6 +259,7 @@ fn lower(
             Some(ty) => ty,
             None if default => {
                 arguments.push(ArgumentPlan {
+                    cpp_type,
                     source: arg.source,
                     passing: ArgumentPassing::UnsupportedCppDefault,
                 });
@@ -278,6 +286,7 @@ fn lower(
             _ => arg.name,
         };
         arguments.push(ArgumentPlan {
+            cpp_type,
             source: arg.source,
             passing: ArgumentPassing::Explicit(Arg { name, ty, access: arg.access }),
         });
@@ -429,6 +438,8 @@ mod tests {
             ArgumentPassing::Explicit(arg) if arg.name == "alpha"
         ));
         assert!(base.args().map(|arg| arg.name.as_str()).eq(["self", "other"]));
+        assert_eq!(base.cpp_overload(), "torch::add(at::Tensor, at::Tensor, at::Scalar [default])");
+        assert_eq!(expanded.cpp_overload(), "torch::add(at::Tensor, at::Tensor, at::Scalar)");
         assert!(expanded.args().map(|arg| arg.name.as_str()).eq(["self", "other", "alpha"]));
     }
 

@@ -1,3 +1,4 @@
+use crate::abi::{Decode, SlotRole};
 use crate::model::{Arg, BindingType::*, CallTarget, Function};
 use crate::schema::Access;
 use std::borrow::Cow;
@@ -22,6 +23,11 @@ pub(crate) fn rust_name(name: &str) -> String {
 impl Arg {
     pub(crate) fn cpp_arg(&self) -> String {
         let n = &self.name;
+        let operands = Decode::for_type(self.ty).operands(n);
+        let pair = || {
+            let [first, second] = operands.as_slice() else { unreachable!("two ABI operands") };
+            (first, second)
+        };
         match self.ty {
             Scalar | Tensor => format!("*{n}"),
             ScalarOption => format!("({n} ? std::optional<at::Scalar>(*{n}) : std::nullopt)"),
@@ -41,16 +47,16 @@ impl Arg {
             RequiredMemoryFormat => format!("static_cast<at::MemoryFormat>({n})"),
             Generator => format!("({n} ? std::optional<at::Generator>(*{n}) : std::nullopt)"),
             Stream => format!("*{n}"),
-            IntList => format!("torch::IntArrayRef({n}_data, {n}_len)"),
-            IntListOption => format!("{n}_data == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef({n}_data, {n}_len))"),
-            DoubleList => format!("at::ArrayRef<double>({n}_data, {n}_len)"),
-            Str => format!("std::string({n}_ptr, {n}_len)"),
-            TensorOptList => format!("of_carray_tensor_opt({n}_data, {n}_len)"),
-            ScalarList => format!("of_carray_scalar({n}_data, {n}_len)"),
-            TensorList => format!("of_carray_tensor({n}_data, {n}_len)"),
-            TensorOptions => format!("at::device(device_of_int({n}_device)).dtype(at::ScalarType({n}_kind))"),
-            Int64Option => format!("{n}_null ? c10::nullopt : c10::optional<int64_t>({n}_v)"),
-            DoubleOption => format!("{n}_null ? c10::nullopt : c10::optional<double>({n}_v)"),
+            IntList => { let (data, len) = pair(); format!("torch::IntArrayRef({data}, {len})") }
+            IntListOption => { let (data, len) = pair(); format!("{data} == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef({data}, {len}))") }
+            DoubleList => { let (data, len) = pair(); format!("at::ArrayRef<double>({data}, {len})") }
+            Str => { let (ptr, len) = pair(); format!("std::string({ptr}, {len})") }
+            TensorOptList => { let (data, len) = pair(); format!("of_carray_tensor_opt({data}, {len})") }
+            ScalarList => { let (data, len) = pair(); format!("of_carray_scalar({data}, {len})") }
+            TensorList => { let (data, len) = pair(); format!("of_carray_tensor({data}, {len})") }
+            TensorOptions => { let (device, kind) = pair(); format!("at::device(device_of_int({device})).dtype(at::ScalarType({kind}))") }
+            Int64Option => { let (null, value) = pair(); format!("{null} ? c10::nullopt : c10::optional<int64_t>({value})") }
+            DoubleOption => { let (null, value) = pair(); format!("{null} ? c10::nullopt : c10::optional<double>({value})") }
             ScalarType => format!("at::ScalarType({n})"),
             ScalarTypeOption => format!("{n} < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType({n}))"),
             Device => format!("device_of_int({n})"),
@@ -100,7 +106,7 @@ impl Arg {
         format!("{}: {ty}", rust_name(&self.name))
     }
 
-    pub(crate) fn binding_slots(&self, receiver: bool) -> Vec<(&'static str, String)> {
+    pub(crate) fn binding_slots(&self, receiver: bool) -> Vec<(SlotRole, String)> {
         let n = if receiver { Cow::Borrowed("self") } else { Cow::Owned(rust_name(&self.name)) };
         let value = match self.ty {
             Tensor => format!("{n}.c_tensor"),
@@ -109,10 +115,10 @@ impl Arg {
             ScalarList => {
                 return vec![
                     (
-                        "_data",
+                        SlotRole::Data,
                         format!("{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr()"),
                     ),
-                    ("_len", format!("{n}.len() as i32")),
+                    (SlotRole::Length, format!("{n}.len() as i32")),
                 ]
             }
             Bool => format!("if {n} {{ 1 }} else {{ 0 }}"),
@@ -131,41 +137,44 @@ impl Arg {
             ScalarTypeOption => format!("{n}.into().map_or(-1, |s| s.c_int())"),
             TensorOptions => {
                 return vec![
-                    ("_kind", format!("{n}.0.c_int()")),
-                    ("_device", format!("{n}.1.c_int()")),
+                    (SlotRole::Kind, format!("{n}.0.c_int()")),
+                    (SlotRole::Device, format!("{n}.1.c_int()")),
                 ]
             }
             Int64Option => {
                 return vec![
-                    ("_v", format!("{n}.unwrap_or(0i64)")),
-                    ("_null", format!("{n}.is_none() as i8")),
+                    (SlotRole::ScalarValue, format!("{n}.unwrap_or(0i64)")),
+                    (SlotRole::IsNull, format!("{n}.is_none() as i8")),
                 ]
             }
             DoubleOption => {
                 return vec![
-                    ("_v", format!("{n}.unwrap_or(f64::NAN)")),
-                    ("_null", format!("{n}.is_none() as i8")),
+                    (SlotRole::ScalarValue, format!("{n}.unwrap_or(f64::NAN)")),
+                    (SlotRole::IsNull, format!("{n}.is_none() as i8")),
                 ]
             }
             Str => {
                 return vec![
-                    ("_ptr", format!("{n}.as_ptr()")),
-                    ("_len", format!("{n}.len() as i32")),
+                    (SlotRole::StringPointer, format!("{n}.as_ptr()")),
+                    (SlotRole::Length, format!("{n}.len() as i32")),
                 ]
             }
             IntList | IntListOption | DoubleList => {
-                return vec![("_data", format!("{n}.as_ptr()")), ("_len", format!("{n}.len_i32()"))]
+                return vec![
+                    (SlotRole::Data, format!("{n}.as_ptr()")),
+                    (SlotRole::Length, format!("{n}.len_i32()")),
+                ]
             }
             TensorOptList => {
                 return vec![
-                    ("_data", format!("ptr_list_opt({n}).as_ptr()")),
-                    ("_len", format!("{n}.len() as i32")),
+                    (SlotRole::Data, format!("ptr_list_opt({n}).as_ptr()")),
+                    (SlotRole::Length, format!("{n}.len() as i32")),
                 ]
             }
             TensorList => {
                 return vec![
-                    ("_data", format!("ptr_list({n}).as_ptr()")),
-                    ("_len", format!("{n}.len() as i32")),
+                    (SlotRole::Data, format!("ptr_list({n}).as_ptr()")),
+                    (SlotRole::Length, format!("{n}.len() as i32")),
                 ]
             }
             TensorOption => {
@@ -176,11 +185,36 @@ impl Arg {
             LayoutOption => format!("{n}.map_or(-1, |s| s.to_i8())"),
             Int64 | Double => n.into_owned(),
         };
-        vec![("", value)]
+        vec![(SlotRole::Value, value)]
     }
 }
 
 impl Function {
+    pub(crate) fn cpp_overload(&self) -> String {
+        use crate::model::ArgumentPassing;
+        let (scope, skip) = match self.call {
+            CallTarget::TensorMethod => ("at::Tensor::", 1),
+            CallTarget::AtNamespace => ("at::", 0),
+            CallTarget::TorchNamespace => ("torch::", 0),
+        };
+        let params = self
+            .arguments
+            .iter()
+            .skip(skip)
+            .map(|argument| {
+                let suffix = match argument.passing {
+                    ArgumentPassing::Explicit(_) => "",
+                    ArgumentPassing::CppDefault | ArgumentPassing::UnsupportedCppDefault => {
+                        " [default]"
+                    }
+                };
+                format!("{}{suffix}", argument.cpp_type)
+            })
+            .collect::<Vec<_>>()
+            .join(", ");
+        format!("{scope}{}({params})", self.name)
+    }
+
     pub fn cpp_call(&self) -> String {
         let mut args = self.args();
         let scope = match self.call {

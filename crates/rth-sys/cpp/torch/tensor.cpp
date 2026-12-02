@@ -4,21 +4,8 @@
 #include <algorithm>
 #include <cstring>
 
-void TensorListDeleter::operator()(tensor *list) const noexcept {
-  if (list) {
-    for (tensor *item = list; *item != nullptr; ++item)
-      delete *item;
-    free(list);
-  }
-}
-
 std::unique_ptr<tensor[], TensorListDeleter> pack_tensor_list(const std::vector<torch::Tensor>& tensors) {
-  std::unique_ptr<tensor[], TensorListDeleter> list(
-      static_cast<tensor *>(calloc(tensors.size() + 1, sizeof(tensor))));
-  if (!list) throw std::bad_alloc();
-  for (size_t i = 0; i < tensors.size(); ++i)
-    list[i] = new torch::Tensor(tensors[i]);
-  return list;
+  return pack_owned_tensor_list(tensors);
 }
 
 vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len) {

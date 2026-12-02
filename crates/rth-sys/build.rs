@@ -1,5 +1,5 @@
 use cc::compile_commands::{json_compilation_database, CompileCommandCollector};
-use rth_gen_declarations::{LibTorchInstallation, LIBTORCH};
+use rth_gen_declarations::{build_release, LibTorchInstallation};
 use rth_sys_build::{cpp_build, has_library, link, Builder};
 use std::{
     env, fs,
@@ -63,14 +63,15 @@ const STATIC_DEPENDENCIES: &[&str] = &[
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-env-changed=RTH_COMPILE_COMMANDS");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
-    rth_gen::generate_sys(LIBTORCH.declarations, &out_dir)
+    let release = build_release()?;
+    rth_gen::generate_sys(release.declarations, &out_dir)
         .map_err(|err| format!("generate LibTorch bindings: {err}"))?;
     if cfg!(feature = "doc-only") {
         return Ok(());
     }
 
     let python_extension = cfg!(feature = "python-extension");
-    let libtorch = Builder::new(LIBTORCH).auto().python_extension(python_extension).build()?;
+    let libtorch = Builder::new(release).auto().python_extension(python_extension).build()?;
     let installation = libtorch.installation.as_ref().ok_or("missing LibTorch installation")?;
     println!("cargo:rerun-if-changed=cpp");
     let mut build = cpp_build(installation);

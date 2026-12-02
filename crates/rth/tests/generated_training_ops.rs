@@ -252,29 +252,3 @@ fn generated_cufft_cache_queries() -> rth::Result<()> {
     }
     Ok(())
 }
-
-#[test]
-fn generated_scalar_return_has_independent_ownership() -> rth::Result<()> {
-    let input = Tensor::from(42i64);
-    let scalar = input.f_item()?;
-    assert_eq!(input.f_internal_local_scalar_dense()?.to_int()?, 42);
-    drop(input);
-    assert_eq!(scalar.to_int()?, 42);
-    assert_eq!(Tensor::from(1.25f64).f_item()?.to_float()?, 1.25);
-    assert!(Tensor::from_slice(&[1i64, 2]).f_item().is_err());
-    Ok(())
-}
-
-#[test]
-fn generated_call_uses_the_expected_add_overload_and_tensor_options() -> rth::Result<()> {
-    let left = Tensor::f_zeros([2], (Kind::Int64, Device::Cpu))?;
-    let right = Tensor::from_slice(&[2i64, 3]);
-    assert!(left.f_add(&right)?.equal(&right));
-    let scaled = left.f_add_tensor_with_alpha(&right, 3i64)?;
-    assert!(scaled.equal(&Tensor::from_slice(&[6i64, 9])));
-    let mut out = Tensor::zeros_like(&left);
-    let result = left.f_add_out(&mut out, &right)?;
-    assert!(out.equal(&right));
-    assert!(result.equal(&out));
-    Ok(())
-}

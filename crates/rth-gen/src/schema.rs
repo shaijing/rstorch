@@ -47,6 +47,8 @@ pub(crate) struct DeclarationArg {
     pub access: Access,
     pub name: String,
     pub dynamic_type: String,
+    #[serde(rename = "type")]
+    pub cpp_type: Option<String>,
     #[serde(default)]
     pub is_nullable: bool,
     #[serde(default, rename = "default", deserialize_with = "present")]

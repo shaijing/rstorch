@@ -322,9 +322,8 @@ bool rth_read_stream_read(void *stream_ptr, uint8_t *buf, size_t size, size_t *n
 inline int64_t concrete_size(int64_t size) { return size; }
 inline int64_t concrete_size(const c10::SymInt& size) { return size.expect_int(); }
 
-struct TensorListDeleter {
-  void operator()(tensor *list) const noexcept;
-};
+#include "torch/owned_tensor_list.h"
+using TensorListDeleter = OwnedTensorListDeleter<torch::Tensor>;
 std::unique_ptr<tensor[], TensorListDeleter> pack_tensor_list(const std::vector<torch::Tensor>& tensors);
 
 std::vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len);

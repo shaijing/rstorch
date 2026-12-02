@@ -169,6 +169,7 @@ pub(crate) struct Function {
 }
 
 pub(crate) struct ArgumentPlan {
+    pub cpp_type: String,
     pub source: ParameterSource,
     pub passing: ArgumentPassing,
 }
@@ -181,7 +182,11 @@ pub(crate) enum ArgumentPassing {
 
 impl From<Arg> for ArgumentPlan {
     fn from(arg: Arg) -> Self {
-        Self { source: ParameterSource::Legacy, passing: ArgumentPassing::Explicit(arg) }
+        Self {
+            cpp_type: String::new(),
+            source: ParameterSource::Legacy,
+            passing: ArgumentPassing::Explicit(arg),
+        }
     }
 }
 

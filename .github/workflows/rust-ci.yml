@@ -72,3 +72,34 @@ jobs:
         with:
           command: clippy
           args: --examples --tests --all-features --all -- -D warnings
+
+  native-bindings:
+    name: Generated bindings (LibTorch ${{ matrix.libtorch }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - libtorch: "2.11.0"
+            cuda: ""
+          - libtorch: "2.12.0"
+            cuda: ""
+          - libtorch: "2.13.0"
+            cuda: ""
+          - libtorch: "2.15.0"
+            cuda: "cu132"
+    env:
+      RTH_LIBTORCH_VERSION: ${{ matrix.libtorch }}
+      CARGO_BUILD_JOBS: 2
+    steps:
+      - uses: actions/checkout@v4
+      - run: rustup toolchain install stable --profile minimal
+      - name: Compile generated shims and run binding contracts
+        env:
+          MATRIX_CUDA: ${{ matrix.cuda }}
+        run: |
+          if [ -n "$MATRIX_CUDA" ]; then
+            export TORCH_CUDA_VERSION="$MATRIX_CUDA"
+          fi
+          cargo +stable test -p rth --features download-libtorch --test generated_binding_contracts
+      - run: cargo +stable test -p rth-gen
