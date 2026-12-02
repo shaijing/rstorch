@@ -15,6 +15,8 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/autograd/saved_hooks.cpp",
     "cpp/torch/autograd/transforms.cpp",
     "cpp/torch/backends/context.cpp",
+    "cpp/torch/backends/accelerator.cpp",
+    "cpp/torch/backends/policy.cpp",
     "cpp/torch/cuda/context.cpp",
     "cpp/torch/cuda/runtime.cpp",
     "cpp/torch/cuda/event.cpp",

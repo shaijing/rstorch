@@ -4,8 +4,10 @@
 //! root re-exports the original bindings for compatibility. The generated
 //! ATen operators are available through [tensor::generated].
 
+pub mod accelerator;
 pub mod amp;
 pub mod autograd;
+pub mod backend_policy;
 pub mod backends;
 pub mod cuda;
 pub mod device;

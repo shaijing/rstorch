@@ -4,8 +4,10 @@ extern crate lazy_static;
 #[macro_use]
 pub mod utils;
 
+pub mod accelerator;
 pub mod amp;
 pub mod autograd;
+pub mod backends;
 pub mod checkpoint;
 pub mod cuda;
 mod device;
@@ -38,6 +40,7 @@ pub mod special;
 mod storage;
 mod tensor;
 
+pub use accelerator::{Accelerator, AcceleratorStream};
 pub use amp::autocast;
 pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};
 pub use cuda::{Cuda, CudaEvent, CudaStream};

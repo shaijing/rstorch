@@ -207,8 +207,11 @@ impl Tensor {
 
     /// Returns the device on which the input tensor is located.
     pub fn device(&self) -> Device {
-        let device = unsafe_torch!(at_device(self.c_tensor));
-        Device::from_c_int(device)
+        self.f_device().unwrap()
+    }
+
+    pub fn f_device(&self) -> Result<Device, RthError> {
+        Ok(Device::from_c_int(unsafe_torch_err!(at_device(self.c_tensor))))
     }
 
     /// Prints the input tensor.
@@ -479,8 +482,7 @@ impl Tensor {
     /// The representation will contain all the tensor element hence may be huge for
     /// large tensors.
     pub fn to_string(&self, lw: i64) -> Result<String, RthError> {
-        let s =
-            unsafe_torch_err!(ptr_to_string(rth_sys::at_to_string(self.c_tensor, lw as c_int)));
+        let s = unsafe_torch_err!(ptr_to_string(rth_sys::at_to_string(self.c_tensor, lw as c_int)));
         match s {
             None => Err(RthError::Kind("nullptr representation".to_string())),
             Some(s) => Ok(s),

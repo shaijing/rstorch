@@ -32,6 +32,15 @@ impl StreamHandle {
         })
     }
 
+    /// Takes ownership of a native c10 stream handle.
+    ///
+    /// # Safety
+    /// The pointer must be non-null and allocated by a stream constructor
+    /// in the native bridge. Ownership must be unique.
+    pub unsafe fn from_raw(handle: *mut C_stream) -> Self {
+        Self(handle)
+    }
+
     pub fn as_ptr(&self) -> *mut C_stream {
         self.0
     }

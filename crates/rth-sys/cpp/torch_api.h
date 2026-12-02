@@ -330,6 +330,7 @@ std::unique_ptr<tensor[], TensorListDeleter> pack_tensor_list(const std::vector<
 std::vector<torch::Tensor> of_carray_tensor(torch::Tensor **vs, int len);
 std::vector<torch::Scalar> of_carray_scalar(const scalar *values, int len);
 at::Device device_of_int(int d);
+int int_of_device(at::Device device);
 c10::List<c10::optional<torch::Tensor>> of_carray_tensor_opt(torch::Tensor **vs, int len);
 #endif
 #endif

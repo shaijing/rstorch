@@ -152,11 +152,8 @@ int at_scalar_type(tensor t) {
 }
 
 int at_device(tensor t) {
-  PROTECT(auto device = t->device(); if (device.type() == at::kCPU) return -1;
-          if (device.type() == at::kMPS) return -2;
-          if (device.type() == at::kVulkan) return -3;
-          if (device.type() == at::kCUDA) return device.index();)
-  return -2;
+  PROTECT(return int_of_device(t->device());)
+  return -5;
 }
 
 tensor at_get(tensor t, int index) {
