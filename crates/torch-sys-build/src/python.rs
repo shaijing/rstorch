@@ -1,7 +1,10 @@
 use crate::version_check;
 use anyhow::{Context, Result};
-use std::{env, path::PathBuf, process::Command};
-use tch_gen_declarations::LibTorchOs;
+use std::{
+    env,
+    path::{Path, PathBuf},
+    process::Command,
+};
 
 const PYTHON_PROBE: &str = r"
 import sys
@@ -42,17 +45,29 @@ pub(super) struct PythonProbe {
     pub cxx_standard: Option<u16>,
 }
 
+pub(super) fn virtualenv_python() -> Option<PathBuf> {
+    let executable = if cfg!(windows) { "Scripts/python.exe" } else { "bin/python" };
+    let manifest_dir = env::var_os("CARGO_MANIFEST_DIR").map(PathBuf::from);
+    println!("cargo:rerun-if-env-changed=VIRTUAL_ENV");
+    let active = env::var_os("VIRTUAL_ENV").map(PathBuf::from);
+    let python = manifest_dir
+        .iter()
+        .flat_map(|dir| dir.ancestors().map(|parent| parent.join(".venv")))
+        .chain(active)
+        .map(|dir| dir.join(executable))
+        .find(|path| path.is_file())?;
+    println!("cargo:rerun-if-changed={}", python.display());
+    Some(python)
+}
+
 pub(super) fn probe(
-    os: LibTorchOs,
+    python: Option<&Path>,
     python_extension: bool,
     use_pytorch: bool,
     expected_version: &str,
 ) -> Result<PythonProbe> {
-    let python = match os {
-        LibTorchOs::Windows => "python.exe",
-        _ if env::var_os("VIRTUAL_ENV").is_some() => "python",
-        _ => "python3",
-    };
+    let python =
+        python.unwrap_or_else(|| Path::new(if cfg!(windows) { "python.exe" } else { "python3" }));
     let mut command = Command::new(python);
     command.args(["-c", PYTHON_PROBE]);
     if python_extension {
@@ -64,7 +79,8 @@ pub(super) fn probe(
     let output = command.output().with_context(|| format!("error running {python:?}"))?;
     anyhow::ensure!(
         output.status.success(),
-        "{python} failed to probe LibTorch or Python headers: {}",
+        "{:?} failed to probe LibTorch or Python headers: {}",
+        python,
         String::from_utf8_lossy(&output.stderr).trim()
     );
     let mut probe = PythonProbe::default();

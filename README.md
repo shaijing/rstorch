@@ -48,11 +48,11 @@ just DECLARATIONS=crates/tch-gen-declarations/Declarations-v2.12.0.yaml GEN_DIR=
 This crate requires the C++ PyTorch library (libtorch) in version *v2.13.0* to be available on
 your system. You can either:
 
-- Use the system-wide libtorch installation (default).
+- Use PyTorch from the project's `.venv` (default). Run `uv sync --locked` from the workspace root to create it.
 - Install libtorch manually and let the build script know about it via the `LIBTORCH` environment variable.
-- Use a Python PyTorch install, to do this set `LIBTORCH_USE_PYTORCH=1`.
-- When a system-wide libtorch can't be found and `LIBTORCH` is not set, the
-  build script can download a pre-built binary version of libtorch by using
+- Use the system-wide libtorch installation when no virtual environment is available.
+- When automatic discovery finds neither a virtual environment nor a system-wide installation,
+  the build script can download a pre-built binary version of libtorch by using
   the `download-libtorch` feature. By default a CPU version is used. Set
   `TORCH_CUDA_VERSION=cu130` to request the CUDA 13.0 archive on Linux or
   Windows x86-64. Available builds depend on the LibTorch release and target.
@@ -64,20 +64,21 @@ library in `/usr/lib/libtorch.so`.
 
 ### Python PyTorch Install
 
-If the `LIBTORCH_USE_PYTORCH` environment variable is set, the active python
-interpreter is called to retrieve information about the torch python package.
-This version is then linked against.
+Cargo uses the Python interpreter in the project's `.venv` without requiring activation.
+If that interpreter is absent, Cargo checks the active environment (`VIRTUAL_ENV`).
+Set `LIBTORCH` to select a standalone installation, or set
+`LIBTORCH_USE_PYTORCH=1` to explicitly select PyTorch, using Python from `PATH`
+if neither virtual environment is available.
 
 ### C++ compilation database
 
 Set `TCH_COMPILE_COMMANDS` to an absolute output path to record the C++
 compiler invocations used by `torch-sys`, including its generated bindings.
-For example, with the project's Python virtual environment active, run from
-the workspace root:
+For example, run from the workspace root:
 
 ```bash
 mkdir -p target
-LIBTORCH_USE_PYTORCH=1 TCH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
+TCH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
   cargo check --locked -p torch-sys
 ```
 

@@ -10,7 +10,8 @@ const NO_DOWNLOAD_ERROR_MESSAGE: &str = r"
 Cannot find a libtorch install, you can either:
 - Install libtorch manually and set the LIBTORCH environment variable to appropriate path.
 - Use a system wide install in /usr/lib/libtorch.so.
-- Use a Python environment with PyTorch installed by setting LIBTORCH_USE_PYTORCH=1
+- Install PyTorch in the project's .venv or an active virtual environment.
+- Use PyTorch from the Python interpreter on PATH by setting LIBTORCH_USE_PYTORCH=1.
 
 See the readme for more details:
 https://github.com/LaurentMazare/tch-rs/blob/main/README.md
@@ -181,7 +182,8 @@ impl<'a> Builder<'a> {
             check_root_version(root, self.release.number)?;
         }
         let mut libtorch_include_dirs = if self.python_extension {
-            python::probe(os, true, false, self.release.number)?.include_dirs
+            let interpreter = python::virtualenv_python();
+            python::probe(interpreter.as_deref(), true, false, self.release.number)?.include_dirs
         } else {
             Vec::new()
         };
@@ -218,9 +220,12 @@ fn discover_installation(
     target_os: &str,
     os: LibTorchOs,
 ) -> Result<LibTorchInstallation> {
-    let use_pytorch = env_var_rerun("LIBTORCH_USE_PYTORCH").is_ok();
+    let explicit_pytorch = env_var_rerun("LIBTORCH_USE_PYTORCH").is_ok();
+    let standalone_root = env_var_rerun("LIBTORCH").ok().map(PathBuf::from);
+    let interpreter = python::virtualenv_python();
+    let use_pytorch = explicit_pytorch || (standalone_root.is_none() && interpreter.is_some());
     let python = if python_extension || use_pytorch {
-        python::probe(os, python_extension, use_pytorch, release.number)?
+        python::probe(interpreter.as_deref(), python_extension, use_pytorch, release.number)?
     } else {
         python::PythonProbe::default()
     };
@@ -232,7 +237,10 @@ fn discover_installation(
             python.cxx11_abi.context("PyTorch did not report a C++11 ABI setting")?,
         )
     } else {
-        let root = prepare_libtorch_dir(target_os, release)?;
+        let root = match standalone_root {
+            Some(root) => root,
+            None => prepare_libtorch_dir(target_os, release)?,
+        };
         check_root_version(&root, release.number)?;
         let includes =
             env_var_rerun("LIBTORCH_INCLUDE").map(PathBuf::from).unwrap_or_else(|_| root.clone());
@@ -260,9 +268,6 @@ fn discover_installation(
 }
 
 fn prepare_libtorch_dir(target_os: &str, release: &LibTorch) -> Result<PathBuf> {
-    if let Ok(libtorch) = env_var_rerun("LIBTORCH") {
-        return Ok(PathBuf::from(libtorch));
-    }
     if target_os == "linux" && Path::new("/usr/lib/libtorch.so").exists() {
         return Ok(PathBuf::from("/usr"));
     }
