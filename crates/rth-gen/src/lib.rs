@@ -1,10 +1,13 @@
 //! Generates the ATen bridges from PyTorch operator declarations.
 
+mod abi;
 mod args;
 mod model;
+mod plan;
+mod schema;
 
 use args::rust_name;
-use model::{Arg, Function, ReturnItem, Returns};
+use model::{Function, ReturnItem, Returns};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -55,11 +58,15 @@ impl<'a> Bindings<'a> {
         let mut header = format!("{CPP_HEADER}#pragma once\n");
         let mut rust = format!("{RUST_HEADER}{FFI_IMPORTS}");
         for (name, functions) in self.groups() {
-            let (source, declarations) = cpp(name, functions);
+            let bridges: Vec<_> = functions
+                .iter()
+                .map(|&(symbol, function)| (symbol, function, abi::Signature::lower(function)))
+                .collect();
+            let (source, declarations) = cpp(name, &bridges);
             write(out, &format!("torch_api_generated/{name}.cpp"), &source)?;
             write(out, &format!("torch_api_generated/{name}.h"), &declarations)?;
             writeln!(header, "#include \"torch_api_generated/{name}.h\"").unwrap();
-            write_rust_group(out, &mut rust, "c_generated", name, &ffi(functions))?;
+            write_rust_group(out, &mut rust, "c_generated", name, &ffi(&bridges))?;
         }
         write(out, "torch_api_generated.h", &header)?;
         write(out, "c_generated.rs", &rust)?;
@@ -97,7 +104,7 @@ impl<'a> Bindings<'a> {
 
 /// Write the C++ bridge and Rust FFI module to a Cargo build output directory.
 pub fn generate_sys(declarations: &str, out: &Path) -> Result {
-    Bindings::new(&model::functions(declarations)?).write_sys(out)
+    Bindings::new(&plan::functions(declarations)?).write_sys(out)
 }
 
 /// List the generated C++ sources for the native build.
@@ -107,7 +114,7 @@ pub fn cpp_sources(out: &Path) -> impl Iterator<Item = PathBuf> + '_ {
 
 /// Generate the C++ bridge and Rust bindings from one PyTorch declarations snapshot.
 pub fn generate(declarations: &str, out: &Path) -> Result {
-    let functions = model::functions(declarations)?;
+    let functions = plan::functions(declarations)?;
     let bindings = Bindings::new(&functions);
     bindings.write_sys(out)?;
     bindings.write_rth(out)?;
@@ -128,7 +135,7 @@ pub fn generate(declarations: &str, out: &Path) -> Result {
 
 /// Write the tensor API modules to a Cargo build output directory.
 pub fn generate_rth(declarations: &str, out: &Path) -> Result {
-    Bindings::new(&model::functions(declarations)?).write_rth(out)
+    Bindings::new(&plan::functions(declarations)?).write_rth(out)
 }
 
 fn write_rust_group(
@@ -154,13 +161,13 @@ fn write(out: &Path, name: &str, contents: &str) -> io::Result<()> {
 }
 
 impl Returns {
-    fn primitive(&self) -> (&'static str, &'static str, &'static str) {
+    fn primitive(&self) -> &'static str {
         match self {
-            Self::Bool => ("int", "c_int", "bool"),
-            Self::Int64 => ("int64_t", "i64", "i64"),
-            Self::Double => ("double", "f64", "f64"),
-            Self::Kind => ("int", "c_int", "Kind"),
-            Self::QScheme => ("int", "c_int", "crate::QScheme"),
+            Self::Bool => "bool",
+            Self::Int64 => "i64",
+            Self::Double => "f64",
+            Self::Kind => "Kind",
+            Self::QScheme => "crate::QScheme",
             _ => unreachable!("expected a primitive return type"),
         }
     }
@@ -173,10 +180,10 @@ impl Returns {
             Self::Fixed(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
             Self::Dynamic => "Vec<Tensor>".into(),
             Self::Tuple(fields) => {
-                let types = fields.iter().map(|field| field.types().2).collect::<Vec<_>>();
+                let types = fields.iter().map(|field| field.rust()).collect::<Vec<_>>();
                 format!("({})", types.join(", "))
             }
-            primitive => primitive.primitive().2.into(),
+            primitive => primitive.primitive().into(),
         };
         if fallible {
             format!(" -> Result<{ty}, RthError>")
@@ -187,34 +194,36 @@ impl Returns {
 }
 
 impl ReturnItem {
-    fn types(self) -> (&'static str, &'static str, &'static str) {
+    fn rust(self) -> &'static str {
         match self {
-            Self::Tensor => ("tensor *", "*mut *mut CTensor", "Tensor"),
-            Self::TensorList => ("tensor **", "*mut *mut *mut CTensor", "Vec<Tensor>"),
-            Self::Int64 => ("int64_t *", "*mut i64", "i64"),
+            Self::Tensor => "Tensor",
+            Self::TensorList => "Vec<Tensor>",
+            Self::Int64 => "i64",
         }
     }
 }
 
-fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
+type Bridge<'a> = (&'a str, &'a Function, abi::Signature);
+
+fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
     let mut source = format!("{CPP_HEADER}#include \"{shard}.h\"\n\n");
     let mut header =
         format!("{CPP_HEADER}#pragma once\n#include \"torch_api.h\"\n\nextern \"C\" {{\n");
-    for &(name, f) in functions {
-        let args = f.args.iter().map(Arg::cpp_decl).collect::<Vec<_>>().join(", ");
+    for (name, f, signature) in bridges {
+        writeln!(header, "{};", signature.cpp(name, false)).unwrap();
+        let definition = signature.cpp(name, true);
         let call = f.cpp_call();
         match &f.returns {
             Returns::Void => {
-                writeln!(header, "void atg_{name}({args});").unwrap();
-                writeln!(source, "void atg_{name}({args}) {{\n  PROTECT(").unwrap();
+                writeln!(source, "{definition} {{\n  PROTECT(").unwrap();
                 if f.name == "record_stream" {
                     source.push_str("    TORCH_CHECK(self->defined() && self->device() == s->device(), \"record_stream requires a tensor on the stream device\");\n");
                 }
                 writeln!(source, "    {call};\n  )\n}}\n").unwrap();
             }
             Returns::Fixed(n) => {
-                writeln!(header, "void atg_{name}(tensor *, {args});").unwrap();
-                writeln!(source, "void atg_{name}(tensor *out__, {args}) {{\n  PROTECT(\n    auto outputs__ = {call};").unwrap();
+                writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs__ = {call};")
+                    .unwrap();
                 if *n == 1 {
                     source.push_str("    out__[0] = new torch::Tensor(outputs__);\n");
                 } else {
@@ -234,28 +243,13 @@ fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
                 source.push_str("  )\n}\n\n");
             }
             Returns::Dynamic => {
-                writeln!(header, "tensor *atg_{name}({args});").unwrap();
-                writeln!(
-                    source,
-                    "tensor *atg_{name}({args}) {{\n  PROTECT(\n    auto outputs__ = {call};"
-                )
-                .unwrap();
+                writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs__ = {call};")
+                    .unwrap();
                 source.push_str("    return pack_tensor_list(outputs__).release();\n  )\n  return nullptr;\n}\n\n");
             }
             Returns::Tuple(fields) => {
-                let decl = fields
-                    .iter()
-                    .enumerate()
-                    .map(|(i, field)| format!("{}out_{i}", field.types().0))
-                    .chain(std::iter::once(args))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                writeln!(header, "void atg_{name}({decl});").unwrap();
-                writeln!(
-                    source,
-                    "void atg_{name}({decl}) {{\n  PROTECT(\n    auto outputs = {call};"
-                )
-                .unwrap();
+                writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs = {call};")
+                    .unwrap();
                 for (i, field) in fields.iter().enumerate() {
                     let result = match field {
                         ReturnItem::Tensor => {
@@ -278,14 +272,16 @@ fn cpp(shard: &str, functions: &FunctionGroup<'_>) -> (String, String) {
                 source.push_str("  )\n}\n\n");
             }
             primitive => {
-                let (ty, _, _) = primitive.primitive();
                 let value = if matches!(primitive, Returns::Kind | Returns::QScheme) {
                     format!("static_cast<int>({call})")
                 } else {
                     call
                 };
-                writeln!(header, "{ty} atg_{name}({args});").unwrap();
-                writeln!(source, "{ty} atg_{name}({args}) {{\n  PROTECT(\n    return {value};\n  )\n  return 0;\n}}\n").unwrap();
+                writeln!(
+                    source,
+                    "{definition} {{\n  PROTECT(\n    return {value};\n  )\n  return 0;\n}}\n"
+                )
+                .unwrap();
             }
         }
     }
@@ -299,33 +295,10 @@ use libc::c_int;
 
 "#;
 
-fn ffi(functions: &FunctionGroup<'_>) -> String {
+fn ffi(bridges: &[Bridge<'_>]) -> String {
     let mut out = format!("{RUST_HEADER}unsafe extern \"C\" {{\n");
-    for &(name, f) in functions {
-        let args = f.args.iter().map(Arg::ffi_decl).collect::<Vec<_>>().join(", ");
-        match &f.returns {
-            Returns::Void => writeln!(out, "    pub fn atg_{name}({args});"),
-            Returns::Fixed(_) => {
-                writeln!(out, "    pub fn atg_{name}(out__: *mut *mut CTensor, {args});")
-            }
-            Returns::Dynamic => {
-                writeln!(out, "    pub fn atg_{name}({args}) -> *mut *mut CTensor;")
-            }
-            Returns::Tuple(fields) => {
-                let decl = fields
-                    .iter()
-                    .enumerate()
-                    .map(|(i, field)| format!("out_{i}: {}", field.types().1))
-                    .chain(std::iter::once(args))
-                    .collect::<Vec<_>>()
-                    .join(", ");
-                writeln!(out, "    pub fn atg_{name}({decl});")
-            }
-            primitive => {
-                writeln!(out, "    pub fn atg_{name}({args}) -> {};", primitive.primitive().1)
-            }
-        }
-        .unwrap();
+    for (name, _, signature) in bridges {
+        writeln!(out, "{};", signature.rust(name)).unwrap();
     }
     out.push_str("}\n");
     out
@@ -390,7 +363,10 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
             .unwrap();
         if fallible {
             for arg in &f.args {
-                if matches!(arg.ty, model::Type::DoubleOption | model::Type::Int64Option) {
+                if matches!(
+                    arg.ty,
+                    model::BindingType::DoubleOption | model::BindingType::Int64Option
+                ) {
                     let name = rust_name(&arg.name);
                     writeln!(out, "        let {name} = {name}.into();").unwrap();
                 }
@@ -475,10 +451,10 @@ fn write_namespaces<'a>(
     let mut windows = Vec::new();
     for &(name, function) in functions {
         let Some((module, operator)) = namespace_operator(name) else { continue };
-        if module == "signal" {
-            if let Some(window) = operator.strip_suffix("_window") {
-                windows.push(window);
-            }
+        if module == "signal"
+            && let Some(window) = operator.strip_suffix("_window")
+        {
+            windows.push(window);
         }
         let operator = rust_name(operator);
         let out = modules.entry(module).or_default();

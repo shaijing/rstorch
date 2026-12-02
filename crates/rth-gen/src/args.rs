@@ -1,4 +1,4 @@
-use crate::model::{Arg, Function, Type::*};
+use crate::model::{Arg, BindingType::*, CallTarget, Function};
 use std::borrow::Cow;
 
 pub(crate) fn rust_name(name: &str) -> String {
@@ -19,34 +19,6 @@ pub(crate) fn rust_name(name: &str) -> String {
 }
 
 impl Arg {
-    pub fn cpp_decl(&self) -> String {
-        let n = &self.name;
-        let ty = match self.ty {
-            IntList | IntListOption => "int64_t",
-            DoubleList => "double",
-            TensorOptList | TensorList => "tensor",
-            ScalarList => "const scalar",
-            Bool | Device | ScalarType | ScalarTypeOption => return format!("int {n}"),
-            DeviceIndex => return format!("int8_t {n}"),
-            DeviceOption | BoolOption => return format!("int {n}"),
-            Storage => return format!("storage {n}"),
-            MemoryFormat | RequiredMemoryFormat => return format!("int8_t {n}"),
-            BoolArray(_) => return format!("const uint8_t *{n}"),
-            Generator => return format!("generator {n}"),
-            Stream => return format!("torch_stream {n}"),
-            Int64 => return format!("int64_t {n}"),
-            Double => return format!("double {n}"),
-            Tensor | TensorOption => return format!("tensor {n}"),
-            Scalar | ScalarOption => return format!("scalar {n}"),
-            Layout | LayoutOption => return format!("int8_t {n}"),
-            TensorOptions => return format!("int {n}_kind, int {n}_device"),
-            Str => return format!("char* {n}_ptr, int {n}_len"),
-            Int64Option => return format!("int64_t {n}_v, uint8_t {n}_null"),
-            DoubleOption => return format!("double {n}_v, uint8_t {n}_null"),
-        };
-        format!("{ty} *{n}_data, int {n}_len")
-    }
-
     fn cpp_arg(&self) -> String {
         let n = &self.name;
         match self.ty {
@@ -83,34 +55,6 @@ impl Arg {
             Device => format!("device_of_int({n})"),
             Int64 | Double => n.clone(),
         }
-    }
-
-    pub fn ffi_decl(&self) -> String {
-        let n = &self.name;
-        let ty = match self.ty {
-            Bool | BoolOption | Device | DeviceOption | ScalarType | ScalarTypeOption => "c_int",
-            DeviceIndex => "i8",
-            Storage => "*const C_storage",
-            Layout | LayoutOption | MemoryFormat | RequiredMemoryFormat => "i8",
-            BoolArray(_) => "*const u8",
-            Generator => "*mut C_generator",
-            Stream => "*const C_stream",
-            Int64 => "i64",
-            Double => "f64",
-            Tensor | TensorOption => "*mut CTensor",
-            Scalar | ScalarOption => "*mut C_scalar",
-            Str => return format!("{n}_ptr: *const u8, {n}_len: c_int"),
-            IntList | IntListOption => return format!("{n}_data: *const i64, {n}_len: c_int"),
-            DoubleList => return format!("{n}_data: *const f64, {n}_len: c_int"),
-            TensorList | TensorOptList => {
-                return format!("{n}_data: *const *mut CTensor, {n}_len: c_int")
-            }
-            ScalarList => return format!("{n}_data: *const *mut C_scalar, {n}_len: c_int"),
-            Int64Option => return format!("{n}_v: i64, {n}_null: i8"),
-            DoubleOption => return format!("{n}_v: f64, {n}_null: i8"),
-            TensorOptions => return format!("{n}_kind: c_int, {n}_device: c_int"),
-        };
-        format!("{n}_: {ty}")
     }
 
     fn rust_decl(&self) -> String {
@@ -194,14 +138,13 @@ impl Arg {
 
 impl Function {
     pub fn cpp_call(&self) -> String {
-        let (scope, args) = if self.method {
-            let (head, tail) = self.args.split_first().expect("C++ method receiver");
-            (format!("{}->", head.name), tail)
-        } else if matches!(self.name.as_str(), "normal" | "normal_out") {
-            // The torch factory overload hides the tensor overloads in namespace at.
-            ("at::".into(), self.args.as_slice())
-        } else {
-            ("torch::".into(), self.args.as_slice())
+        let (scope, args) = match self.call {
+            CallTarget::TensorMethod => {
+                let (head, tail) = self.args.split_first().expect("C++ method receiver");
+                (format!("{}->", head.name), tail)
+            }
+            CallTarget::AtNamespace => ("at::".into(), self.args.as_slice()),
+            CallTarget::TorchNamespace => ("torch::".into(), self.args.as_slice()),
         };
         let args = args.iter().map(Arg::cpp_arg).collect::<Vec<_>>().join(", ");
         format!("{scope}{}({args})", self.name)
