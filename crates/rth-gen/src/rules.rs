@@ -38,15 +38,29 @@ impl Binding<'_> {
     }
 }
 
-/// A rewrite applied after generic lowering and before code generation.
+/// A dispatcher overload and the Rust variant being considered for export.
+pub struct Candidate<'a> {
+    pub operator: &'a str,
+    pub overload: &'a str,
+    pub variant: Option<&'a str>,
+}
+
+/// A selection policy, an IR rewrite, or both.
 pub trait Rule {
     fn name(&self) -> &'static str;
+
+    /// Amend the selection policy before generic lowering.
+    fn select(&self, _candidate: &Candidate<'_>, selected: bool) -> bool {
+        selected
+    }
 
     fn matches(&self, _binding: &Binding<'_>) -> bool {
         true
     }
 
-    fn run(&self, binding: &mut Binding<'_>) -> Result<(), String>;
+    fn run(&self, _binding: &mut Binding<'_>) -> Result<(), String> {
+        Ok(())
+    }
 }
 
 /// The default rules followed by any caller-supplied rules in registration order.
@@ -56,13 +70,17 @@ pub struct RulePipeline {
 
 impl Default for RulePipeline {
     fn default() -> Self {
-        Self { rules: vec![Box::new(Numel)] }
+        Self { rules: vec![Box::new(TensorMetadata)] }
     }
 }
 
 impl RulePipeline {
     pub fn add(&mut self, rule: impl Rule + 'static) {
         self.rules.push(Box::new(rule));
+    }
+
+    pub(crate) fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        self.rules.iter().fold(selected, |selected, rule| rule.select(candidate, selected))
     }
 
     pub(crate) fn run(&self, mut binding: Binding<'_>) -> Result<(), String> {
@@ -90,20 +108,41 @@ pub(crate) fn verify(function: &Function) -> Result<(), String> {
     function.returns.verify(&function.arguments).map_err(str::to_owned)
 }
 
-struct Numel;
+struct TensorMetadata;
 
-impl Rule for Numel {
+impl Rule for TensorMetadata {
     fn name(&self) -> &'static str {
-        "numel-usize"
+        "tensor-metadata"
+    }
+
+    fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        selected
+            || matches!(
+                (candidate.operator, candidate.overload, candidate.variant),
+                ("dim" | "is_contiguous", "", None)
+                    | ("is_contiguous", "memory_format", Some("memory_format"))
+            )
     }
 
     fn matches(&self, binding: &Binding<'_>) -> bool {
-        binding.operator() == "numel" && binding.overload().is_empty()
+        binding.overload().is_empty()
+            && binding.variant().is_none()
+            && matches!(binding.operator(), "numel" | "dim" | "is_contiguous")
     }
 
     fn run(&self, binding: &mut Binding<'_>) -> Result<(), String> {
-        binding.return_checked_usize();
-        binding.set_rust_doc("Returns the total number of elements in the tensor.");
+        let doc = match binding.operator() {
+            "numel" => {
+                binding.return_checked_usize();
+                "Returns the total number of elements in the tensor."
+            }
+            "dim" => {
+                binding.return_checked_usize();
+                "Returns the number of dimensions in the tensor."
+            }
+            _ => "Returns whether the tensor is contiguous in the default memory format.",
+        };
+        binding.set_rust_doc(doc);
         Ok(())
     }
 }
@@ -111,33 +150,37 @@ impl Rule for Numel {
 pub(crate) fn add_fallbacks(
     declarations: &mut Vec<Declaration>,
 ) -> Result<(), Box<dyn std::error::Error>> {
-    if !declarations
-        .iter()
-        .any(|decl| decl.operator_name == "numel" && decl.overload_name.is_empty())
+    // PyTorch 2.11 omits these schemas. TensorBase exposes the same C++ members.
+    for (name, schema_type, cpp_type) in
+        [("numel", "int", "int64_t"), ("dim", "int", "int64_t"), ("is_contiguous", "bool", "bool")]
     {
-        declarations.extend(schema::parse(NUMEL_FALLBACK)?);
+        if declarations
+            .iter()
+            .any(|decl| decl.operator_name == name && decl.overload_name.is_empty())
+        {
+            continue;
+        }
+        declarations.extend(schema::parse(&format!(
+            r#"
+- name: {name}
+  operator_name: {name}
+  overload_name: ""
+  deprecated: false
+  method_of: [Tensor]
+  schema_string: aten::{name}(Tensor self) -> {schema_type}
+  arguments:
+  - {{name: self, dynamic_type: "at::Tensor", type: "const at::Tensor &"}}
+  returns:
+  - {{dynamic_type: "{cpp_type}", type: "{cpp_type}"}}
+"#
+        ))?);
     }
     Ok(())
 }
 
-// PyTorch 2.11 omits aten::numel from Declarations.yaml. TensorBase still
-// exposes the same C++ member, so supply the input consumed by the normal rule.
-const NUMEL_FALLBACK: &str = r#"
-- name: numel
-  operator_name: numel
-  overload_name: ""
-  deprecated: false
-  method_of: [Tensor]
-  schema_string: aten::numel(Tensor self) -> int
-  arguments:
-  - {name: self, dynamic_type: "at::Tensor", type: "const at::Tensor &"}
-  returns:
-  - {dynamic_type: "int64_t", type: "int64_t"}
-"#;
-
 #[cfg(test)]
 mod tests {
-    use super::{Binding, Rule, RulePipeline};
+    use super::{Binding, Candidate, Rule, RulePipeline};
     use crate::plan::functions_with_rules;
 
     struct DocumentNumel(&'static str);
@@ -165,6 +208,28 @@ mod tests {
         let bindings = functions_with_rules("[]", &pipeline, None).unwrap();
         assert_eq!(bindings["numel"].rust_doc.as_deref(), Some("Second doc"));
         assert_eq!(bindings["grad"].rust_doc, None);
+    }
+
+    struct ExcludeDefaultContiguity;
+
+    impl Rule for ExcludeDefaultContiguity {
+        fn name(&self) -> &'static str {
+            "exclude-default-contiguity"
+        }
+
+        fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+            selected && !(candidate.operator == "is_contiguous" && candidate.overload.is_empty())
+        }
+    }
+
+    #[test]
+    fn caller_selection_rule_can_exclude_one_overload_before_lowering() {
+        let mut pipeline = RulePipeline::default();
+        pipeline.add(ExcludeDefaultContiguity);
+        let bindings =
+            functions_with_rules(rth_gen_declarations::DECLARATIONS, &pipeline, None).unwrap();
+        assert!(!bindings.contains_key("is_contiguous"));
+        assert!(bindings.contains_key("is_contiguous_with_memory_format"));
     }
 
     struct InvalidReturn;

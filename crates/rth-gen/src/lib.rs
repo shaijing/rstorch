@@ -6,7 +6,7 @@ mod model;
 mod plan;
 mod rules;
 
-pub use rules::{Binding, Rule, RulePipeline};
+pub use rules::{Binding, Candidate, Rule, RulePipeline};
 mod schema;
 mod schema_ast;
 
@@ -710,6 +710,17 @@ mod regression {
                 abi::Signature::lower(numel).rust("numel"),
                 "    pub fn atg_numel(self_: *mut CTensor) -> i64",
             );
+
+            let dim = &bindings["dim"];
+            assert_eq!(dim.returns.rust(true), " -> Result<usize, RthError>");
+            assert_eq!(dim.cpp_call(), "self->dim()");
+            let contiguous = &bindings["is_contiguous"];
+            assert_eq!(contiguous.returns.rust(false), " -> bool");
+            assert_eq!(contiguous.cpp_call(), "self->is_contiguous()");
+            if release.number != "2.11.0" {
+                let format = &bindings["is_contiguous_with_memory_format"];
+                assert!(format.args().any(|arg| arg.name == "memory_format"));
+            }
 
             let view = &bindings["view"];
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));

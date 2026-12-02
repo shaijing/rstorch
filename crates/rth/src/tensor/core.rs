@@ -64,11 +64,6 @@ impl Tensor {
         self.c_tensor
     }
 
-    /// Returns the number of dimension of the tensor.
-    pub fn dim(&self) -> usize {
-        unsafe_torch!(at_dim(self.c_tensor))
-    }
-
     /// Returns the shape of the input tensor.
     pub fn size(&self) -> Vec<i64> {
         self.dimensions(0)
@@ -271,11 +266,6 @@ impl Tensor {
     /// Returns true if the tensor is sparse.
     pub fn is_sparse(&self) -> bool {
         unsafe_torch!(at_is_sparse(self.c_tensor) != 0)
-    }
-
-    // Returns true if the tensor if contiguous
-    pub fn is_contiguous(&self) -> bool {
-        unsafe_torch!(at_is_contiguous(self.c_tensor) != 0)
     }
 
     /// Copies `numel` elements from `self` to `dst`.

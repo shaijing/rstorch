@@ -82,3 +82,18 @@ fn generated_numel_covers_scalar_empty_and_noncontiguous_tensors() -> rth::Resul
     }
     Ok(())
 }
+
+#[test]
+fn generated_dim_and_is_contiguous_preserve_tensor_methods() -> rth::Result<()> {
+    let scalar = Tensor::from(1i64);
+    let dense = Tensor::zeros([2, 3], (Kind::Int64, Device::Cpu));
+    let transposed = dense.transpose(0, 1);
+
+    assert_eq!(scalar.dim(), 0);
+    assert_eq!(dense.f_dim()?, 2);
+    assert_eq!(transposed.dim(), 2);
+    assert!(scalar.is_contiguous());
+    assert!(dense.f_is_contiguous()?);
+    assert!(!transposed.is_contiguous());
+    Ok(())
+}

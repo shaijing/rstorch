@@ -4,7 +4,7 @@ use crate::model::{
     Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
     ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
 };
-use crate::rules::{self, Binding, RulePipeline};
+use crate::rules::{self, Binding, Candidate, RulePipeline};
 use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
 use std::fmt::Write as _;
@@ -100,7 +100,7 @@ fn variants(
     let mut operators = Vec::new();
     for expanded in [None].into_iter().chain(option.map(Some)) {
         let mut defaults = report.is_some().then(Vec::new);
-        let mut result = lower(declaration.clone(), expanded, defaults.as_mut());
+        let mut result = lower(declaration.clone(), expanded, pipeline, defaults.as_mut());
         if let Ok(operator) = &mut result {
             let identity = || format!("{} (overload {:?})", operator.name, operator.overload);
             rules::verify(&operator.function)
@@ -143,15 +143,15 @@ fn variants(
 fn lower(
     declaration: Declaration,
     expanded: Option<&str>,
+    pipeline: &RulePipeline,
     mut defaults: Option<&mut Vec<(String, String, &'static str)>>,
 ) -> Result<Operator, String> {
     if declaration.deprecated {
         return Err("deprecated declaration".into());
     }
-    if (EXCLUDED_FUNCTIONS.contains(&declaration.name.as_str())
+    let excluded = (EXCLUDED_FUNCTIONS.contains(&declaration.name.as_str())
         && !(expanded == Some("non_blocking")
-            || expanded == Some("memory_format")
-                && matches!(declaration.name.as_str(), "clone" | "is_contiguous")))
+            || expanded == Some("memory_format") && declaration.name == "clone"))
         || EXCLUDED_PREFIXES.iter().any(|prefix| declaration.name.starts_with(prefix))
         || (![
             "_flash_attention_forward",
@@ -161,8 +161,13 @@ fn lower(
             "_padded_dense_to_jagged_forward",
         ]
         .contains(&declaration.name.as_str())
-            && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix)))
-    {
+            && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix)));
+    let candidate = Candidate {
+        operator: &declaration.operator_name,
+        overload: &declaration.overload_name,
+        variant: expanded,
+    };
+    if !pipeline.select(&candidate, !excluded) {
         return Err("excluded by operator selection policy".into());
     }
 
