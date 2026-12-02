@@ -9,6 +9,7 @@ pub mod autograd;
 pub mod checkpoint;
 pub mod cuda;
 mod device;
+pub mod distributed;
 pub mod distributions;
 mod error;
 pub mod fft;

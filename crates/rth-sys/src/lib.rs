@@ -9,6 +9,7 @@ pub mod autograd;
 pub mod backends;
 pub mod cuda;
 pub mod device;
+pub mod distributed;
 mod error;
 pub mod func;
 pub mod interop;

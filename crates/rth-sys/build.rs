@@ -20,6 +20,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/cuda/event.cpp",
     "cpp/torch/cuda/stream.cpp",
     "cpp/torch/device.cpp",
+    "cpp/torch/distributed.cpp",
     "cpp/torch/error.cpp",
     "cpp/torch/interop.cpp",
     "cpp/torch/jit/graph_executor.cpp",
@@ -77,11 +78,36 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .include("cpp/third_party")
         .files(CPP_SOURCES)
         .files(rth_gen::cpp_sources(&out_dir));
+    println!("cargo:rerun-if-env-changed=RTH_DISABLE_GLOO");
+    println!("cargo:rerun-if-env-changed=RTH_DISABLE_NCCL");
+    println!("cargo:rerun-if-env-changed=RTH_NCCL_INCLUDE_DIR");
+    if env::var_os("RTH_DISABLE_GLOO").is_none() {
+        build.define("USE_C10D_GLOO", None);
+    }
     let cuda_runtime =
         if has_library(installation, "torch_cuda") && has_library(installation, "c10_cuda") {
             let headers = cuda_headers(installation)?;
             if let Some(headers) = &headers {
                 build.includes(headers).define("RTH_CUDA_RUNTIME", None);
+                if env::var("CARGO_CFG_TARGET_OS").as_deref() == Ok("linux")
+                    && env::var_os("RTH_DISABLE_NCCL").is_none()
+                {
+                    let packaged = installation
+                        .libtorch_lib_dir
+                        .ancestors()
+                        .nth(2)
+                        .map(|dir| dir.join("nvidia/nccl/include"));
+                    let configured = env::var_os("RTH_NCCL_INCLUDE_DIR").map(PathBuf::from);
+                    if let Some(path) = configured
+                        .into_iter()
+                        .chain(packaged)
+                        .chain(headers.iter().cloned())
+                        .chain([PathBuf::from("/usr/include")])
+                        .find(|path| path.join("nccl.h").is_file())
+                    {
+                        build.include(path).define("USE_C10D_NCCL", None);
+                    }
+                }
             }
             headers.is_some()
         } else {
