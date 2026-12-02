@@ -1,7 +1,7 @@
 //! Gradient and gradient-tracking controls.
 
 mod backward;
-mod callback;
+pub(crate) mod callback;
 mod function;
 mod grad_mode;
 mod saved_hooks;

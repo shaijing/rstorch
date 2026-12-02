@@ -3,9 +3,9 @@ use crate::utils::{path_to_cstring, ptr_to_string};
 use crate::{nn::Path, RthError, Tensor};
 use crate::{Device, Kind};
 use libc::{c_int, c_void};
+use rth_sys::*;
 use std::borrow::Borrow;
 use std::convert::TryFrom;
-use rth_sys::*;
 
 /// Argument and output values for JIT models. These represent arbitrary values,
 /// e.g. tensors, atomic values, pairs of values, etc.
@@ -243,9 +243,26 @@ impl From<&str> for IValue {
     }
 }
 
+#[repr(transparent)]
+pub(crate) struct OwnedIValue(pub(crate) *mut CIValue);
+
+impl OwnedIValue {
+    pub(crate) fn into_value(self) -> Result<IValue, RthError> {
+        IValue::from_c(std::mem::ManuallyDrop::new(self).0)
+    }
+}
+
+impl Drop for OwnedIValue {
+    fn drop(&mut self) {
+        if !self.0.is_null() {
+            unsafe { ati_free(self.0) };
+        }
+    }
+}
+
 impl IValue {
     #![allow(unused_unsafe)]
-    pub(super) fn to_c(&self) -> Result<*mut CIValue, RthError> {
+    pub(crate) fn to_c(&self) -> Result<*mut CIValue, RthError> {
         let c = unsafe_torch_err!(match self {
             IValue::Tensor(tensor) => ati_tensor(tensor.c_tensor),
             IValue::Int(i) => ati_int(*i),
@@ -253,21 +270,14 @@ impl IValue {
             IValue::Double(f) => ati_double(*f),
             IValue::Bool(b) => ati_bool(i32::from(*b)),
             IValue::Tuple(v) => {
-                let v = v.iter().map(Self::to_c).collect::<Result<Vec<_>, RthError>>()?;
-                let tuple = ati_tuple(v.as_ptr(), v.len() as c_int);
-                for x in v {
-                    ati_free(x);
-                }
-
-                tuple
+                let args =
+                    v.iter().map(|v| v.to_c().map(OwnedIValue)).collect::<Result<Vec<_>, _>>()?;
+                ati_tuple(args.as_ptr().cast(), args.len() as c_int)
             }
             IValue::GenericList(v) => {
-                let v = v.iter().map(Self::to_c).collect::<Result<Vec<_>, RthError>>()?;
-                let list = ati_generic_list(v.as_ptr(), v.len() as c_int);
-                for x in v {
-                    ati_free(x);
-                }
-                list
+                let args =
+                    v.iter().map(|v| v.to_c().map(OwnedIValue)).collect::<Result<Vec<_>, _>>()?;
+                ati_generic_list(args.as_ptr().cast(), args.len() as c_int)
             }
             IValue::IntList(v) => ati_int_list(v.as_ptr(), v.len() as c_int),
             IValue::DoubleList(v) => ati_double_list(v.as_ptr(), v.len() as c_int),
@@ -292,15 +302,12 @@ impl IValue {
                 ati_string_list(v_ptr.as_ptr(), v.len() as c_int)
             }
             IValue::GenericDict(dict) => {
-                let v = dict
+                let args = dict
                     .iter()
-                    .flat_map(|(k, v)| vec![Self::to_c(k), Self::to_c(v)])
-                    .collect::<Result<Vec<_>, RthError>>()?;
-                let dict = ati_generic_dict(v.as_ptr(), dict.len() as c_int);
-                for x in v {
-                    ati_free(x);
-                }
-                dict
+                    .flat_map(|(key, value)| [key, value])
+                    .map(|v| v.to_c().map(OwnedIValue))
+                    .collect::<Result<Vec<_>, _>>()?;
+                ati_generic_dict(args.as_ptr().cast(), dict.len() as c_int)
             }
             IValue::Object(Object { c_ivalue }) => {
                 // Clone the object if necessary before passing the pointer to the C++ side.
@@ -314,8 +321,8 @@ impl IValue {
     }
 
     // This consumes the pointer and frees the associated memory (unless it is an Object).
-    pub(super) fn from_c(c_ivalue: *mut CIValue) -> Result<Self, RthError> {
-        let mut free = true;
+    pub(crate) fn from_c(c_ivalue: *mut CIValue) -> Result<Self, RthError> {
+        let owned = OwnedIValue(c_ivalue);
         let tag = unsafe_torch_err!(ati_tag(c_ivalue));
         let v = match tag {
             0 => IValue::None,
@@ -334,12 +341,12 @@ impl IValue {
             }
             5 => {
                 let len = unsafe_torch_err!(ati_tuple_length(c_ivalue));
-                let mut c_ivalues: Vec<_> =
-                    (0..len).map(|_| std::ptr::null_mut::<CIValue>()).collect();
-                unsafe_torch_err!(ati_to_tuple(c_ivalue, c_ivalues.as_mut_ptr(), len));
-                let vec: Result<Vec<_>, _> =
-                    c_ivalues.iter().map(|&c_ivalue| Self::from_c(c_ivalue)).collect();
-                IValue::Tuple(vec?)
+                let mut args: Vec<_> =
+                    (0..len).map(|_| OwnedIValue(std::ptr::null_mut())).collect();
+                unsafe_torch_err!(ati_to_tuple(c_ivalue, args.as_mut_ptr().cast(), len));
+                IValue::Tuple(
+                    args.into_iter().map(OwnedIValue::into_value).collect::<Result<_, _>>()?,
+                )
             }
             6 => {
                 let len = unsafe_torch_err!(ati_length(c_ivalue));
@@ -378,35 +385,31 @@ impl IValue {
             }
             12 => {
                 let len = unsafe_torch_err!(ati_length(c_ivalue));
-                let mut c_ivalues: Vec<_> =
-                    (0..len).map(|_| std::ptr::null_mut::<CIValue>()).collect();
-                unsafe_torch_err!(ati_to_generic_list(c_ivalue, c_ivalues.as_mut_ptr(), len));
-                let vec: Result<Vec<_>, _> =
-                    c_ivalues.iter().map(|&c_ivalue| Self::from_c(c_ivalue)).collect();
-                IValue::GenericList(vec?)
+                let mut args: Vec<_> =
+                    (0..len).map(|_| OwnedIValue(std::ptr::null_mut())).collect();
+                unsafe_torch_err!(ati_to_generic_list(c_ivalue, args.as_mut_ptr().cast(), len));
+                IValue::GenericList(
+                    args.into_iter().map(OwnedIValue::into_value).collect::<Result<_, _>>()?,
+                )
             }
             13 => {
                 let len = unsafe_torch_err!(ati_length(c_ivalue));
-                let mut c_ivalues: Vec<_> =
-                    (0..2 * len).map(|_| std::ptr::null_mut::<CIValue>()).collect();
-                unsafe_torch_err!(ati_to_generic_dict(c_ivalue, c_ivalues.as_mut_ptr(), len));
-                let mut res: Vec<(IValue, IValue)> = vec![];
-                for i in 0..(len as usize) {
-                    let key = Self::from_c(c_ivalues[2 * i])?;
-                    let value = Self::from_c(c_ivalues[2 * i + 1])?;
-                    res.push((key, value))
+                let mut args: Vec<_> =
+                    (0..2 * len).map(|_| OwnedIValue(std::ptr::null_mut())).collect();
+                unsafe_torch_err!(ati_to_generic_dict(c_ivalue, args.as_mut_ptr().cast(), len));
+                let mut args = args.into_iter();
+                let mut result = Vec::with_capacity(len as usize);
+                while let Some(key) = args.next() {
+                    result.push((key.into_value()?, args.next().unwrap().into_value()?));
                 }
-                IValue::GenericDict(res)
+                IValue::GenericDict(result)
             }
             14 => {
-                free = false;
+                std::mem::forget(owned);
                 IValue::Object(Object { c_ivalue })
             }
             _ => return Err(RthError::Kind(format!("unhandled tag {tag}"))),
         };
-        if free {
-            unsafe_torch_err!(ati_free(c_ivalue));
-        }
         Ok(v)
     }
 }

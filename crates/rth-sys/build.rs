@@ -21,6 +21,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/cuda/stream.cpp",
     "cpp/torch/device.cpp",
     "cpp/torch/error.cpp",
+    "cpp/torch/interop.cpp",
     "cpp/torch/jit/graph_executor.cpp",
     "cpp/torch/jit/ivalue.cpp",
     "cpp/torch/jit/module.cpp",

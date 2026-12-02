@@ -3,7 +3,7 @@ use libc::c_void;
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use rth_sys::CTensor;
 
-pub(super) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>) -> Option<T> {
+pub(crate) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>) -> Option<T> {
     let message = match catch_unwind(AssertUnwindSafe(|| f().map_err(|error| error.to_string()))) {
         Ok(Ok(value)) => return Some(value),
         Ok(Err(message)) => message,
@@ -13,7 +13,7 @@ pub(super) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>)
                 .copied()
                 .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
             let message =
-                format!("Rust autograd callback panicked: {}", reason.unwrap_or("unknown panic"));
+                format!("Rust callback panicked: {}", reason.unwrap_or("unknown panic"));
             // A user-defined panic payload may itself panic when dropped.
             if let Err(secondary) = catch_unwind(AssertUnwindSafe(|| drop(payload))) {
                 std::mem::forget(secondary);
@@ -25,7 +25,7 @@ pub(super) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>)
     None
 }
 
-pub(super) unsafe extern "C" fn release<T>(context: *mut c_void) {
+pub(crate) unsafe extern "C" fn release<T>(context: *mut c_void) {
     if let Err(payload) = catch_unwind(AssertUnwindSafe(|| unsafe {
         drop(Box::from_raw(context.cast::<T>()));
     })) {

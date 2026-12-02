@@ -15,6 +15,7 @@ pub mod fft;
 pub mod func;
 #[cfg(feature = "image")]
 mod image_conversion;
+pub mod interop;
 pub mod jit;
 pub mod kind;
 mod layout;

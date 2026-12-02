@@ -11,6 +11,7 @@ pub mod cuda;
 pub mod device;
 mod error;
 pub mod func;
+pub mod interop;
 pub mod jit;
 pub mod nn;
 pub mod parallel;

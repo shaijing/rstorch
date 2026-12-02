@@ -14,6 +14,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | `torch.autograd` | [autograd/](src/autograd/) | Backward calls are on `Tensor`. Gradient tracking controls are exposed by `rth::autograd` and at the crate root. |
 | `torch.amp` | [amp/](src/amp/) | `rth::amp::autocast` and lower-level unscale operations. The high-level `GradScaler` is a coverage gap. |
 | `torch.cuda` | [cuda/](src/cuda/) | CUDA availability, stream and event handles, graph capture/replay, device properties, allocator statistics and cache controls. Runtime bindings use CUDA LibTorch and compatible toolkit headers. |
+| DLPack and custom operators | [interop/](src/interop/) | Managed legacy and versioned DLPack handles transfer storage ownership. Rust callbacks can register boxed CompositeImplicitAutograd kernels with the LibTorch dispatcher. |
 | `torch.random` | [random.rs](src/random.rs) | `Generator` and global seeding. Sampling operators are on `Tensor`. |
 | `torch.jit` | [jit/](src/jit/) | `CModule`, `TrainableCModule` and `IValue`. |
 | `torch.serialization`, `torch.storage` | [serialization/](src/serialization/), [storage.rs](src/storage.rs) | Tensor and archive I/O, NumPy and safetensors formats, and a storage handle. Serialization entry points remain on types such as `Tensor`, `VarStore` and `CModule`. |
