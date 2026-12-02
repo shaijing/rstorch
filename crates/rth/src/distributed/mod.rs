@@ -6,11 +6,18 @@
 //! `SyncBatchNorm::with_collective(group.clone())` uses a differentiable sum.
 //! Each training rank must participate in the same forward and backward passes.
 
+pub mod checkpoint;
+mod dtensor;
 mod group;
+mod mesh;
 mod store;
+mod training;
 
+pub use dtensor::{DTensor, Placement};
 pub use group::{ProcessGroup, ReduceOp, Work};
+pub use mesh::DeviceMesh;
 pub use store::{Store, TcpStoreOptions};
+pub use training::{DistributedDataParallel, FullyShardedDataParallel};
 
 use crate::{Result, RthError};
 use std::time::Duration;

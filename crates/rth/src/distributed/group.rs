@@ -126,6 +126,10 @@ impl ProcessGroup {
         })
     }
 
+    pub(super) fn same_group(&self, other: &Self) -> bool {
+        Arc::ptr_eq(&self.inner, &other.inner)
+    }
+
     pub fn rank(&self) -> i32 {
         self.rank
     }

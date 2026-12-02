@@ -47,6 +47,7 @@ unsafe extern "C" {
         interface: *const c_char,
         timeout: i64,
     ) -> *mut c_void;
+    pub fn at_dist_set_grad(parameter: *mut CTensor, gradient: *mut CTensor);
     pub fn at_dist_group_free(group: *mut c_void);
     pub fn at_dist_group_shutdown(group: *mut c_void);
     pub fn at_dist_allreduce(group: *mut c_void, data: *mut CTensor, op: i32) -> *mut c_void;

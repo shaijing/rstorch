@@ -268,3 +268,13 @@ extern "C" bool at_dist_work_wait(void* handle, int64_t timeout) {
 }
 
 extern "C" void at_dist_work_free(void* handle) { delete static_cast<work_handle*>(handle); }
+
+extern "C" void at_dist_set_grad(tensor parameter, tensor gradient) {
+  PROTECT(
+    TORCH_CHECK(gradient->sizes() == parameter->sizes() &&
+                gradient->device() == parameter->device() &&
+                gradient->scalar_type() == parameter->scalar_type(),
+                "distributed gradient has incompatible metadata");
+    parameter->mutable_grad() = gradient->detach();
+  )
+}
