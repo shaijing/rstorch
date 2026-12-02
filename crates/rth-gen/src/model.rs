@@ -1,6 +1,6 @@
 //! Binding IR shared by the ATen and Rust API generators.
 
-use crate::schema::{Access, ParameterSource};
+use crate::schema::{Access, ParameterSource, ReturnAlias};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BindingType {
@@ -91,17 +91,26 @@ pub(crate) struct Arg {
 
 #[derive(Clone, Copy)]
 pub(crate) enum ReturnItem {
-    Tensor,
-    TensorList,
+    OwnedTensor,
+    OwnedTensorList,
     Int64,
 }
 
-#[derive(Clone)]
-pub(crate) enum Returns {
+impl ReturnItem {
+    pub(crate) fn transfers_handle(self) -> bool {
+        matches!(self, Self::OwnedTensor | Self::OwnedTensorList)
+    }
+}
+
+pub(crate) enum ReturnTransport {
     Void,
-    Fixed(usize),
-    Dynamic,
+    OwnedTensorArray(usize),
+    OwnedTensorList,
     Tuple(Vec<ReturnItem>),
+    Direct(ScalarReturn),
+}
+
+pub(crate) enum ScalarReturn {
     Bool,
     Int64,
     Double,
@@ -109,10 +118,51 @@ pub(crate) enum Returns {
     QScheme,
 }
 
+/// Return paths identify who releases each handle. Dispatcher aliases describe
+/// storage relationships independently of the transfer of those handles.
+pub(crate) struct ReturnPlan {
+    pub transport: ReturnTransport,
+    pub aliases: Vec<ReturnAlias>,
+}
+
+impl ReturnTransport {
+    fn arity(&self) -> usize {
+        match self {
+            Self::Void => 0,
+            Self::OwnedTensorArray(arity) => *arity,
+            Self::Tuple(fields) => fields.len(),
+            _ => 1,
+        }
+    }
+}
+
+impl From<ReturnTransport> for ReturnPlan {
+    fn from(transport: ReturnTransport) -> Self {
+        let aliases = vec![ReturnAlias::Unknown; transport.arity()];
+        Self { transport, aliases }
+    }
+}
+
+impl ReturnPlan {
+    pub(crate) fn verify(&self, arguments: &[ArgumentPlan]) -> Result<(), &'static str> {
+        if self.transport.arity() != self.aliases.len() {
+            return Err("return transport and alias arity differ");
+        }
+        for alias in &self.aliases {
+            if let ReturnAlias::MayAlias(inputs) = alias
+                && !inputs.iter().all(|id| arguments.iter().any(|arg| arg.source.contains(*id)))
+            {
+                return Err("return aliases an unbound dispatcher parameter");
+            }
+        }
+        Ok(())
+    }
+}
+
 pub(crate) struct Function {
     pub name: String,
     pub arguments: Vec<ArgumentPlan>,
-    pub returns: Returns,
+    pub returns: ReturnPlan,
     pub call: CallTarget,
     pub prefixed: bool,
 }

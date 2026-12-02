@@ -84,8 +84,63 @@ fn present<'de, D: serde::Deserializer<'de>>(value: D) -> Result<bool, D::Error>
     serde::de::IgnoredAny::deserialize(value).map(|_| true)
 }
 
+/// Relationships declared by the dispatcher for a single return value.
+#[derive(Clone, Debug, Default, PartialEq, Eq)]
+pub(crate) enum ReturnAlias {
+    #[default]
+    Unknown,
+    Unannotated,
+    MayAlias(Vec<ArgId>),
+}
+
+impl ReturnAlias {
+    fn resolve(result: Option<&Alias<'_>>, schema: &FunctionSchema<'_>) -> Self {
+        let Some(result) = result else { return Self::Unannotated };
+        let labels = result.post_call_labels();
+        if labels.contains(&"*") {
+            return Self::Unknown;
+        }
+
+        let mut matched_labels = vec![false; labels.len()];
+        let mut inputs = Vec::new();
+        for (index, arg) in schema.arguments.iter().enumerate() {
+            let Some(alias) = &arg.value.alias else { continue };
+            let arg_labels = alias.post_call_labels();
+            let mut matches = false;
+            for (label, matched) in labels.iter().zip(&mut matched_labels) {
+                if arg_labels.contains(label) || arg_labels.contains(&"*") {
+                    *matched = true;
+                    matches = true;
+                }
+            }
+            if matches {
+                inputs.push(ArgId(index));
+            }
+        }
+        if matched_labels.into_iter().all(|matched| matched) {
+            Self::MayAlias(inputs)
+        } else {
+            Self::Unknown
+        }
+    }
+}
+
+impl ParameterSource {
+    pub(crate) fn contains(self, id: ArgId) -> bool {
+        match self {
+            Self::Legacy => false,
+            Self::Dispatcher(arg) => arg == id,
+            Self::TensorOptions { dtype, layout, device, pin_memory } => {
+                [dtype, layout, device, pin_memory].contains(&id)
+            }
+        }
+    }
+}
+
 #[derive(Deserialize, Clone)]
 pub(crate) struct ReturnType {
+    #[serde(skip)]
+    pub alias: ReturnAlias,
     pub dynamic_type: String,
 }
 
@@ -150,6 +205,9 @@ impl Declaration {
         if schema.returns.len() != self.returns.len() {
             return Err(error("schema return arity disagrees with declaration"));
         }
+        for (declaration, value) in self.returns.iter_mut().zip(&schema.returns) {
+            declaration.alias = ReturnAlias::resolve(value.alias.as_ref(), &schema);
+        }
         let mut inputs: BTreeMap<_, _> = schema
             .arguments
             .iter()
@@ -201,7 +259,7 @@ impl Declaration {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, ArgId, ParameterSource};
+    use super::{parse, ArgId, FunctionSchema, ParameterSource, ReturnAlias};
 
     #[test]
     fn validates_dispatcher_metadata_without_reordering_cpp_arguments() {
@@ -263,5 +321,29 @@ mod tests {
                 pin_memory: ArgId(4),
             }
         );
+    }
+
+    #[test]
+    fn resolves_return_aliases_in_dispatcher_order() {
+        use ReturnAlias::{MayAlias, Unannotated, Unknown};
+
+        for (text, expected) in [
+            ("aten::add.Tensor(Tensor self, Tensor other) -> Tensor", vec![Unannotated]),
+            ("aten::view(Tensor(a) self) -> Tensor(a)", vec![MayAlias(vec![ArgId(0)])]),
+            ("aten::add_.Tensor(Tensor(a!) self, Tensor other) -> Tensor(a!)",
+                vec![MayAlias(vec![ArgId(0)])]),
+            ("aten::add.out(Tensor self, Tensor other, *, Tensor(a!) out) -> Tensor(a!)",
+                vec![MayAlias(vec![ArgId(2)])]),
+            ("aten::split(Tensor(a -> *) self) -> Tensor(a)[]", vec![MayAlias(vec![ArgId(0)])]),
+            ("aten::example(Tensor(a -> b) self, Tensor(c) other) -> (Tensor(b|c), Tensor(b)[], int, Tensor(a), Tensor(b -> *))",
+                vec![MayAlias(vec![ArgId(0), ArgId(1)]), MayAlias(vec![ArgId(0)]), Unannotated,
+                    Unknown, Unknown]),
+        ] {
+            let schema = FunctionSchema::parse(text).unwrap();
+            let aliases: Vec<_> = schema.returns.iter().map(|value| {
+                ReturnAlias::resolve(value.alias.as_ref(), &schema)
+            }).collect();
+            assert_eq!(aliases, expected, "{text}");
+        }
     }
 }

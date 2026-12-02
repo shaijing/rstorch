@@ -1,6 +1,6 @@
 //! The physical signature shared by the C++ shim and Rust FFI.
 
-use crate::model::{BindingType, Function, ReturnItem, Returns};
+use crate::model::{BindingType, Function, ReturnItem, ReturnTransport, ScalarReturn};
 use std::fmt::Write as _;
 
 #[derive(Clone, Copy)]
@@ -166,32 +166,41 @@ impl Signature {
     pub(crate) fn lower(function: &Function) -> Self {
         use AbiType as A;
         let mut slots = Vec::new();
-        let result = match &function.returns {
-            Returns::Void => A::Void,
-            Returns::Fixed(_) => {
+        let result = match &function.returns.transport {
+            ReturnTransport::Void => A::Void,
+            ReturnTransport::OwnedTensorArray(_) => {
                 slots.push(Slot::new("out__", A::TensorArray, Suffix::None));
                 A::Void
             }
-            Returns::Dynamic => A::TensorArray,
-            Returns::Tuple(fields) => {
+            ReturnTransport::OwnedTensorList => A::TensorArray,
+            ReturnTransport::Tuple(fields) => {
                 slots.extend(fields.iter().enumerate().map(|(i, field)| {
                     let ty = match field {
-                        ReturnItem::Tensor => A::TensorArray,
-                        ReturnItem::TensorList => A::TensorListOut,
+                        ReturnItem::OwnedTensor => A::TensorArray,
+                        ReturnItem::OwnedTensorList => A::TensorListOut,
                         ReturnItem::Int64 => A::I64Out,
                     };
                     Slot::new(&format!("out_{i}"), ty, Suffix::None)
                 }));
                 A::Void
             }
-            Returns::Bool | Returns::Kind | Returns::QScheme => A::CInt,
-            Returns::Int64 => A::I64,
-            Returns::Double => A::F64,
+            ReturnTransport::Direct(scalar) => match scalar {
+                ScalarReturn::Bool | ScalarReturn::Kind | ScalarReturn::QScheme => A::CInt,
+                ScalarReturn::Int64 => A::I64,
+                ScalarReturn::Double => A::F64,
+            },
         };
         for arg in function.args() {
             arg.ty.slots(&arg.name, &mut slots);
         }
-        Self { slots, anonymous_output: matches!(function.returns, Returns::Fixed(_)), result }
+        Self {
+            slots,
+            anonymous_output: matches!(
+                function.returns.transport,
+                ReturnTransport::OwnedTensorArray(_)
+            ),
+            result,
+        }
     }
 
     pub(crate) fn cpp(&self, name: &str, definition: bool) -> String {
@@ -231,7 +240,7 @@ impl Signature {
 #[cfg(test)]
 mod tests {
     use super::Signature;
-    use crate::model::{Arg, BindingType, CallTarget, Function, ReturnItem, Returns};
+    use crate::model::{Arg, BindingType, CallTarget, Function, ReturnItem, ReturnTransport};
     use crate::schema::Access;
 
     #[test]
@@ -246,7 +255,8 @@ mod tests {
             .into_iter()
             .map(|(name, ty)| Arg { name: name.into(), ty, access: Access::Unknown }.into())
             .collect(),
-            returns: Returns::Tuple(vec![ReturnItem::TensorList, ReturnItem::Int64]),
+            returns: ReturnTransport::Tuple(vec![ReturnItem::OwnedTensorList, ReturnItem::Int64])
+                .into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
         };
@@ -266,7 +276,7 @@ mod tests {
         let function = Function {
             name: "factory".into(),
             arguments: vec![],
-            returns: Returns::Fixed(1),
+            returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
         };

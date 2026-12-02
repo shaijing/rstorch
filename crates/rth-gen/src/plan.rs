@@ -1,7 +1,8 @@
 //! Select supported operators, plan public variants and resolve overload names.
 
 use crate::model::{
-    Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, ReturnItem, Returns,
+    Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, ReturnItem, ReturnPlan,
+    ReturnTransport, ScalarReturn,
 };
 use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
@@ -127,19 +128,19 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
         return None;
     };
 
-    let returns = match declaration.returns.as_slice() {
-        [] => Returns::Void,
+    let transport = match declaration.returns.as_slice() {
+        [] => ReturnTransport::Void,
         values if values.iter().all(|value| value.dynamic_type == "at::Tensor") => {
-            Returns::Fixed(values.len())
+            ReturnTransport::OwnedTensorArray(values.len())
         }
         [value] => match value.dynamic_type.as_str() {
-            "bool" => Returns::Bool,
-            "int64_t" => Returns::Int64,
-            "double" => Returns::Double,
-            "at::ScalarType" => Returns::Kind,
-            "at::QScheme" => Returns::QScheme,
+            "bool" => ReturnTransport::Direct(ScalarReturn::Bool),
+            "int64_t" => ReturnTransport::Direct(ScalarReturn::Int64),
+            "double" => ReturnTransport::Direct(ScalarReturn::Double),
+            "at::ScalarType" => ReturnTransport::Direct(ScalarReturn::Kind),
+            "at::QScheme" => ReturnTransport::Direct(ScalarReturn::QScheme),
             "at::TensorList" | "dynamic_type: const c10::List<c10::optional<Tensor>> &" => {
-                Returns::Dynamic
+                ReturnTransport::OwnedTensorList
             }
             _ => return None,
         },
@@ -147,14 +148,19 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
             let fields = values
                 .iter()
                 .map(|value| match value.dynamic_type.as_str() {
-                    "at::Tensor" => Some(ReturnItem::Tensor),
-                    "at::TensorList" => Some(ReturnItem::TensorList),
+                    "at::Tensor" => Some(ReturnItem::OwnedTensor),
+                    "at::TensorList" => Some(ReturnItem::OwnedTensorList),
                     "int64_t" | "c10::SymInt" => Some(ReturnItem::Int64),
                     _ => None,
                 })
                 .collect::<Option<Vec<_>>>()?;
-            Returns::Tuple(fields)
+            ReturnTransport::Tuple(fields)
         }
+    };
+
+    let returns = ReturnPlan {
+        transport,
+        aliases: declaration.returns.into_iter().map(|value| value.alias).collect(),
     };
 
     let explicit_scalars = WITH_OPTIONAL_SCALAR_ARGS.contains(&declaration.name.as_str())
@@ -290,7 +296,7 @@ fn methods() -> impl Iterator<Item = Operator> {
                 .chain(arg)
                 .map(|(name, ty)| Arg { name: name.into(), ty, access: Access::Unknown }.into())
                 .collect(),
-            returns: Returns::Fixed(1),
+            returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TensorMethod,
             prefixed: false,
         },
@@ -303,6 +309,10 @@ pub(crate) fn functions(
     let declarations: Vec<Declaration> = schema::parse(yaml)?;
     let mut groups = BTreeMap::<_, Vec<_>>::new();
     for op in methods().chain(declarations.into_iter().flat_map(variants)) {
+        op.function
+            .returns
+            .verify(&op.function.arguments)
+            .map_err(|error| format!("{} (overload {:?}): {error}", op.name, op.overload))?;
         groups.entry(op.name).or_default().push((op.overload, op.function));
     }
 
@@ -335,7 +345,8 @@ pub(crate) fn functions(
 
 #[cfg(test)]
 mod tests {
-    use super::{functions, ArgumentPassing};
+    use super::{functions, ArgumentPassing, ReturnItem, ReturnTransport};
+    use crate::schema::ReturnAlias;
 
     #[test]
     fn keeps_defaulted_alpha_and_explicit_alpha_linked_to_the_same_source() {
@@ -366,5 +377,41 @@ mod tests {
         ));
         assert!(base.args().map(|arg| arg.name.as_str()).eq(["self", "other"]));
         assert!(expanded.args().map(|arg| arg.name.as_str()).eq(["self", "other", "alpha"]));
+    }
+
+    #[test]
+    fn keeps_aliases_and_handle_transfers_independent_in_mixed_returns() {
+        let fixture = r#"
+- name: example_out
+  operator_name: example
+  overload_name: out
+  deprecated: false
+  method_of: [namespace]
+  schema_string: aten::example.out(Tensor(b) self, *, Tensor(a!) out) -> (Tensor(a!), Tensor(b)[], int)
+  arguments:
+  - {name: out, dynamic_type: "at::Tensor"}
+  - {name: self, dynamic_type: "at::Tensor"}
+  returns:
+  - {dynamic_type: "at::Tensor"}
+  - {dynamic_type: "at::TensorList"}
+  - {dynamic_type: "int64_t"}
+"#;
+        let bindings = functions(fixture).unwrap();
+        let function = &bindings["example"];
+        let plan = &function.returns;
+        assert!(matches!(
+            &plan.transport,
+            ReturnTransport::Tuple(fields)
+                if matches!(fields.as_slice(), [ReturnItem::OwnedTensor, ReturnItem::OwnedTensorList, ReturnItem::Int64])
+        ));
+        let [ReturnAlias::MayAlias(out), ReturnAlias::MayAlias(input), ReturnAlias::Unannotated] =
+            plan.aliases.as_slice()
+        else {
+            panic!("unexpected aliases: {:?}", plan.aliases);
+        };
+        assert_eq!(out.len(), 1);
+        assert_eq!(input.len(), 1);
+        assert!(function.arguments[0].source.contains(out[0]));
+        assert!(function.arguments[1].source.contains(input[0]));
     }
 }

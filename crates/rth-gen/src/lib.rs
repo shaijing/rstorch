@@ -8,7 +8,7 @@ mod schema;
 mod schema_ast;
 
 use args::rust_name;
-use model::{Function, ReturnItem, Returns};
+use model::{Function, ReturnItem, ReturnTransport, ScalarReturn};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -77,7 +77,12 @@ impl<'a> Bindings<'a> {
     fn write_rth(&self, out: &Path) -> Result {
         let mut fallible = format!("{RUST_HEADER}{FALLIBLE_IMPORTS}");
         let mut wrappers_index = format!("{RUST_HEADER}{WRAPPER_IMPORTS}");
-        if self.groups.iter().flatten().any(|(_, f)| matches!(f.returns, Returns::Tuple(_))) {
+        if self
+            .groups
+            .iter()
+            .flatten()
+            .any(|(_, f)| matches!(f.returns.transport, ReturnTransport::Tuple(_)))
+        {
             fallible.push_str(TENSOR_LIST_HELPER);
         }
         for (name, functions) in self.groups() {
@@ -161,30 +166,31 @@ fn write(out: &Path, name: &str, contents: &str) -> io::Result<()> {
     Ok(())
 }
 
-impl Returns {
-    fn primitive(&self) -> &'static str {
+impl ScalarReturn {
+    fn rust(&self) -> &'static str {
         match self {
             Self::Bool => "bool",
             Self::Int64 => "i64",
             Self::Double => "f64",
             Self::Kind => "Kind",
             Self::QScheme => "crate::QScheme",
-            _ => unreachable!("expected a primitive return type"),
         }
     }
+}
 
+impl ReturnTransport {
     fn rust(&self, fallible: bool) -> String {
         let ty = match self {
             Self::Void if !fallible => return String::new(),
             Self::Void => "()".into(),
-            Self::Fixed(1) => "Tensor".into(),
-            Self::Fixed(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
-            Self::Dynamic => "Vec<Tensor>".into(),
+            Self::OwnedTensorArray(1) => "Tensor".into(),
+            Self::OwnedTensorArray(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
+            Self::OwnedTensorList => "Vec<Tensor>".into(),
             Self::Tuple(fields) => {
                 let types = fields.iter().map(|field| field.rust()).collect::<Vec<_>>();
                 format!("({})", types.join(", "))
             }
-            primitive => primitive.primitive().into(),
+            Self::Direct(scalar) => scalar.rust().into(),
         };
         if fallible {
             format!(" -> Result<{ty}, RthError>")
@@ -197,8 +203,8 @@ impl Returns {
 impl ReturnItem {
     fn rust(self) -> &'static str {
         match self {
-            Self::Tensor => "Tensor",
-            Self::TensorList => "Vec<Tensor>",
+            Self::OwnedTensor => "Tensor",
+            Self::OwnedTensorList => "Vec<Tensor>",
             Self::Int64 => "i64",
         }
     }
@@ -214,15 +220,15 @@ fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
         writeln!(header, "{};", signature.cpp(name, false)).unwrap();
         let definition = signature.cpp(name, true);
         let call = f.cpp_call();
-        match &f.returns {
-            Returns::Void => {
+        match &f.returns.transport {
+            ReturnTransport::Void => {
                 writeln!(source, "{definition} {{\n  PROTECT(").unwrap();
                 if f.name == "record_stream" {
                     source.push_str("    TORCH_CHECK(self->defined() && self->device() == s->device(), \"record_stream requires a tensor on the stream device\");\n");
                 }
                 writeln!(source, "    {call};\n  )\n}}\n").unwrap();
             }
-            Returns::Fixed(n) => {
+            ReturnTransport::OwnedTensorArray(n) => {
                 writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs__ = {call};")
                     .unwrap();
                 if *n == 1 {
@@ -243,20 +249,20 @@ fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
                 }
                 source.push_str("  )\n}\n\n");
             }
-            Returns::Dynamic => {
+            ReturnTransport::OwnedTensorList => {
                 writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs__ = {call};")
                     .unwrap();
                 source.push_str("    return pack_tensor_list(outputs__).release();\n  )\n  return nullptr;\n}\n\n");
             }
-            Returns::Tuple(fields) => {
+            ReturnTransport::Tuple(fields) => {
                 writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs = {call};")
                     .unwrap();
                 for (i, field) in fields.iter().enumerate() {
                     let result = match field {
-                        ReturnItem::Tensor => {
+                        ReturnItem::OwnedTensor => {
                             format!("std::make_unique<torch::Tensor>(std::get<{i}>(outputs))")
                         }
-                        ReturnItem::TensorList => {
+                        ReturnItem::OwnedTensorList => {
                             format!("pack_tensor_list(std::get<{i}>(outputs))")
                         }
                         ReturnItem::Int64 => format!("concrete_size(std::get<{i}>(outputs))"),
@@ -264,16 +270,13 @@ fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
                     writeln!(source, "    auto result_{i} = {result};").unwrap();
                 }
                 for (i, field) in fields.iter().enumerate() {
-                    let release = match field {
-                        ReturnItem::Tensor | ReturnItem::TensorList => ".release()",
-                        ReturnItem::Int64 => "",
-                    };
+                    let release = if field.transfers_handle() { ".release()" } else { "" };
                     writeln!(source, "    *out_{i} = result_{i}{release};").unwrap();
                 }
                 source.push_str("  )\n}\n\n");
             }
-            primitive => {
-                let value = if matches!(primitive, Returns::Kind | Returns::QScheme) {
+            ReturnTransport::Direct(scalar) => {
+                let value = if matches!(scalar, ScalarReturn::Kind | ScalarReturn::QScheme) {
                     format!("static_cast<int>({call})")
                 } else {
                     call
@@ -359,7 +362,7 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
         let receiver = f.receiver();
         let args = f.rust_decl(receiver);
         let generics = f.generics();
-        let returns = f.returns.rust(fallible);
+        let returns = f.returns.transport.rust(fallible);
         writeln!(out, "\n    pub fn {public}{generics}(\n        {args}\n    ){returns} {{")
             .unwrap();
         if fallible {
@@ -485,7 +488,7 @@ fn write_namespaces<'a>(
             } else {
                 (operator.to_owned(), rust.clone())
             };
-            let returns = function.returns.rust(fallible);
+            let returns = function.returns.transport.rust(fallible);
             writeln!(out, "/// See [`Tensor::{method}`].").unwrap();
             writeln!(
                 out,
@@ -526,8 +529,8 @@ fn write_namespaces<'a>(
 
 fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<usize>) {
     let args = f.binding_args(receiver);
-    match &f.returns {
-        Returns::Dynamic => {
+    match &f.returns.transport {
+        ReturnTransport::OwnedTensorList => {
             writeln!(out, "        let c_tensors = unsafe_torch_err!(\n            atg_{name}(\n                {args}));").unwrap();
             out.push_str(
                 r#"        let mut r__ = vec![];
@@ -543,10 +546,10 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
 "#,
             );
         }
-        Returns::Void => {
+        ReturnTransport::Void => {
             writeln!(out, "        unsafe_torch_err!(\n            atg_{name}(\n                {args}\n            ));\n        Ok(())").unwrap();
         }
-        Returns::Fixed(n) => {
+        ReturnTransport::OwnedTensorArray(n) => {
             writeln!(out, "        let mut c_tensors = [std::ptr::null_mut(); {n}];\n        unsafe_torch_err!(\n            atg_{name}(c_tensors.as_mut_ptr(),\n                {args}\n            ));").unwrap();
             let values = (0..*n)
                 .map(|i| format!("Tensor {{ c_tensor: c_tensors[{i}] }}"))
@@ -555,12 +558,10 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
             let values = if *n == 1 { values } else { format!("({values})") };
             writeln!(out, "        Ok({values})").unwrap();
         }
-        Returns::Tuple(fields) => {
+        ReturnTransport::Tuple(fields) => {
             for (i, field) in fields.iter().enumerate() {
-                let initial = match field {
-                    ReturnItem::Tensor | ReturnItem::TensorList => "std::ptr::null_mut()",
-                    ReturnItem::Int64 => "0i64",
-                };
+                let initial =
+                    if field.transfers_handle() { "std::ptr::null_mut()" } else { "0i64" };
                 writeln!(out, "        let mut out_{i} = {initial};").unwrap();
             }
             let outputs =
@@ -570,20 +571,22 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
                 .iter()
                 .enumerate()
                 .map(|(i, field)| match field {
-                    ReturnItem::Tensor => format!("Tensor {{ c_tensor: out_{i} }}"),
-                    ReturnItem::TensorList => format!("unsafe {{ take_tensor_list(out_{i}) }}"),
+                    ReturnItem::OwnedTensor => format!("Tensor {{ c_tensor: out_{i} }}"),
+                    ReturnItem::OwnedTensorList => {
+                        format!("unsafe {{ take_tensor_list(out_{i}) }}")
+                    }
                     ReturnItem::Int64 => format!("out_{i}"),
                 })
                 .collect::<Vec<_>>()
                 .join(", ");
             writeln!(out, "        Ok(({values}))").unwrap();
         }
-        primitive => {
-            let result = match primitive {
-                Returns::Bool => "Ok(return_ != 0)",
-                Returns::Kind => "Kind::from_c_int(return_)",
-                Returns::QScheme => "crate::QScheme::from_c_int(return_)",
-                _ => "Ok(return_)",
+        ReturnTransport::Direct(scalar) => {
+            let result = match scalar {
+                ScalarReturn::Bool => "Ok(return_ != 0)",
+                ScalarReturn::Kind => "Kind::from_c_int(return_)",
+                ScalarReturn::QScheme => "crate::QScheme::from_c_int(return_)",
+                ScalarReturn::Int64 | ScalarReturn::Double => "Ok(return_)",
             };
             writeln!(out, "        let return_;\n        unsafe_torch_err!(\n            return_ = atg_{name}(\n                {args}\n            ));\n        {result}").unwrap();
         }
