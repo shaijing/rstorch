@@ -240,3 +240,14 @@ impl super::module::Module for Conv3D {
         )
     }
 }
+
+impl<ND: Copy> Conv<ND> {
+    pub(crate) fn with_fused_weights(&self, weight: Tensor, bias: Tensor) -> Self {
+        Self {
+            ws: weight,
+            bs: Some(bias),
+            reversed_padding_repeated_twice: self.reversed_padding_repeated_twice.clone(),
+            config: self.config,
+        }
+    }
+}

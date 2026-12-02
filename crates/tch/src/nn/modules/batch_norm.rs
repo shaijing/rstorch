@@ -138,3 +138,10 @@ impl super::module::ModuleT for BatchNorm {
         )
     }
 }
+
+impl BatchNorm {
+    /// Epsilon used to stabilize normalization.
+    pub fn eps(&self) -> f64 {
+        self.config.eps
+    }
+}

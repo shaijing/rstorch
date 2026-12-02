@@ -17,3 +17,4 @@ pub use crate::optim::{
 };
 
 pub mod functional;
+pub mod utils;
