@@ -122,12 +122,12 @@ impl Sgd {
         lr: f64,
         batch: &mut [&mut OptimizerParameter<'_, SgdState>],
     ) -> Result<()> {
-        let (params, mut grads) = tensors(batch);
+        let (mut params, mut grads) = tensors(batch);
         if self.wd != 0. {
             grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.wd)?;
         }
         if self.momentum == 0. {
-            return Tensor::f_internal_foreach_add_list_(&params, &grads, -lr);
+            return Tensor::f_internal_foreach_add_list_(&mut params, &grads, -lr);
         }
 
         let mut buffers = Vec::with_capacity(batch.len());
@@ -143,14 +143,18 @@ impl Sgd {
             });
         }
         if !existing.is_empty() {
-            Tensor::f_internal_foreach_mul_(&existing, self.momentum)?;
-            Tensor::f_internal_foreach_add_list_(&existing, &existing_grads, 1. - self.dampening)?;
+            Tensor::f_internal_foreach_mul_(&mut existing, self.momentum)?;
+            Tensor::f_internal_foreach_add_list_(
+                &mut existing,
+                &existing_grads,
+                1. - self.dampening,
+            )?;
         }
         if self.nesterov {
             let direction = Tensor::f_internal_foreach_add_list(&grads, &buffers, self.momentum)?;
-            Tensor::f_internal_foreach_add_list_(&params, &direction, -lr)?;
+            Tensor::f_internal_foreach_add_list_(&mut params, &direction, -lr)?;
         } else {
-            Tensor::f_internal_foreach_add_list_(&params, &buffers, -lr)?;
+            Tensor::f_internal_foreach_add_list_(&mut params, &buffers, -lr)?;
         }
         for (entry, buffer) in batch.iter_mut().zip(buffers) {
             entry.state.momentum = Some(buffer);
@@ -186,9 +190,9 @@ impl Sgd {
                 }
             }
             Tensor::f_internal_fused_sgd_(
-                &params,
-                &grads,
-                &buffers,
+                &mut params,
+                &mut grads,
+                &mut buffers,
                 self.wd,
                 self.momentum,
                 lr,
@@ -196,7 +200,7 @@ impl Sgd {
                 self.nesterov,
                 false,
                 is_first_step,
-                None,
+                None::<Tensor>,
                 None,
             )?;
             for (entry, buffer) in entries.into_iter().zip(buffers) {

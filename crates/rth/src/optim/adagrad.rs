@@ -107,7 +107,7 @@ impl Adagrad {
     ) -> Result<()> {
         let (params, grads) = tensors(batch);
         let fused = mode == OptimizerExecution::Fused;
-        let (params, mut grads) = if fused {
+        let (mut params, mut grads) = if fused {
             (params, grads)
         } else {
             (
@@ -128,19 +128,19 @@ impl Adagrad {
         }
         if fused {
             let counters: Vec<_> = steps.iter().map(|&step| step as f32).collect();
-            let counters =
+            let mut counters =
                 Tensor::f_from_slice(&counters)?.f_to_device(params[0].device())?.f_unbind(0)?;
             Tensor::f_internal_fused_adagrad_(
-                &params,
-                &grads,
-                &sums,
-                &counters,
+                &mut params,
+                &mut grads,
+                &mut sums,
+                &mut counters,
                 lr,
                 self.lr_decay,
                 self.weight_decay,
                 self.eps,
                 self.maximize,
-                None,
+                None::<Tensor>,
                 None,
             )?;
         } else {
@@ -150,14 +150,14 @@ impl Adagrad {
             if self.weight_decay != 0. {
                 grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.weight_decay)?;
             }
-            Tensor::f_internal_foreach_addcmul_(&sums, &grads, &grads, 1.0)?;
-            let denom = Tensor::f_internal_foreach_sqrt(&sums)?;
-            Tensor::f_internal_foreach_add_(&denom, self.eps)?;
+            Tensor::f_internal_foreach_addcmul_(&mut sums, &grads, &grads, 1.0)?;
+            let mut denom = Tensor::f_internal_foreach_sqrt(&sums)?;
+            Tensor::f_internal_foreach_add_(&mut denom, self.eps)?;
             let rates: Vec<_> = steps
                 .iter()
                 .map(|&step| Scalar::from(-lr / (1.0 + (step - 1) as f64 * self.lr_decay)))
                 .collect();
-            Tensor::f_internal_foreach_addcdiv_scalarlist_(&params, &grads, &denom, &rates)?;
+            Tensor::f_internal_foreach_addcdiv_scalarlist_(&mut params, &grads, &denom, &rates)?;
         }
         for ((entry, sum), step) in batch.iter_mut().zip(sums).zip(steps) {
             entry.state.buffers = vec![sum];

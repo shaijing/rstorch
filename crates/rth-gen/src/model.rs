@@ -1,5 +1,7 @@
 //! Binding IR shared by the ATen and Rust API generators.
 
+use crate::schema::{Access, ParameterSource};
+
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BindingType {
     Bool,
@@ -82,6 +84,7 @@ impl BindingType {
 }
 
 pub(crate) struct Arg {
+    pub access: Access,
     pub name: String,
     pub ty: BindingType,
 }
@@ -108,10 +111,50 @@ pub(crate) enum Returns {
 
 pub(crate) struct Function {
     pub name: String,
-    pub args: Vec<Arg>,
+    pub arguments: Vec<ArgumentPlan>,
     pub returns: Returns,
     pub call: CallTarget,
     pub prefixed: bool,
+}
+
+pub(crate) struct ArgumentPlan {
+    pub source: ParameterSource,
+    pub passing: ArgumentPassing,
+}
+
+pub(crate) enum ArgumentPassing {
+    Explicit(Arg),
+    CppDefault,
+    UnsupportedCppDefault,
+}
+
+impl From<Arg> for ArgumentPlan {
+    fn from(arg: Arg) -> Self {
+        Self { source: ParameterSource::Legacy, passing: ArgumentPassing::Explicit(arg) }
+    }
+}
+
+impl Function {
+    /// Parameters emitted in the order of the C++ signature.
+    pub(crate) fn args(&self) -> impl Iterator<Item = &Arg> {
+        self.arguments.iter().filter_map(ArgumentPlan::explicit)
+    }
+}
+
+impl ArgumentPlan {
+    fn explicit(&self) -> Option<&Arg> {
+        match &self.passing {
+            ArgumentPassing::Explicit(arg) => {
+                // A dispatcher parameter group must lower as one C++ TensorOptions parameter.
+                debug_assert!(
+                    !matches!(self.source, ParameterSource::TensorOptions { .. })
+                        || arg.ty == BindingType::TensorOptions
+                );
+                Some(arg)
+            }
+            ArgumentPassing::CppDefault | ArgumentPassing::UnsupportedCppDefault => None,
+        }
+    }
 }
 
 /// Which ATen C++ API signature the shim calls.

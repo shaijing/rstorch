@@ -188,7 +188,7 @@ impl Signature {
             Returns::Int64 => A::I64,
             Returns::Double => A::F64,
         };
-        for arg in &function.args {
+        for arg in function.args() {
             arg.ty.slots(&arg.name, &mut slots);
         }
         Self { slots, anonymous_output: matches!(function.returns, Returns::Fixed(_)), result }
@@ -232,18 +232,19 @@ impl Signature {
 mod tests {
     use super::Signature;
     use crate::model::{Arg, BindingType, CallTarget, Function, ReturnItem, Returns};
+    use crate::schema::Access;
 
     #[test]
     fn lowers_tuple_outputs_before_expanded_inputs() {
         let function = Function {
             name: "example".into(),
-            args: [
+            arguments: [
                 ("shape", BindingType::IntList),
                 ("scale", BindingType::DoubleOption),
                 ("options", BindingType::TensorOptions),
             ]
             .into_iter()
-            .map(|(name, ty)| Arg { name: name.into(), ty })
+            .map(|(name, ty)| Arg { name: name.into(), ty, access: Access::Unknown }.into())
             .collect(),
             returns: Returns::Tuple(vec![ReturnItem::TensorList, ReturnItem::Int64]),
             call: CallTarget::TorchNamespace,
@@ -264,7 +265,7 @@ mod tests {
     fn renders_fixed_output_without_input_slots() {
         let function = Function {
             name: "factory".into(),
-            args: vec![],
+            arguments: vec![],
             returns: Returns::Fixed(1),
             call: CallTarget::TorchNamespace,
             prefixed: false,

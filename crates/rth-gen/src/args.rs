@@ -1,4 +1,5 @@
 use crate::model::{Arg, BindingType::*, CallTarget, Function};
+use crate::schema::Access;
 use std::borrow::Cow;
 
 pub(crate) fn rust_name(name: &str) -> String {
@@ -72,12 +73,16 @@ impl Arg {
             Int64 if self.name == "reduction" => "crate::Reduction",
             Int64 => "i64",
             Double => "f64",
+            Tensor if self.access == Access::Write => "&mut Tensor",
             Tensor => "&Tensor",
+            TensorOption if self.access == Access::Write => "Option<M>",
             TensorOption => "Option<T>",
             IntList => "impl IntList",
             IntListOption => "impl IntListOption",
             DoubleList => "impl DoubleList",
+            TensorOptList if self.access == Access::Write => "&mut [Option<M>]",
             TensorOptList => "&[Option<T>]",
+            TensorList if self.access == Access::Write => "&mut [M]",
             TensorList => "&[T]",
             Str => "&str",
             TensorOptions => "(Kind, Device)",
@@ -138,34 +143,44 @@ impl Arg {
 
 impl Function {
     pub fn cpp_call(&self) -> String {
-        let (scope, args) = match self.call {
+        let mut args = self.args();
+        let scope = match self.call {
             CallTarget::TensorMethod => {
-                let (head, tail) = self.args.split_first().expect("C++ method receiver");
-                (format!("{}->", head.name), tail)
+                let head = args.next().expect("C++ method receiver");
+                format!("{}->", head.name)
             }
-            CallTarget::AtNamespace => ("at::".into(), self.args.as_slice()),
-            CallTarget::TorchNamespace => ("torch::".into(), self.args.as_slice()),
+            CallTarget::AtNamespace => "at::".into(),
+            CallTarget::TorchNamespace => "torch::".into(),
         };
-        let args = args.iter().map(Arg::cpp_arg).collect::<Vec<_>>().join(", ");
+        let args = args.map(Arg::cpp_arg).collect::<Vec<_>>().join(", ");
         format!("{scope}{}({args})", self.name)
     }
 
-    pub fn generics(&self) -> &'static str {
-        let tensors =
-            self.args.iter().any(|a| matches!(a.ty, TensorOption | TensorList | TensorOptList));
-        let scalars = self.args.iter().any(|a| a.ty == Scalar);
-        match (tensors, scalars) {
-            (true, true) => "<T: Borrow<Tensor>, S: Into<Scalar>>",
-            (true, false) => "<T: Borrow<Tensor>>",
-            (false, true) => "<S: Into<Scalar>>",
-            (false, false) => "",
+    pub fn generics(&self) -> String {
+        let mut bounds = Vec::new();
+        let tensor_args = || {
+            self.args().filter(|arg| matches!(arg.ty, TensorOption | TensorList | TensorOptList))
+        };
+        if tensor_args().any(|arg| arg.access != Access::Write) {
+            bounds.push("T: Borrow<Tensor>");
+        }
+        if tensor_args().any(|arg| arg.access == Access::Write) {
+            bounds.push("M: std::borrow::BorrowMut<Tensor>");
+        }
+        if self.args().any(|arg| arg.ty == Scalar) {
+            bounds.push("S: Into<Scalar>");
+        }
+        if bounds.is_empty() {
+            String::new()
+        } else {
+            format!("<{}>", bounds.join(", "))
         }
     }
 
     pub fn receiver(&self) -> Option<usize> {
         ["self", "input"].into_iter().find_map(|name| {
             let mut matches =
-                self.args.iter().enumerate().filter(|(_, a)| a.ty == Tensor && a.name == name);
+                self.args().enumerate().filter(|(_, a)| a.ty == Tensor && a.name == name);
             let (index, _) = matches.next()?;
             matches.next().is_none().then_some(index)
         })
@@ -173,17 +188,18 @@ impl Function {
 
     pub fn rust_decl(&self, receiver: Option<usize>) -> String {
         let mut args = Vec::new();
-        if receiver.is_some() {
-            let arg = if self.name.ends_with('_') || self.name == "set_data" {
-                "&mut self"
-            } else {
-                "&self"
+        if let Some(index) = receiver {
+            let access = self.args().nth(index).expect("valid Rust receiver").access;
+            let writable = match access {
+                Access::Write => true,
+                Access::Read => false,
+                Access::Unknown => self.name.ends_with('_') || self.name == "set_data",
             };
+            let arg = if writable { "&mut self" } else { "&self" };
             args.push(arg.into());
         }
         args.extend(
-            self.args
-                .iter()
+            self.args()
                 .enumerate()
                 .filter(|(i, _)| Some(*i) != receiver)
                 .map(|(_, a)| a.rust_decl()),
@@ -192,11 +208,62 @@ impl Function {
     }
 
     pub fn binding_args(&self, receiver: Option<usize>) -> String {
-        self.args
-            .iter()
+        self.args()
             .enumerate()
             .map(|(i, a)| a.binding_arg(Some(i) == receiver))
             .collect::<Vec<_>>()
             .join(",\n                ")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use crate::plan::functions;
+
+    #[test]
+    fn derives_rust_borrows_from_schema_effects() {
+        let declarations = r#"
+- name: update
+  operator_name: update
+  overload_name: ""
+  deprecated: false
+  method_of: [namespace]
+  schema_string: aten::update(Tensor(a!) self, Tensor(b!)? output, Tensor(c!)[] buffers, Tensor(d!)?[] optional_buffers, Tensor(e)[] input) -> Tensor(a!)
+  arguments:
+  - {name: self, dynamic_type: "at::Tensor"}
+  - {name: output, dynamic_type: "at::Tensor", is_nullable: true}
+  - {name: buffers, dynamic_type: "at::TensorList"}
+  - {name: optional_buffers, dynamic_type: "const c10::List<::std::optional<at::Tensor>> &"}
+  - {name: input, dynamic_type: "at::TensorList"}
+  returns:
+  - {dynamic_type: "at::Tensor"}
+- name: view
+  operator_name: view
+  overload_name: ""
+  deprecated: false
+  method_of: [Tensor]
+  schema_string: aten::view(Tensor(a -> *) self) -> Tensor(a)
+  arguments:
+  - {name: self, dynamic_type: "at::Tensor"}
+  returns:
+  - {dynamic_type: "at::Tensor"}
+- name: legacy_
+  operator_name: legacy_
+  overload_name: ""
+  deprecated: false
+  method_of: [Tensor]
+  arguments:
+  - {name: self, dynamic_type: "at::Tensor"}
+  returns: []
+"#;
+        let bindings = functions(declarations).unwrap();
+        let update = &bindings["update"];
+        assert_eq!(
+            update.rust_decl(update.receiver()),
+            "&mut self, output: Option<M>, buffers: &mut [M], optional_buffers: &mut [Option<M>], input: &[T]"
+        );
+        assert_eq!(update.generics(), "<T: Borrow<Tensor>, M: std::borrow::BorrowMut<Tensor>>");
+        assert_eq!(bindings["view"].rust_decl(Some(0)), "&self");
+        assert_eq!(bindings["legacy_"].rust_decl(Some(0)), "&mut self");
     }
 }

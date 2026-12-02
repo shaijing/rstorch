@@ -217,10 +217,10 @@ impl GradScaler {
         }
         let config = self.state.config;
         let mut scale = Tensor::from(self.state.scale);
-        let tracker = Tensor::from(self.state.growth_tracker);
+        let mut tracker = Tensor::from(self.state.growth_tracker);
         let found_inf = Tensor::from(if overflow { 1.0f32 } else { 0.0f32 });
         let _ = scale.f_internal_amp_update_scale_(
-            &tracker,
+            &mut tracker,
             &found_inf,
             config.growth_factor,
             config.backoff_factor,

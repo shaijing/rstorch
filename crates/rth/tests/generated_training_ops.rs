@@ -12,14 +12,14 @@ fn generated_assert_async() -> rth::Result<()> {
 #[test]
 fn generated_cumulative_extrema_helpers() -> rth::Result<()> {
     let input = Tensor::from_slice(&[3i64, 1, 4, 2]);
-    let values = Tensor::zeros([4], (Kind::Int64, Device::Cpu));
-    let indices = Tensor::zeros_like(&values);
+    let mut values = Tensor::zeros([4], (Kind::Int64, Device::Cpu));
+    let mut indices = Tensor::zeros_like(&values);
 
-    input.f_internal_cummin_helper(&values, &indices, 0)?;
+    input.f_internal_cummin_helper(&mut values, &mut indices, 0)?;
     assert!(values.equal(&Tensor::from_slice(&[3i64, 1, 1, 1])));
     assert!(indices.equal(&Tensor::from_slice(&[0i64, 1, 1, 1])));
 
-    input.f_internal_cummax_helper(&values, &indices, 0)?;
+    input.f_internal_cummax_helper(&mut values, &mut indices, 0)?;
     assert!(values.equal(&Tensor::from_slice(&[3i64, 3, 4, 4])));
     assert!(indices.equal(&Tensor::from_slice(&[0i64, 0, 2, 2])));
     Ok(())
@@ -79,12 +79,12 @@ fn configured_activation_and_foreach_clone() -> rth::Result<()> {
 
 #[test]
 fn fused_sgd_and_batch_amp() -> rth::Result<()> {
-    let params = [Tensor::from_slice(&[1f32, 2.])];
-    let grads = [Tensor::from_slice(&[2f32, 4.])];
+    let mut params = [Tensor::from_slice(&[1f32, 2.])];
+    let mut grads = [Tensor::from_slice(&[2f32, 4.])];
     Tensor::f_internal_fused_sgd_(
-        &params,
-        &grads,
-        &[],
+        &mut params,
+        &mut grads,
+        &mut [],
         0.,
         0.,
         0.125,
@@ -92,11 +92,11 @@ fn fused_sgd_and_batch_amp() -> rth::Result<()> {
         false,
         false,
         true,
-        None,
+        None::<Tensor>,
         None,
     )?;
     assert!(params[0].equal(&Tensor::from_slice(&[0.75f32, 1.5])));
-    let found_inf = Tensor::from(0f32);
+    let mut found_inf = Tensor::from(0f32);
     let inv_scale = Tensor::from(0.5f32);
     let (unscaled, found_inf_out) = Tensor::f_internal_amp_foreach_non_finite_check_and_unscale(
         &params, &found_inf, &inv_scale,
@@ -104,7 +104,11 @@ fn fused_sgd_and_batch_amp() -> rth::Result<()> {
     assert!(unscaled[0].equal(&Tensor::from_slice(&[0.375f32, 0.75])));
     assert_eq!(found_inf_out.double_value(&[]), 0.);
     assert!(params[0].equal(&Tensor::from_slice(&[0.75f32, 1.5])));
-    Tensor::f_internal_amp_foreach_non_finite_check_and_unscale_(&params, &found_inf, &inv_scale)?;
+    Tensor::f_internal_amp_foreach_non_finite_check_and_unscale_(
+        &mut params,
+        &mut found_inf,
+        &inv_scale,
+    )?;
     assert!(params[0].equal(&Tensor::from_slice(&[0.375f32, 0.75])));
     assert_eq!(found_inf.double_value(&[]), 0.);
     Ok(())
@@ -121,7 +125,7 @@ fn cuda_stream_record_and_event_timing() -> rth::Result<()> {
     let stream = CudaStream::pooled(0, false)?;
     let mut start = CudaEvent::new(true)?;
     let mut end = CudaEvent::new(true)?;
-    let tensor = Tensor::zeros([4], (Kind::Float, Device::Cuda(0)));
+    let mut tensor = Tensor::zeros([4], (Kind::Float, Device::Cuda(0)));
     start.record(&default)?;
     start.wait(&stream)?;
     stream.with_current(|| -> rth::Result<()> {
@@ -174,9 +178,9 @@ fn generated_norms_gradient_and_normal_sampling() -> rth::Result<()> {
     assert!(derivatives[0].equal(&Tensor::ones_like(&ramp)));
 
     let generator = Generator::new(Device::Cpu, 1)?;
-    let out = Tensor::empty_like(&vector);
+    let mut out = Tensor::empty_like(&vector);
     assert!(Tensor::f_normal(&vector, 0., Some(&generator))?.equal(&vector));
-    let _ = Tensor::f_normal_tensor_float_out(&out, &vector, 0., Some(&generator))?;
+    let _ = Tensor::f_normal_tensor_float_out(&mut out, &vector, 0., Some(&generator))?;
     assert!(out.equal(&vector));
     Ok(())
 }

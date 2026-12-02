@@ -134,7 +134,7 @@ impl RmsProp {
         if self.wd != 0. {
             grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.wd)?;
         }
-        let params = params.iter().map(real_view).collect::<Result<Vec<_>>>()?;
+        let mut params = params.iter().map(real_view).collect::<Result<Vec<_>>>()?;
         let grads = grads.iter().map(real_view).collect::<Result<Vec<_>>>()?;
         let mut squares = Vec::with_capacity(batch.len());
         let mut means = Vec::new();
@@ -149,23 +149,23 @@ impl RmsProp {
             }
         }
 
-        Tensor::f_internal_foreach_mul_(&squares, self.alpha)?;
-        Tensor::f_internal_foreach_addcmul_(&squares, &grads, &grads, 1. - self.alpha)?;
-        let denom = if self.centered {
-            Tensor::f_internal_foreach_lerp_scalar_(&means, &grads, 1. - self.alpha)?;
-            let average = Tensor::f_internal_foreach_addcmul(&squares, &means, &means, -1.)?;
-            Tensor::f_internal_foreach_sqrt_(&average)?;
+        Tensor::f_internal_foreach_mul_(&mut squares, self.alpha)?;
+        Tensor::f_internal_foreach_addcmul_(&mut squares, &grads, &grads, 1. - self.alpha)?;
+        let mut denom = if self.centered {
+            Tensor::f_internal_foreach_lerp_scalar_(&mut means, &grads, 1. - self.alpha)?;
+            let mut average = Tensor::f_internal_foreach_addcmul(&squares, &means, &means, -1.)?;
+            Tensor::f_internal_foreach_sqrt_(&mut average)?;
             average
         } else {
             Tensor::f_internal_foreach_sqrt(&squares)?
         };
-        Tensor::f_internal_foreach_add_(&denom, self.eps)?;
+        Tensor::f_internal_foreach_add_(&mut denom, self.eps)?;
         if self.momentum > 0. {
-            Tensor::f_internal_foreach_mul_(&buffers, self.momentum)?;
-            Tensor::f_internal_foreach_addcdiv_(&buffers, &grads, &denom, 1.)?;
-            Tensor::f_internal_foreach_add_list_(&params, &buffers, -lr)
+            Tensor::f_internal_foreach_mul_(&mut buffers, self.momentum)?;
+            Tensor::f_internal_foreach_addcdiv_(&mut buffers, &grads, &denom, 1.)?;
+            Tensor::f_internal_foreach_add_list_(&mut params, &buffers, -lr)
         } else {
-            Tensor::f_internal_foreach_addcdiv_(&params, &grads, &denom, -lr)
+            Tensor::f_internal_foreach_addcdiv_(&mut params, &grads, &denom, -lr)
         }
     }
 }

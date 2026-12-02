@@ -1,7 +1,9 @@
 //! Select supported operators, plan public variants and resolve overload names.
 
-use crate::model::{Arg, BindingType, CallTarget, Function, ReturnItem, Returns};
-use crate::schema::{self, Declaration, MethodOf};
+use crate::model::{
+    Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, ReturnItem, Returns,
+};
+use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
 
 const EXCLUDED_FUNCTIONS: &[&str] = &[
@@ -164,29 +166,32 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
             "linalg__powsum" | "gradient" | "_sparse_semi_structured_addmm"
         )
         || matches!(expanded, Some("params" | "generator" | "alpha" | "value"));
-    let mut args = Vec::new();
+    let mut arguments = Vec::new();
     for arg in declaration.arguments {
         let default = arg.has_default;
         let ty = match BindingType::parse(&arg.dynamic_type, arg.is_nullable) {
-            Some(BindingType::Scalar) if default && !arg.is_nullable && !explicit_scalars => {
-                continue
-            }
-            Some(BindingType::TensorOptions)
-                if default && NO_TENSOR_OPTIONS.contains(&declaration.name.as_str()) =>
-            {
-                continue
-            }
-            Some(BindingType::MemoryFormat | BindingType::RequiredMemoryFormat)
-                if default && expanded != Some("memory_format") =>
-            {
-                continue
-            }
-            Some(BindingType::Generator)
+            Some(ty)
                 if default
-                    && expanded != Some("generator")
-                    && !matches!(declaration.name.as_str(), "normal" | "normal_out") =>
+                    && match ty {
+                        BindingType::Scalar => !arg.is_nullable && !explicit_scalars,
+                        BindingType::TensorOptions => {
+                            NO_TENSOR_OPTIONS.contains(&declaration.name.as_str())
+                        }
+                        BindingType::MemoryFormat | BindingType::RequiredMemoryFormat => {
+                            expanded != Some("memory_format")
+                        }
+                        BindingType::Generator => {
+                            expanded != Some("generator")
+                                && !matches!(declaration.name.as_str(), "normal" | "normal_out")
+                        }
+                        _ => false,
+                    } =>
             {
-                continue
+                arguments.push(ArgumentPlan {
+                    source: arg.source,
+                    passing: ArgumentPassing::CppDefault,
+                });
+                continue;
             }
             Some(BindingType::Scalar) if arg.is_nullable && declaration.name == "gradient" => {
                 BindingType::ScalarOption
@@ -205,7 +210,13 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
                 BindingType::DeviceOption
             }
             Some(ty) => ty,
-            None if default => continue,
+            None if default => {
+                arguments.push(ArgumentPlan {
+                    source: arg.source,
+                    passing: ArgumentPassing::UnsupportedCppDefault,
+                });
+                continue;
+            }
             None => return None,
         };
         let name = match (arg.name.as_str(), ty) {
@@ -218,7 +229,10 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
             ("N", _) => "n".into(),
             _ => arg.name,
         };
-        args.push(Arg { name, ty });
+        arguments.push(ArgumentPlan {
+            source: arg.source,
+            passing: ArgumentPassing::Explicit(Arg { name, ty, access: arg.access }),
+        });
     }
 
     let name: String = match declaration.operator_name.to_ascii_lowercase().as_str() {
@@ -252,7 +266,7 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
         function: Function {
             prefixed: PREFIXED_FUNCTIONS.contains(&declaration.name.as_str()),
             name: declaration.name,
-            args,
+            arguments,
             returns,
             call,
         },
@@ -272,9 +286,9 @@ fn methods() -> impl Iterator<Item = Operator> {
         overload: "".into(),
         function: Function {
             name: name.into(),
-            args: std::iter::once(("self", Tensor))
+            arguments: std::iter::once(("self", Tensor))
                 .chain(arg)
-                .map(|(name, ty)| Arg { name: name.into(), ty })
+                .map(|(name, ty)| Arg { name: name.into(), ty, access: Access::Unknown }.into())
                 .collect(),
             returns: Returns::Fixed(1),
             call: CallTarget::TensorMethod,
@@ -297,7 +311,7 @@ pub(crate) fn functions(
         let single = group.len() == 1;
         let has_base = group.iter().any(|(overload, _)| overload.is_empty());
         // The stable sort preserves declaration order for equally ranked overloads.
-        group.sort_by_key(|(_, f)| (f.name.len(), f.args.len()));
+        group.sort_by_key(|(_, f)| (f.name.len(), f.args().count()));
         for (index, (overload, function)) in group.into_iter().enumerate() {
             let name = if single || overload.is_empty() || (index == 0 && !has_base) {
                 operator.clone()
@@ -317,4 +331,40 @@ pub(crate) fn functions(
         }
     }
     Ok(functions)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{functions, ArgumentPassing};
+
+    #[test]
+    fn keeps_defaulted_alpha_and_explicit_alpha_linked_to_the_same_source() {
+        let fixture = r#"
+- name: add
+  operator_name: add
+  overload_name: Tensor
+  deprecated: false
+  method_of: [namespace]
+  schema_string: aten::add.Tensor(Tensor self, Tensor other, *, Scalar alpha=1) -> Tensor
+  arguments:
+  - {name: self, dynamic_type: "at::Tensor"}
+  - {name: other, dynamic_type: "at::Tensor"}
+  - {name: alpha, dynamic_type: "at::Scalar", default: 1}
+  returns:
+  - {dynamic_type: "at::Tensor"}
+"#;
+        let bindings = functions(fixture).unwrap();
+        let base = &bindings["add"];
+        let expanded = &bindings["add_tensor_with_alpha"];
+        let default_alpha = &base.arguments[2];
+        let explicit_alpha = &expanded.arguments[2];
+        assert_eq!(default_alpha.source, explicit_alpha.source);
+        assert!(matches!(default_alpha.passing, ArgumentPassing::CppDefault));
+        assert!(matches!(
+            &explicit_alpha.passing,
+            ArgumentPassing::Explicit(arg) if arg.name == "alpha"
+        ));
+        assert!(base.args().map(|arg| arg.name.as_str()).eq(["self", "other"]));
+        assert!(expanded.args().map(|arg| arg.name.as_str()).eq(["self", "other", "alpha"]));
+    }
 }

@@ -114,7 +114,7 @@ impl AdamUpdate {
         if !fused && !self.decoupled_decay && self.wd != 0. {
             grads = Tensor::f_internal_foreach_add_list(&grads, &params, self.wd)?;
         }
-        let (params, grads) = if fused {
+        let (mut params, mut grads) = if fused {
             (params, grads)
         } else {
             (
@@ -135,20 +135,20 @@ impl AdamUpdate {
 
         if fused {
             let kernel = if self.decoupled_decay {
-                Tensor::f_internal_fused_adamw_::<Tensor>
+                Tensor::f_internal_fused_adamw_::<Tensor, Tensor>
             } else {
-                Tensor::f_internal_fused_adam_::<Tensor>
+                Tensor::f_internal_fused_adam_::<Tensor, Tensor>
             };
             let counters: Vec<_> = steps.iter().map(|&step| step as f32).collect();
-            let counters =
+            let mut counters =
                 Tensor::f_from_slice(&counters)?.f_to_device(params[0].device())?.f_unbind(0)?;
             kernel(
-                &params,
-                &grads,
-                &means,
-                &variances,
-                &maxima,
-                &counters,
+                &mut params,
+                &mut grads,
+                &mut means,
+                &mut variances,
+                &mut maxima,
+                &mut counters,
                 lr,
                 self.beta1,
                 self.beta2,
@@ -160,11 +160,11 @@ impl AdamUpdate {
                 None,
             )?;
         } else {
-            Tensor::f_internal_foreach_lerp_scalar_(&means, &grads, 1. - self.beta1)?;
-            Tensor::f_internal_foreach_mul_(&variances, self.beta2)?;
-            Tensor::f_internal_foreach_addcmul_(&variances, &grads, &grads, 1. - self.beta2)?;
-            let denom = if self.amsgrad {
-                Tensor::f_internal_foreach_maximum_list_(&maxima, &variances)?;
+            Tensor::f_internal_foreach_lerp_scalar_(&mut means, &grads, 1. - self.beta1)?;
+            Tensor::f_internal_foreach_mul_(&mut variances, self.beta2)?;
+            Tensor::f_internal_foreach_addcmul_(&mut variances, &grads, &grads, 1. - self.beta2)?;
+            let mut denom = if self.amsgrad {
+                Tensor::f_internal_foreach_maximum_list_(&mut maxima, &variances)?;
                 Tensor::f_internal_foreach_sqrt(&maxima)?
             } else {
                 Tensor::f_internal_foreach_sqrt(&variances)?
@@ -176,12 +176,17 @@ impl AdamUpdate {
                     (Scalar::from(size), Scalar::from(correction))
                 })
                 .unzip();
-            Tensor::f_internal_foreach_div_scalarlist_(&denom, &bias_corrections)?;
-            Tensor::f_internal_foreach_add_(&denom, self.eps)?;
+            Tensor::f_internal_foreach_div_scalarlist_(&mut denom, &bias_corrections)?;
+            Tensor::f_internal_foreach_add_(&mut denom, self.eps)?;
             if self.decoupled_decay && self.wd != 0. {
-                Tensor::f_internal_foreach_mul_(&params, 1. - lr * self.wd)?;
+                Tensor::f_internal_foreach_mul_(&mut params, 1. - lr * self.wd)?;
             }
-            Tensor::f_internal_foreach_addcdiv_scalarlist_(&params, &means, &denom, &step_sizes)?;
+            Tensor::f_internal_foreach_addcdiv_scalarlist_(
+                &mut params,
+                &means,
+                &denom,
+                &step_sizes,
+            )?;
         }
         for (entry, step) in batch.iter_mut().zip(steps) {
             entry.state.step = step;

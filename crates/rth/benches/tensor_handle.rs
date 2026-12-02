@@ -1,10 +1,10 @@
 //! Compare the public Tensor API with direct calls to the same FFI functions.
 
-use std::hint::black_box;
-use std::time::Instant;
 use rth::{Cuda, Device, Kind, Tensor};
 use rth_sys::c_generated::{atg__foreach_neg_, atg_alias, atg_cat, atg_split};
 use rth_sys::{at_free, take_last_error, CTensor};
+use std::hint::black_box;
+use std::time::Instant;
 
 const SAMPLES: usize = 9;
 const TARGET_SAMPLE_NS: u128 = 20_000_000;
@@ -159,11 +159,11 @@ fn foreach_sample(operation: &mut dyn FnMut(), iterations: usize, device: Device
 
 fn bench_foreach(device: Device, count: usize, side: i64) {
     let options = (Kind::Float, device);
-    let matrices: Vec<_> = (0..count).map(|_| Tensor::ones([side, side], options)).collect();
+    let mut matrices: Vec<_> = (0..count).map(|_| Tensor::ones([side, side], options)).collect();
     let mut eager: Vec<_> = (0..count).map(|_| Tensor::ones([side, side], options)).collect();
     let pointers: Vec<_> = matrices.iter().map(|tensor| tensor.as_ptr().cast_mut()).collect();
 
-    Tensor::f_internal_foreach_neg_(&matrices).unwrap();
+    Tensor::f_internal_foreach_neg_(&mut matrices).unwrap();
     for matrix in &mut eager {
         let _ = matrix.neg_();
     }
@@ -173,12 +173,13 @@ fn bench_foreach(device: Device, count: usize, side: i64) {
     assert!(matrices[0].equal(&Tensor::ones([side, side], options)));
 
     let mut cached = || direct_foreach_neg(black_box(&pointers));
+    let direct_matrices: Vec<_> = matrices.iter().map(Tensor::shallow_clone).collect();
     let mut direct = || {
         let pointers: Vec<_> =
-            black_box(&matrices).iter().map(|tensor| tensor.as_ptr().cast_mut()).collect();
+            black_box(&direct_matrices).iter().map(|tensor| tensor.as_ptr().cast_mut()).collect();
         direct_foreach_neg(&pointers);
     };
-    let mut wrapped = || Tensor::f_internal_foreach_neg_(black_box(&matrices)).unwrap();
+    let mut wrapped = || Tensor::f_internal_foreach_neg_(black_box(&mut matrices)).unwrap();
     let mut individual = || {
         for matrix in black_box(&mut eager) {
             drop(black_box(matrix.neg_()));

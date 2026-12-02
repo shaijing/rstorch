@@ -363,7 +363,7 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
         writeln!(out, "\n    pub fn {public}{generics}(\n        {args}\n    ){returns} {{")
             .unwrap();
         if fallible {
-            for arg in &f.args {
+            for arg in f.args() {
                 if matches!(
                     arg.ty,
                     model::BindingType::DoubleOption | model::BindingType::Int64Option
@@ -376,8 +376,7 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
         } else {
             let scope = if receiver.is_some() { "self." } else { "Tensor::" };
             let args = f
-                .args
-                .iter()
+                .args()
                 .enumerate()
                 .filter(|(i, _)| Some(*i) != receiver)
                 .map(|(_, a)| rust_name(&a.name))
@@ -469,8 +468,7 @@ fn write_namespaces<'a>(
             .into_iter()
             .chain(
                 function
-                    .args
-                    .iter()
+                    .args()
                     .enumerate()
                     .filter(|(i, _)| Some(*i) != receiver)
                     .map(|(_, arg)| rust_name(&arg.name)),
