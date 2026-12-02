@@ -73,19 +73,16 @@ list of include paths to override detection. Use
 
 ### C++ compilation database
 
-Set `RTH_COMPILE_COMMANDS` to an absolute output path to record the C++
-compiler invocations used by `rth-sys`, including its generated bindings.
-For example, run from the workspace root:
+Run this recipe to record the C++ compiler invocations for `rth-sys`,
+including its generated bindings:
 
 ```bash
-mkdir -p target
-RTH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
-  cargo check --locked -p rth-sys
+just compile-commands
 ```
 
-Point clangd at the database with `--compile-commands-dir=target`. Cargo
-refreshes it when the build script runs. If the database is deleted while
-the build is still fresh, use a different output path to trigger regeneration.
+The recipe writes `target/compile_commands.json`. Point clangd at it with
+`--compile-commands-dir=target`. To change the output path and trigger
+regeneration, run `just compile-commands /absolute/path/compile_commands.json`.
 
 ### Libtorch Manual Install
 
