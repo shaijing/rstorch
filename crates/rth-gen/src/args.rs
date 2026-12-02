@@ -189,14 +189,21 @@ impl Arg {
     }
 }
 
+impl CallTarget {
+    fn qualified_scope(&self) -> &'static str {
+        match self {
+            Self::TensorMethod => "at::Tensor::",
+            Self::AtNamespace => "at::",
+            Self::TorchNamespace => "torch::",
+        }
+    }
+}
+
 impl Function {
     pub(crate) fn cpp_overload(&self) -> String {
         use crate::model::ArgumentPassing;
-        let (scope, skip) = match self.call {
-            CallTarget::TensorMethod => ("at::Tensor::", 1),
-            CallTarget::AtNamespace => ("at::", 0),
-            CallTarget::TorchNamespace => ("torch::", 0),
-        };
+        let scope = self.call.qualified_scope();
+        let skip = usize::from(matches!(self.call, CallTarget::TensorMethod));
         let params = self
             .arguments
             .iter()
@@ -213,6 +220,19 @@ impl Function {
             .collect::<Vec<_>>()
             .join(", ");
         format!("{scope}{}({params})", self.name)
+    }
+
+    pub(crate) fn cpp_overload_probe(&self, symbol: &str) -> Option<String> {
+        let probe = self.overload_probe.as_ref()?;
+        let params =
+            self.arguments.iter().map(|arg| arg.cpp_type.as_str()).collect::<Vec<_>>().join(", ");
+        // Default arguments are part of the declared function signature. The shim
+        // keeps its normal call expression so C++ applies any omitted defaults.
+        let scope = self.call.qualified_scope();
+        Some(format!(
+            "using check_atg_{symbol} = decltype(static_cast<{} (*)({params})>(&{scope}{}));",
+            probe.result, self.name,
+        ))
     }
 
     pub fn cpp_call(&self) -> String {

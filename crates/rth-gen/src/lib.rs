@@ -233,6 +233,9 @@ fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
         format!("{CPP_HEADER}#pragma once\n#include \"torch_api.h\"\n\nextern \"C\" {{\n");
     for (name, f, signature) in bridges {
         writeln!(header, "{};", signature.cpp(name, false)).unwrap();
+        if let Some(probe) = f.cpp_overload_probe(name) {
+            writeln!(source, "{probe}").unwrap();
+        }
         let definition = signature.cpp(name, true);
         let call = f.cpp_call();
         match &f.returns.transport {
@@ -622,6 +625,38 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
 mod regression {
     use super::{abi, plan, ReturnItem, ReturnTransport};
     use rth_gen_declarations::LIBTORCH_RELEASES;
+
+    #[test]
+    fn overload_probes_use_exact_cpp_signatures_across_registered_releases() {
+        for release in LIBTORCH_RELEASES {
+            let bindings = plan::functions(release.declarations)
+                .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+            for (symbol, target, params) in [
+                ("add", "add", "const at::Tensor &, const at::Tensor &, const at::Scalar &"),
+                (
+                    "add_tensor_with_alpha",
+                    "add",
+                    "const at::Tensor &, const at::Tensor &, const at::Scalar &",
+                ),
+                ("randperm", "randperm", "int64_t, at::TensorOptions"),
+                (
+                    "randperm_generator",
+                    "randperm",
+                    "int64_t, ::std::optional<at::Generator>, at::TensorOptions",
+                ),
+            ] {
+                let expected = format!(
+                    "using check_atg_{symbol} = decltype(static_cast<at::Tensor (*)({params})>(&torch::{target}));"
+                );
+                assert_eq!(
+                    bindings[symbol].cpp_overload_probe(symbol).as_deref(),
+                    Some(expected.as_str()),
+                    "PyTorch {}: {symbol}",
+                    release.number,
+                );
+            }
+        }
+    }
 
     #[test]
     fn generated_binding_contracts_hold_across_registered_releases() {

@@ -402,6 +402,7 @@ mod tests {
                 .into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
+            overload_probe: None,
         };
         let signature = Signature::lower(&function);
         assert_eq!(
@@ -422,6 +423,7 @@ mod tests {
             returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
+            overload_probe: None,
         };
         let signature = Signature::lower(&function);
         assert_eq!(signature.cpp("factory", false), "void atg_factory(tensor *)");

@@ -166,6 +166,12 @@ pub(crate) struct Function {
     pub returns: ReturnPlan,
     pub call: CallTarget,
     pub prefixed: bool,
+    pub overload_probe: Option<OverloadProbe>,
+}
+
+/// Exact C++ return type for an overload checked against LibTorch headers.
+pub(crate) struct OverloadProbe {
+    pub result: String,
 }
 
 pub(crate) struct ArgumentPlan {

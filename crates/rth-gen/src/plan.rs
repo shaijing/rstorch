@@ -1,8 +1,8 @@
 //! Select supported operators, plan public variants and resolve overload names.
 
 use crate::model::{
-    Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, ReturnItem, ReturnPlan,
-    ReturnTransport, ScalarReturn,
+    Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
+    ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
 };
 use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
@@ -161,6 +161,16 @@ fn lower(
         CallTarget::TensorMethod
     } else {
         return Err("no supported C++ call target".into());
+    };
+
+    let probe = matches!(
+        (declaration.name.as_str(), declaration.overload_name.as_str()),
+        ("add", "Tensor") | ("randperm", "" | "generator")
+    ) && matches!(call, CallTarget::TorchNamespace)
+        && declaration.arguments.iter().all(|argument| argument.cpp_type.is_some());
+    let overload_probe = match declaration.returns.as_slice() {
+        [value] if probe => value.cpp_type.clone().map(|result| OverloadProbe { result }),
+        _ => None,
     };
 
     let transport = match declaration.returns.as_slice() {
@@ -324,6 +334,7 @@ fn lower(
             prefixed: PREFIXED_FUNCTIONS.contains(&declaration.name.as_str()),
             name: declaration.name,
             arguments,
+            overload_probe,
             returns,
             call,
         },
@@ -350,6 +361,7 @@ fn methods() -> impl Iterator<Item = Operator> {
             returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TensorMethod,
             prefixed: false,
+            overload_probe: None,
         },
     })
 }

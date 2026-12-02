@@ -141,6 +141,8 @@ impl ParameterSource {
 
 #[derive(Deserialize, Clone)]
 pub(crate) struct ReturnType {
+    #[serde(rename = "type")]
+    pub cpp_type: Option<String>,
     #[serde(skip)]
     pub alias: ReturnAlias,
     pub dynamic_type: String,
