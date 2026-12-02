@@ -90,7 +90,7 @@ impl<'a> Bindings<'a> {
         }
         write(out, "tensor_fallible_generated.rs", &fallible)?;
         write(out, "tensor_generated.rs", &wrappers_index)?;
-        write(out, "namespaces.rs", &namespaces(self.groups.iter().flatten()))?;
+        write_namespaces(out, self.groups.iter().flatten())?;
         Ok(())
     }
 }
@@ -414,14 +414,7 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
     out
 }
 
-const NAMESPACES: [(&str, &str); 6] = [
-    ("fft", "Discrete Fourier transforms and frequency grids."),
-    ("linalg", "Linear algebra operations."),
-    ("special", "Special mathematical functions."),
-    ("sparse", "Sparse tensor constructors and operations."),
-    ("nested", "Nested tensor construction and conversion."),
-    ("signal", "Signal processing windows."),
-];
+const NAMESPACES: [&str; 6] = ["fft", "linalg", "nested", "signal", "sparse", "special"];
 
 fn namespace_operator(name: &str) -> Option<(&'static str, &str)> {
     match name.split_once('_') {
@@ -474,7 +467,10 @@ fn namespace_operator(name: &str) -> Option<(&'static str, &str)> {
     None
 }
 
-fn namespaces<'a>(functions: impl Iterator<Item = &'a (&'a str, &'a Function)>) -> String {
+fn write_namespaces<'a>(
+    out_dir: &Path,
+    functions: impl Iterator<Item = &'a (&'a str, &'a Function)>,
+) -> io::Result<()> {
     let mut modules: BTreeMap<&str, String> = BTreeMap::new();
     let mut windows = Vec::new();
     for &(name, function) in functions {
@@ -515,35 +511,42 @@ fn namespaces<'a>(functions: impl Iterator<Item = &'a (&'a str, &'a Function)>) 
                 (operator.to_owned(), rust.clone())
             };
             let returns = function.returns.rust(fallible);
-            writeln!(out, "    /// See [`Tensor::{method}`].").unwrap();
+            writeln!(out, "/// See [`Tensor::{method}`].").unwrap();
             writeln!(
                 out,
-                "    pub fn {public}{generics}({args}){returns} {{\n        Tensor::{method}({call_args})\n    }}\n"
+                "pub fn {public}{generics}({args}){returns} {{\n    Tensor::{method}({call_args})\n}}\n"
             ).unwrap();
         }
     }
 
-    let mut out = RUST_HEADER.to_owned();
-    for (module, docs) in NAMESPACES {
-        writeln!(out, "/// {docs}\npub mod {module} {{").unwrap();
-        out.push_str("    #[allow(unused_imports)]\n    use crate::{Device, Kind, Layout, Scalar, TchError, Tensor};\n");
-        out.push_str("    #[allow(unused_imports)]\n    use std::borrow::Borrow;\n");
-        out.push_str("    #[allow(unused_imports)]\n    use torch_sys::*;\n");
+    for module in NAMESPACES {
+        let mut out = RUST_HEADER.to_owned();
+        out.push_str("#[allow(unused_imports)]\nuse crate::{Device, Kind, Layout, Scalar, TchError, Tensor};\n");
+        out.push_str("#[allow(unused_imports)]\nuse std::borrow::Borrow;\n");
+        out.push_str("#[allow(unused_imports)]\nuse torch_sys::*;\n\n");
         if let Some(body) = modules.get(module) {
             out.push_str(body);
         }
-        if module == "signal" {
-            out.push_str(
-                "    /// Window functions for signal processing.\n    pub mod windows {\n",
-            );
-            for name in &windows {
-                writeln!(out, "        pub use super::{{{name}_window as {name}, f_{name}_window as f_{name}}};").unwrap();
-            }
-            out.push_str("    }\n");
-        }
-        out.push_str("}\n");
+        write(out_dir, &format!("{module}.rs"), &out)?;
     }
-    out
+
+    let mut out = RUST_HEADER.to_owned();
+    for name in windows {
+        writeln!(out, "pub use super::{{{name}_window as {name}, f_{name}_window as f_{name}}};")
+            .unwrap();
+    }
+    write(out_dir, "signal/windows.rs", &out)?;
+
+    let legacy = out_dir.join("namespaces.rs");
+    let legacy_prefix = format!(
+        "{RUST_HEADER}/// Discrete Fourier transforms and frequency grids.\npub mod fft {{\n"
+    );
+    match fs::read(&legacy) {
+        Ok(contents) if contents.starts_with(legacy_prefix.as_bytes()) => fs::remove_file(legacy),
+        Ok(_) => Ok(()),
+        Err(err) if err.kind() == io::ErrorKind::NotFound => Ok(()),
+        Err(err) => Err(err),
+    }
 }
 
 fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<usize>) {

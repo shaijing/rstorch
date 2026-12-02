@@ -9,12 +9,15 @@ pub mod autograd;
 pub mod cuda;
 mod device;
 mod error;
+pub mod fft;
 #[cfg(feature = "image")]
 mod image_conversion;
 pub mod jit;
 pub mod kind;
 mod layout;
+pub mod linalg;
 mod memory_format;
+pub mod nested;
 pub mod nn;
 pub mod optim;
 #[cfg(feature = "python-extension")]
@@ -22,10 +25,11 @@ pub mod python;
 pub mod random;
 mod scalar;
 mod serialization;
+pub mod signal;
+pub mod sparse;
+pub mod special;
 mod storage;
 mod tensor;
-
-include!(concat!(env!("OUT_DIR"), "/namespaces.rs"));
 
 pub use amp::autocast;
 pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};
