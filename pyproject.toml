@@ -1,5 +1,5 @@
 [project]
-name = "tch-rs"
+name = "rstorch"
 version = "0.1.0"
 description = "Rust bindings for PyTorch"
 readme = "README.md"

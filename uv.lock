@@ -362,7 +362,7 @@ wheels = [
 ]
 
 [[package]]
-name = "tch-rs"
+name = "rstorch"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [

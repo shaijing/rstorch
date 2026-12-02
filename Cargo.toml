@@ -1,16 +1,16 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/tch",
-    "crates/tch-vision",
-    "crates/tch-gen",
-    "crates/tch-gen-declarations",
-    "crates/torch-sys",
-    "crates/torch-sys-build",
-    "crates/pyo3-tch",
-    "crates/tch/examples/python-extension",
+    "crates/rth",
+    "crates/rth-vision",
+    "crates/rth-gen",
+    "crates/rth-gen-declarations",
+    "crates/rth-sys",
+    "crates/rth-sys-build",
+    "crates/rth-pyo3",
+    "crates/rth/examples/python-extension",
 ]
-default-members = ["crates/tch", "crates/tch-vision"]
+default-members = ["crates/rth", "crates/rth-vision"]
 
 [workspace.package]
 edition = "2024"

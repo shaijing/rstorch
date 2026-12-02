@@ -1,0 +1,16 @@
+[package]
+name = "rth-pyo3"
+version = "0.26.0"
+edition.workspace = true
+build = "build.rs"
+
+description = "Manipulate PyTorch tensors from a Python extension via PyO3/rth."
+repository = "https://github.com/shaijing/tch-rs"
+keywords = ["pytorch", "deep-learning", "machine-learning"]
+categories = ["science"]
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+rth = { path = "../rth", features = ["python-extension"], version = "0.26.0" }
+rth-sys = { path = "../rth-sys", features = ["python-extension"], version = "0.26.0" }
+pyo3 = { version = "0.24", features = ["extension-module"] }

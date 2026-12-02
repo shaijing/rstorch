@@ -1,36 +1,29 @@
-# tch-rs
-Rust bindings for the C++ api of PyTorch. The goal of the `tch` crate is to
-provide some thin wrappers around the C++ PyTorch api (a.k.a. libtorch). It
-aims at staying as close as possible to the original C++ api. More idiomatic
-rust bindings could then be developed on top of this. The
-[documentation](https://docs.rs/tch/) can be found on docs.rs.
+# rstorch
 
-[![Build Status](https://github.com/LaurentMazare/tch-rs/workflows/Continuous%20integration/badge.svg)](https://github.com/LaurentMazare/tch-rs/actions)
-[![Latest version](https://img.shields.io/crates/v/tch.svg)](https://crates.io/crates/tch)
-[![Documentation](https://docs.rs/tch/badge.svg)](https://docs.rs/tch)
-[![Dependency Status](https://deps.rs/repo/github/LaurentMazare/tch-rs/status.svg)](https://deps.rs/repo/github/LaurentMazare/tch-rs)
-![License](https://img.shields.io/crates/l/tch.svg)
-[changelog](https://github.com/LaurentMazare/tch-rs/blob/main/CHANGELOG.md)
+Rust bindings for LibTorch, the C++ API of PyTorch. Import the main Rust library
+as `rth`. To build the API documentation locally, run
+`cargo doc --locked -p rth --no-deps`.
 
+[Changelog](CHANGELOG.md)
 
 The original code generation rules for the C API on top of LibTorch come from
 [ocaml-torch](https://github.com/LaurentMazare/ocaml-torch).
 
 ## Workspace layout
 
-- `crates/tch` contains the Rust API, integration tests, and examples. See the
-  [PyTorch frontend map](crates/tch/FRONTEND.md) for module locations and coverage gaps.
-- `crates/tch-vision` contains computer vision models, datasets, and image utilities
-  corresponding to torchvision. Add `tch-vision` as a dependency and import its
-  modules through `tch_vision`, for example `tch_vision::resnet`.
-- `crates/torch-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
-- `crates/pyo3-tch` contains the PyO3 integration.
+- `crates/rth` contains the Rust API, integration tests, and examples. See the
+  [PyTorch frontend map](crates/rth/FRONTEND.md) for module locations and coverage gaps.
+- `crates/rth-vision` contains computer vision models, datasets, and image utilities
+  corresponding to torchvision. Add `rth-vision` as a dependency and import its
+  modules through `rth_vision`, for example `rth_vision::resnet`.
+- `crates/rth-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
+- `crates/rth-pyo3` contains the PyO3 integration.
 
-From the repository root, `cargo test` covers `tch` and `tch-vision` by default.
-Run the core example with `cargo run -p tch --example basics`. Cargo uses the
-Rust build dependency `crates/tch-gen` to generate the bindings in each crate's `OUT_DIR`. The build uses
-`crates/tch-gen-declarations/Declarations-v2.13.0.yaml` by default. Run `just gen`
-from the root to inspect all generated files in `target/tch-generated`.
+From the repository root, `cargo test` covers `rth` and `rth-vision` by default.
+Run the core example with `cargo run -p rth --example basics`. Cargo uses the
+Rust build dependency `crates/rth-gen` to generate the bindings in each crate's `OUT_DIR`. The build uses
+`crates/rth-gen-declarations/Declarations-v2.13.0.yaml` by default. Run `just gen`
+from the root to inspect all generated files in `target/rth-generated`.
 The C++ bridge lives in `torch_api_generated/`, with matching Rust files in
 `c_generated/`, `tensor_generated/`, and `tensor_fallible_generated/`.
 Each filename describes an alphabetical range of operator names. Leading
@@ -40,7 +33,7 @@ The top-level header and Rust modules include the corresponding files.
 To generate from another snapshot, pass its path and an output directory:
 
 ```sh
-just DECLARATIONS=crates/tch-gen-declarations/Declarations-v2.12.0.yaml GEN_DIR=target/tch-generated-2.12 gen
+just DECLARATIONS=crates/rth-gen-declarations/Declarations-v2.12.0.yaml GEN_DIR=target/rth-generated-2.12 gen
 ```
 
 ## Getting Started
@@ -72,14 +65,14 @@ if neither virtual environment is available.
 
 ### C++ compilation database
 
-Set `TCH_COMPILE_COMMANDS` to an absolute output path to record the C++
-compiler invocations used by `torch-sys`, including its generated bindings.
+Set `RTH_COMPILE_COMMANDS` to an absolute output path to record the C++
+compiler invocations used by `rth-sys`, including its generated bindings.
 For example, run from the workspace root:
 
 ```bash
 mkdir -p target
-TCH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
-  cargo check --locked -p torch-sys
+RTH_COMPILE_COMMANDS="$PWD/target/compile_commands.json" \
+  cargo check --locked -p rth-sys
 ```
 
 Point clangd at the database with `--compile-commands-dir=target`. Cargo
@@ -144,7 +137,7 @@ This crate provides a tensor type which wraps PyTorch tensors. Here is a minimal
 example of how to perform some tensor operations.
 
 ```rust
-use tch::Tensor;
+use rth::Tensor;
 
 fn main() {
     let t = Tensor::from_slice(&[3, 1, 4, 1, 5]);
@@ -173,8 +166,8 @@ Then on each step of the training loop:
 
 
 ```rust
-use tch::nn::{Module, OptimizerConfig};
-use tch::{kind, nn, Device, Tensor};
+use rth::nn::{Module, OptimizerConfig};
+use rth::{kind, nn, Device, Tensor};
 
 fn my_module(p: nn::Path, dim: i64) -> impl nn::Module {
     let x1 = p.zeros("x1", &[dim]);
@@ -203,7 +196,7 @@ a simple model with one hidden layer and trains it on the MNIST dataset using th
 
 ```rust
 use anyhow::Result;
-use tch::{nn, nn::Module, nn::OptimizerConfig, Device};
+use rth::{nn, nn::Module, nn::OptimizerConfig, Device};
 
 const IMAGE_DIM: i64 = 784;
 const HIDDEN_NODES: i64 = 128;
@@ -222,7 +215,7 @@ fn net(vs: &nn::Path) -> impl Module {
 }
 
 pub fn run() -> Result<()> {
-    let m = tch_vision::mnist::load_dir("data")?;
+    let m = rth_vision::mnist::load_dir("data")?;
     let vs = nn::VarStore::new(Device::Cpu);
     let net = net(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-3)?;
@@ -246,11 +239,11 @@ pub fn run() -> Result<()> {
 ```
 
 More details on the training loop can be found in the
-[detailed tutorial](crates/tch-vision/examples/mnist).
+[detailed tutorial](crates/rth-vision/examples/mnist).
 
 ### Using some Pre-Trained Model
 
-The [pretrained-models example](crates/tch-vision/examples/pretrained-models/main.rs)
+The [pretrained-models example](crates/rth-vision/examples/pretrained-models/main.rs)
 illustrates how to use some pre-trained computer vision model on an image.
 The weights - which have been extracted from the PyTorch implementation - can be
 downloaded here [resnet18.ot](https://github.com/LaurentMazare/tch-rs/releases/download/mw/resnet18.ot)
@@ -258,7 +251,7 @@ and here [resnet34.ot](https://github.com/LaurentMazare/tch-rs/releases/download
 
 The example can then be run via the following command:
 ```bash
-cargo run -p tch-vision --example pretrained-models -- resnet18.ot tiger.jpg
+cargo run -p rth-vision --example pretrained-models -- resnet18.ot tiger.jpg
 ```
 This should print the top 5 imagenet categories for the image. The code for this example is pretty simple.
 
@@ -267,10 +260,10 @@ This should print the top 5 imagenet categories for the image. The code for this
     let image = imagenet::load_image_and_resize(image_file)?;
 
     // A variable store is created to hold the model parameters.
-    let vs = tch::nn::VarStore::new(tch::Device::Cpu);
+    let vs = rth::nn::VarStore::new(rth::Device::Cpu);
 
     // Then the model is built on this variable store, and the weights are loaded.
-    let resnet18 = tch_vision::resnet::resnet18(&vs.root(), imagenet::CLASS_COUNT);
+    let resnet18 = rth_vision::resnet::resnet18(&vs.root(), imagenet::CLASS_COUNT);
     vs.load(weight_file)?;
 
     // Apply the forward pass of the model to get the logits and convert them
@@ -308,13 +301,13 @@ model = torchvision.models.resnet18(pretrained=True)
 stt.save_file(model.state_dict(), 'resnet18.safetensors')
 ```
 
-*Note: the filename of the export must be named with  a `.safetensors` suffix for it to be properly decoded by `tch`.*
+*Note: the filename of the export must be named with  a `.safetensors` suffix for it to be properly decoded by `rth`.*
 
-#### Importing weights in `tch`
+#### Importing weights in `rth`
 
 ```rust
 use anyhow::Result;
-use tch::{
+use rth::{
 	Device,
 	Kind,
 	nn::VarStore,
@@ -353,17 +346,17 @@ Further examples include:
 * A simplified version of
   [char-rnn](https://github.com/LaurentMazare/tch-rs/blob/master/examples/char-rnn)
   illustrating character level language modeling using Recurrent Neural Networks.
-* [Neural style transfer](crates/tch-vision/examples/neural-style-transfer)
+* [Neural style transfer](crates/rth-vision/examples/neural-style-transfer)
   uses a pre-trained VGG-16 model to compose an image in the style of another image (pre-trained weights:
   [vgg16.ot](https://github.com/LaurentMazare/tch-rs/releases/download/mw/vgg16.ot)).
-* Some [ResNet examples on CIFAR-10](crates/tch-vision/examples/cifar).
-* A [tutorial](crates/tch-vision/examples/jit)
+* Some [ResNet examples on CIFAR-10](crates/rth-vision/examples/cifar).
+* A [tutorial](crates/rth-vision/examples/jit)
   showing how to deploy/run some Python trained models using
   [TorchScript JIT](https://pytorch.org/docs/stable/jit.html).
 * Some [Reinforcement Learning](https://github.com/LaurentMazare/tch-rs/blob/master/examples/reinforcement-learning)
   examples using the [OpenAI Gym](https://github.com/openai/gym) environment. This includes a policy gradient
   example as well as an A2C implementation that can run on Atari games.
-* A [Transfer Learning Tutorial](crates/tch-vision/examples/transfer-learning)
+* A [Transfer Learning Tutorial](crates/rth-vision/examples/transfer-learning)
   shows how to finetune a pre-trained ResNet model on a very small dataset.
 * A [simplified version of GPT](https://github.com/LaurentMazare/tch-rs/blob/master/examples/min-gpt)
   similar to minGPT.
@@ -372,7 +365,7 @@ Further examples include:
 
 External material:
 * A [tutorial](http://vegapit.com/article/how-to-use-torch-in-rust-with-tch-rs) showing how to use Torch to compute option prices and greeks.
-* [tchrs-opencv-webcam-inference](https://github.com/metobom/tchrs-opencv-webcam-inference) uses `tch-rs` and `opencv` to run inference
+* [tchrs-opencv-webcam-inference](https://github.com/metobom/tchrs-opencv-webcam-inference) uses `rstorch` and `opencv` to run inference
   on a webcam feed for some Python trained model based on mobilenet v3.
 
 ## FAQ
@@ -385,15 +378,15 @@ See some details in [this thread](https://github.com/LaurentMazare/tch-rs/issues
 
 Check this [issue](https://github.com/LaurentMazare/tch-rs/issues/488).
 
-### Compilation is slow, torch-sys seems to be rebuilt every time cargo gets run.
+### Compilation is slow, rth-sys seems to be rebuilt every time cargo gets run.
 See this [issue](https://github.com/LaurentMazare/tch-rs/issues/596), this could
 be caused by rust-analyzer not knowing about the proper environment variables
 like `LIBTORCH` and `LD_LIBRARY_PATH`.
 
-### Using Rust/tch code from Python.
-It is possible to call Rust/tch code from Python via PyO3,
-[tch-ext](https://github.com/LaurentMazare/tch-ext) provides an example of such
-a Python extension.
+### Using rth from Python
+
+The [rth-ext example](crates/rth/examples/python-extension/) shows how to use
+`rth` through PyO3 to manipulate PyTorch tensors.
 
 ### Error loading shared libraries. 
 
@@ -410,7 +403,7 @@ export DYLD_LIBRARY_PATH=/path/to/libtorch/lib:$DYLD_LIBRARY_PATH
 ```
 
 ## License
-`tch-rs` is distributed under the terms of both the MIT license
+`rstorch` is distributed under the terms of both the MIT license
 and the Apache license (version 2.0), at your option.
 
 See [LICENSE-APACHE](LICENSE-APACHE), [LICENSE-MIT](LICENSE-MIT) for more

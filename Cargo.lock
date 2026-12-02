@@ -852,15 +852,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "pyo3-tch"
-version = "0.26.0"
-dependencies = [
- "pyo3",
- "tch",
- "torch-sys",
-]
-
-[[package]]
 name = "python3-sys"
 version = "0.7.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -986,6 +977,97 @@ dependencies = [
  "spin",
  "untrusted",
  "windows-sys",
+]
+
+[[package]]
+name = "rth"
+version = "0.26.0"
+dependencies = [
+ "anyhow",
+ "clap",
+ "cpython",
+ "half",
+ "image",
+ "lazy_static",
+ "libc",
+ "memmap2",
+ "ndarray",
+ "rand",
+ "regex",
+ "rth-gen",
+ "rth-gen-declarations",
+ "rth-sys",
+ "safetensors",
+ "serde_json",
+ "thiserror",
+ "zip",
+]
+
+[[package]]
+name = "rth-ext"
+version = "0.26.0"
+dependencies = [
+ "pyo3",
+ "rth",
+ "rth-pyo3",
+ "rth-sys",
+]
+
+[[package]]
+name = "rth-gen"
+version = "0.26.0"
+dependencies = [
+ "serde",
+ "serde_yaml",
+]
+
+[[package]]
+name = "rth-gen-declarations"
+version = "0.26.0"
+
+[[package]]
+name = "rth-pyo3"
+version = "0.26.0"
+dependencies = [
+ "pyo3",
+ "rth",
+ "rth-sys",
+]
+
+[[package]]
+name = "rth-sys"
+version = "0.26.0"
+dependencies = [
+ "cc",
+ "libc",
+ "rth-gen",
+ "rth-gen-declarations",
+ "rth-sys-build",
+]
+
+[[package]]
+name = "rth-sys-build"
+version = "0.26.0"
+dependencies = [
+ "anyhow",
+ "cc",
+ "rth-gen-declarations",
+ "serde",
+ "serde_json",
+ "ureq",
+ "zip",
+]
+
+[[package]]
+name = "rth-vision"
+version = "0.26.0"
+dependencies = [
+ "anyhow",
+ "lazy_static",
+ "rand",
+ "regex",
+ "rth",
+ "rth-sys",
 ]
 
 [[package]]
@@ -1166,64 +1248,6 @@ source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "b1dd07eb858a2067e2f3c7155d54e929265c264e6f37efe3ee7a8d1b5a1dd0ba"
 
 [[package]]
-name = "tch"
-version = "0.26.0"
-dependencies = [
- "anyhow",
- "clap",
- "cpython",
- "half",
- "image",
- "lazy_static",
- "libc",
- "memmap2",
- "ndarray",
- "rand",
- "regex",
- "safetensors",
- "serde_json",
- "tch-gen",
- "tch-gen-declarations",
- "thiserror",
- "torch-sys",
- "zip",
-]
-
-[[package]]
-name = "tch-ext"
-version = "0.26.0"
-dependencies = [
- "pyo3",
- "pyo3-tch",
- "tch",
- "torch-sys",
-]
-
-[[package]]
-name = "tch-gen"
-version = "0.26.0"
-dependencies = [
- "serde",
- "serde_yaml",
-]
-
-[[package]]
-name = "tch-gen-declarations"
-version = "0.26.0"
-
-[[package]]
-name = "tch-vision"
-version = "0.26.0"
-dependencies = [
- "anyhow",
- "lazy_static",
- "rand",
- "regex",
- "tch",
- "torch-sys",
-]
-
-[[package]]
 name = "thiserror"
 version = "1.0.63"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -1287,30 +1311,6 @@ name = "tinyvec_macros"
 version = "0.1.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "1f3ccbac311fea05f86f61904b462b55fb3df8837a366dfc601a0161d0532f20"
-
-[[package]]
-name = "torch-sys"
-version = "0.26.0"
-dependencies = [
- "cc",
- "libc",
- "tch-gen",
- "tch-gen-declarations",
- "torch-sys-build",
-]
-
-[[package]]
-name = "torch-sys-build"
-version = "0.26.0"
-dependencies = [
- "anyhow",
- "cc",
- "serde",
- "serde_json",
- "tch-gen-declarations",
- "ureq",
- "zip",
-]
 
 [[package]]
 name = "typenum"
