@@ -49,6 +49,10 @@ impl OptimizerConfig for Sgd {
         Ok(())
     }
 
+    fn momentum(&self) -> Option<f64> {
+        Some(self.momentum)
+    }
+
     fn set_momentum(&mut self, momentum: f64) -> Result<()> {
         self.momentum = momentum;
         Ok(())

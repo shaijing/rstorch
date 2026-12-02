@@ -68,6 +68,10 @@ impl OptimizerConfig for AdamW {
     fn validate(&self) -> Result<()> {
         self.update_rule().validate()
     }
+    fn momentum(&self) -> Option<f64> {
+        Some(self.beta1)
+    }
+
     fn set_momentum(&mut self, momentum: f64) -> Result<()> {
         self.beta1 = momentum;
         Ok(())

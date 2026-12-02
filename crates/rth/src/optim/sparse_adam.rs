@@ -30,6 +30,15 @@ impl Algorithm for SparseAdam {
     const SPARSE_GRAD: bool = true;
     const DENSE_GRAD: bool = false;
 
+    fn momentum(&self) -> Option<f64> {
+        Some(self.betas.0)
+    }
+
+    fn set_momentum(&mut self, momentum: f64) -> Result<()> {
+        self.betas.0 = momentum;
+        Ok(())
+    }
+
     fn validate(self) -> Result<()> {
         betas(self.betas)?;
         nonnegative(&[("eps", self.eps)])?;

@@ -107,39 +107,54 @@ pub fn batch_norm3d<'a, T: Borrow<crate::nn::Path<'a>>>(
 
 impl super::module::ModuleT for BatchNorm {
     fn forward_t(&self, xs: &Tensor, train: bool) -> Tensor {
-        let dim = xs.dim();
-        if self.nd == 1 && dim != 2 && dim != 3 {
-            panic!(
-                "as nd={}, expected an input tensor with 2 or 3 dims, got {} ({:?})",
-                self.nd,
-                dim,
-                xs.size()
-            )
-        }
-        if self.nd > 1 && xs.dim() != self.nd + 2 {
-            panic!(
-                "as nd={}, expected an input tensor with {} dims, got {} ({:?})",
-                self.nd,
-                self.nd + 2,
-                dim,
-                xs.size()
-            )
-        };
-        Tensor::batch_norm(
-            xs,
-            self.ws.as_ref(),
-            self.bs.as_ref(),
-            Some(&self.running_mean),
-            Some(&self.running_var),
-            train,
-            self.config.momentum,
-            self.config.eps,
-            self.config.cudnn_enabled,
-        )
+        self.try_forward_t(xs, train).unwrap()
     }
 }
 
 impl BatchNorm {
+    pub fn try_forward_t(&self, input: &Tensor, train: bool) -> crate::Result<Tensor> {
+        let dim = input.dim();
+        let valid = if self.nd == 1 { matches!(dim, 2 | 3) } else { dim == self.nd + 2 };
+        if !valid {
+            return Err(crate::RthError::Shape(format!(
+                "BatchNorm{}d received an input of rank {dim}",
+                self.nd
+            )));
+        }
+        if train {
+            if let Some(result) = crate::optim::swa_utils::recalibrated_forward(self, input) {
+                return result;
+            }
+        }
+        self.batch_norm(
+            input,
+            Some(&self.running_mean),
+            Some(&self.running_var),
+            train,
+            self.config.momentum,
+        )
+    }
+
+    pub(crate) fn batch_norm(
+        &self,
+        input: &Tensor,
+        mean: Option<&Tensor>,
+        var: Option<&Tensor>,
+        train: bool,
+        momentum: f64,
+    ) -> crate::Result<Tensor> {
+        input.f_batch_norm(
+            self.ws.as_ref(),
+            self.bs.as_ref(),
+            mean,
+            var,
+            train,
+            momentum,
+            self.config.eps,
+            self.config.cudnn_enabled,
+        )
+    }
+
     /// Epsilon used to stabilize normalization.
     pub fn eps(&self) -> f64 {
         self.config.eps

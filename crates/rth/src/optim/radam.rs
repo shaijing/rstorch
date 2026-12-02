@@ -38,6 +38,15 @@ impl Algorithm for RAdam {
         Ok(())
     }
 
+    fn momentum(&self) -> Option<f64> {
+        Some(self.betas.0)
+    }
+
+    fn set_momentum(&mut self, momentum: f64) -> Result<()> {
+        self.betas.0 = momentum;
+        Ok(())
+    }
+
     fn validate(self) -> Result<()> {
         betas(self.betas)?;
         nonnegative(&[("eps", self.eps), ("weight decay", self.weight_decay)])

@@ -63,6 +63,14 @@ pub(super) trait Algorithm: Copy {
         Ok(())
     }
 
+    fn momentum(&self) -> Option<f64> {
+        None
+    }
+
+    fn set_momentum(&mut self, _momentum: f64) -> Result<()> {
+        Err(error("this optimizer has no momentum setting"))
+    }
+
     fn set_weight_decay(&mut self, _decay: f64) -> Result<()> {
         Err(error("this optimizer has no weight decay setting"))
     }
@@ -73,6 +81,14 @@ impl<A: Algorithm> OptimizerConfig for A {
 
     fn validate(&self) -> Result<()> {
         Algorithm::validate(*self)
+    }
+
+    fn momentum(&self) -> Option<f64> {
+        Algorithm::momentum(self)
+    }
+
+    fn set_momentum(&mut self, momentum: f64) -> Result<()> {
+        Algorithm::set_momentum(self, momentum)
     }
 
     fn set_weight_decay(&mut self, decay: f64) -> Result<()> {

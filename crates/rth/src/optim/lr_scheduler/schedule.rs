@@ -1,5 +1,6 @@
 use super::{error, nonnegative};
 use crate::Result;
+use std::collections::BTreeMap;
 use std::{f64::consts::PI, fmt, sync::Arc};
 
 /// A custom factor evaluated with the parameter group ID and the step index.
@@ -24,6 +25,28 @@ pub enum Annealing {
     #[default]
     Cosine,
     Linear,
+}
+
+impl Annealing {
+    fn value(self, start: f64, finish: f64, progress: f64) -> f64 {
+        match self {
+            Self::Cosine => finish + (start - finish) * cosine_weight(progress),
+            Self::Linear => interpolate(start, finish, progress),
+        }
+    }
+}
+
+/// Momentum is highest at the start of a cycle and lowest at its LR peak.
+#[derive(Debug, Clone, Copy)]
+pub struct MomentumBounds {
+    pub base: f64,
+    pub max: f64,
+}
+
+impl Default for MomentumBounds {
+    fn default() -> Self {
+        Self { base: 0.85, max: 0.95 }
+    }
 }
 
 #[derive(Debug, Clone, Copy)]
@@ -69,31 +92,29 @@ impl OneCycleConfig {
     }
 
     fn rate(&self, step: u64) -> Result<f64> {
+        let initial = self.max_lr / self.div_factor;
+        self.value(step, [initial, self.max_lr, initial, initial / self.final_div_factor])
+    }
+
+    fn value(&self, step: u64, values: [f64; 4]) -> Result<f64> {
         if step > self.total_steps {
             return Err(error("one-cycle schedule exceeded total_steps"));
         }
-        let initial = self.max_lr / self.div_factor;
-        let minimum = initial / self.final_div_factor;
         let first_end = self.pct_start * self.total_steps as f64 - 1.0;
         let end = (self.total_steps - 1) as f64;
         let step = step as f64;
-        let (start_step, end_step, start, finish) = if step <= first_end {
-            (0.0, first_end, initial, self.max_lr)
+        let (start_step, end_step, from, to) = if step <= first_end {
+            (0.0, first_end, 0, 1)
         } else if !self.three_phase {
-            (first_end, end, self.max_lr, minimum)
+            (first_end, end, 1, 3)
         } else if step <= 2.0 * first_end {
-            (first_end, 2.0 * first_end, self.max_lr, initial)
+            (first_end, 2.0 * first_end, 1, 2)
         } else {
-            (2.0 * first_end, end, initial, minimum)
+            (2.0 * first_end, end, 2, 3)
         };
-        if start_step == end_step {
-            return Ok(finish);
-        }
-        let progress = (step - start_step) / (end_step - start_step);
-        Ok(match self.annealing {
-            Annealing::Cosine => finish + (start - finish) * cosine_weight(progress),
-            Annealing::Linear => interpolate(start, finish, progress),
-        })
+        let progress =
+            if start_step == end_step { 1. } else { (step - start_step) / (end_step - start_step) };
+        Ok(self.annealing.value(values[from], values[to], progress))
     }
 }
 
@@ -149,6 +170,20 @@ pub enum Schedule {
     },
     /// Uses the same maximum rate for all groups and only updates LR.
     OneCycle(OneCycleConfig),
+    /// Supplies an independent policy for each optimizer parameter group ID.
+    PerGroup(BTreeMap<usize, Schedule>),
+    /// Couples a Cyclic or OneCycle policy with inverse momentum or beta1.
+    CyclingMomentum {
+        schedule: Box<Schedule>,
+        bounds: MomentumBounds,
+    },
+    /// Anneals to a fixed rate for stochastic weight averaging.
+    Swa {
+        lr: f64,
+        anneal_epochs: u64,
+        annealing: Annealing,
+    },
+
     /// Selects a new policy at each strictly increasing milestone. The new
     /// policy starts at its step zero using the scheduler's original base rates.
     Sequential {
@@ -167,6 +202,90 @@ pub enum Schedule {
 }
 
 impl Schedule {
+    /// Enables inverse momentum cycling for a Cyclic or OneCycle policy.
+    pub fn with_momentum(self, bounds: MomentumBounds) -> Self {
+        match self {
+            Self::PerGroup(policies) => Self::PerGroup(
+                policies
+                    .into_iter()
+                    .map(|(id, policy)| (id, policy.with_momentum(bounds)))
+                    .collect(),
+            ),
+            schedule => Self::CyclingMomentum { schedule: Box::new(schedule), bounds },
+        }
+    }
+
+    fn starts_from_current(&self, group: usize) -> bool {
+        match self {
+            Self::Multiplicative(_) => true,
+            Self::PerGroup(policies) => policies[&group].starts_from_current(group),
+            _ => false,
+        }
+    }
+
+    pub(super) fn validate_groups(&self, groups: &[usize]) -> Result<()> {
+        match self {
+            Self::PerGroup(policies) => {
+                if policies.len() != groups.len()
+                    || groups.iter().any(|id| !policies.contains_key(id))
+                {
+                    return Err(error("per-group schedules must cover every optimizer group ID"));
+                }
+                for (&id, policy) in policies {
+                    policy.validate_groups(&[id])?;
+                }
+            }
+            Self::Sequential { schedules, .. } | Self::Chained(schedules) => {
+                for policy in schedules {
+                    policy.validate_groups(groups)?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
+    }
+
+    pub(super) fn uses_momentum(&self, group: usize) -> bool {
+        match self {
+            Self::CyclingMomentum { .. } => true,
+            Self::PerGroup(policies) => policies[&group].uses_momentum(group),
+            Self::Sequential { schedules, .. } | Self::Chained(schedules) => {
+                schedules.iter().any(|policy| policy.uses_momentum(group))
+            }
+            _ => false,
+        }
+    }
+
+    pub(super) fn momentum(&self, step: u64, group: usize) -> Result<Option<f64>> {
+        match self {
+            Self::CyclingMomentum { schedule, bounds } => {
+                let value = match schedule.as_ref() {
+                    Self::OneCycle(config) => {
+                        config.value(step, [bounds.max, bounds.base, bounds.max, bounds.max])?
+                    }
+                    Self::Cyclic { up_steps, down_steps, mode, .. } => interpolate(
+                        bounds.max,
+                        bounds.base,
+                        cyclic_weight(step, *up_steps, *down_steps, *mode),
+                    ),
+                    _ => unreachable!("validated momentum schedule"),
+                };
+                nonnegative("scheduled momentum", value)?;
+                Ok(Some(value))
+            }
+            Self::PerGroup(policies) => policies[&group].momentum(step, group),
+            Self::Sequential { schedules, milestones } => {
+                let index = milestones.partition_point(|&at| at <= step);
+                let offset = if index == 0 { 0 } else { milestones[index - 1] };
+                schedules[index].momentum(step - offset, group)
+            }
+            Self::Chained(policies) => policies
+                .iter()
+                .try_fold(None, |previous, policy| Ok(policy.momentum(step, group)?.or(previous))),
+            _ => Ok(None),
+        }
+    }
+
     pub(super) fn validate(&self) -> Result<()> {
         match self {
             Self::Step { step_size, gamma } => {
@@ -214,6 +333,23 @@ impl Schedule {
                     nonnegative("gamma", *gamma)?;
                 }
             }
+            Self::PerGroup(policies) => {
+                for policy in policies.values() {
+                    policy.validate()?;
+                }
+            }
+            Self::CyclingMomentum { schedule, bounds } => {
+                if !matches!(schedule.as_ref(), Self::Cyclic { .. } | Self::OneCycle(_)) {
+                    return Err(error("momentum cycling requires Cyclic or OneCycle"));
+                }
+                nonnegative("base momentum", bounds.base)?;
+                nonnegative("max momentum", bounds.max)?;
+                if bounds.base > bounds.max {
+                    return Err(error("base momentum must not exceed max momentum"));
+                }
+                schedule.validate()?;
+            }
+            Self::Swa { lr, .. } => nonnegative("SWA learning rate", *lr)?,
             Self::OneCycle(config) => {
                 positive("total_steps", config.total_steps)?;
                 unit_interval("pct_start", config.pct_start)?;
@@ -364,28 +500,41 @@ impl Schedule {
                 interpolate(*min_lr, base, cosine_weight(phase))
             }
             Self::Cyclic { base_lr, max_lr, up_steps, down_steps, mode } => {
-                let period = *up_steps as u128 + *down_steps as u128;
-                let cycle = step as u128 / period;
-                let at = step as u128 % period;
-                let weight = if at <= *up_steps as u128 {
-                    at as f64 / *up_steps as f64
-                } else {
-                    (period - at) as f64 / *down_steps as f64
-                };
-                let scale = match mode {
-                    CyclicMode::Triangular => 1.0,
-                    CyclicMode::Triangular2 => 0.5f64.powf(cycle as f64),
-                    CyclicMode::ExponentialRange { gamma } => gamma.powf(step as f64),
-                };
-                interpolate(*base_lr, *max_lr, weight * scale)
+                interpolate(*base_lr, *max_lr, cyclic_weight(step, *up_steps, *down_steps, *mode))
             }
             Self::OneCycle(config) => config.rate(step)?,
+            Self::PerGroup(policies) => {
+                policies[&group].rate(step, group, base, current, absolute)?
+            }
+            Self::CyclingMomentum { schedule, .. } => {
+                schedule.rate(step, group, base, current, absolute)?
+            }
+            Self::Swa { lr, anneal_epochs, annealing } => {
+                if step >= *anneal_epochs {
+                    *lr
+                } else {
+                    let total = *anneal_epochs as f64;
+                    let alpha = annealing.value(0., 1., step as f64 / total);
+                    let initial = if absolute {
+                        base
+                    } else {
+                        let previous =
+                            annealing.value(0., 1., step.saturating_sub(1) as f64 / total);
+                        if previous == 1. {
+                            *lr
+                        } else {
+                            (current - previous * lr) / (1. - previous)
+                        }
+                    };
+                    interpolate(initial, *lr, alpha)
+                }
+            }
             Self::Sequential { schedules, milestones } => {
                 let index = milestones.partition_point(|&at| at <= step);
                 let offset = if index == 0 { 0 } else { milestones[index - 1] };
                 let beginning = offset != 0 && step == offset;
                 let schedule = &schedules[index];
-                let restart_from_base = beginning && !matches!(schedule, Self::Multiplicative(_));
+                let restart_from_base = beginning && !schedule.starts_from_current(group);
                 schedule.rate(
                     step - offset,
                     group,
@@ -480,4 +629,21 @@ fn restart_phase(step: u64, first_cycle_steps: u64, cycle_mult: u64) -> f64 {
         period *= cycle_mult as u128;
     }
     remaining as f64 / period as f64
+}
+
+fn cyclic_weight(step: u64, up_steps: u64, down_steps: u64, mode: CyclicMode) -> f64 {
+    let period = up_steps as u128 + down_steps as u128;
+    let cycle = step as u128 / period;
+    let at = step as u128 % period;
+    let weight = if at <= up_steps as u128 {
+        at as f64 / up_steps as f64
+    } else {
+        (period - at) as f64 / down_steps as f64
+    };
+    let scale = match mode {
+        CyclicMode::Triangular => 1.0,
+        CyclicMode::Triangular2 => 0.5f64.powf(cycle as f64),
+        CyclicMode::ExponentialRange { gamma } => gamma.powf(step as f64),
+    };
+    weight * scale
 }

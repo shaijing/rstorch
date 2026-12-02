@@ -32,6 +32,7 @@ mod rmsprop;
 mod rprop;
 mod sgd;
 mod sparse_adam;
+pub mod swa_utils;
 mod tensor_ops;
 
 pub use adadelta::Adadelta;

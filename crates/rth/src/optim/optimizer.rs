@@ -27,6 +27,15 @@ pub trait ParameterGroups {
     fn group_ids(&self) -> Result<Vec<usize>>;
     fn group_lr(&self, group: usize) -> Result<f64>;
     fn set_group_lr(&mut self, group: usize, lr: f64) -> Result<()>;
+
+    /// Momentum or the first beta, when supported by this parameter group.
+    fn group_momentum(&self, _group: usize) -> Result<Option<f64>> {
+        Ok(None)
+    }
+
+    fn set_group_momentum(&mut self, _group: usize, _momentum: f64) -> Result<()> {
+        Err(error("this optimizer has no momentum setting"))
+    }
 }
 
 /// In-memory snapshots of optimizer state. Model weights are checkpointed separately.
@@ -102,6 +111,10 @@ pub trait OptimizerConfig: Clone {
             self.update(lr, entry.parameter, &entry.gradient, entry.state)?;
         }
         Ok(())
+    }
+
+    fn momentum(&self) -> Option<f64> {
+        None
     }
 
     fn set_momentum(&mut self, _momentum: f64) -> Result<()> {
@@ -455,7 +468,7 @@ impl<A: OptimizerConfig> Optimizer<A> {
     }
 
     pub fn set_momentum_group(&mut self, group: usize, momentum: f64) {
-        self.change_group_config(group, |config| config.set_momentum(momentum)).unwrap();
+        self.set_group_momentum(group, momentum).unwrap();
     }
 
     pub fn set_weight_decay(&mut self, decay: f64) {
@@ -548,6 +561,20 @@ impl<A: OptimizerConfig> ParameterGroups for Optimizer<A> {
             .get(&group)
             .copied()
             .ok_or_else(|| error(format!("unknown parameter group {group}")))
+    }
+
+    fn group_momentum(&self, id: usize) -> Result<Option<f64>> {
+        if let Some(group) = self.groups.get(&id) {
+            return Ok(group.config.momentum());
+        }
+        if self.groups_with_pending()?.contains_key(&id) {
+            return Ok(self.default_config.momentum());
+        }
+        Err(error(format!("unknown parameter group {id}")))
+    }
+
+    fn set_group_momentum(&mut self, id: usize, momentum: f64) -> Result<()> {
+        self.change_group_config(id, |config| config.set_momentum(momentum))
     }
 
     fn set_group_lr(&mut self, id: usize, lr: f64) -> Result<()> {

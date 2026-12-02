@@ -33,7 +33,9 @@ use super::{
 use crate::Result;
 
 pub use plateau::{PlateauConfig, PlateauMode, PlateauThreshold, ReduceLrOnPlateau};
-pub use schedule::{Annealing, Cooldown, CyclicMode, LrFunction, OneCycleConfig, Schedule};
+pub use schedule::{
+    Annealing, Cooldown, CyclicMode, LrFunction, MomentumBounds, OneCycleConfig, Schedule,
+};
 
 /// Current progress and base rates for a schedule. Cloning captures an in-memory
 /// checkpoint. On resume, restore the optimizer and call [Self::apply].
@@ -43,6 +45,7 @@ pub struct LrScheduler {
     groups: Vec<usize>,
     base_lrs: Vec<f64>,
     last_lrs: Vec<f64>,
+    last_momenta: Vec<Option<f64>>,
     step_index: u64,
 }
 
@@ -57,8 +60,25 @@ impl LrScheduler {
             return Err(error("a scheduler requires at least one parameter group"));
         }
         let base_lrs = read_lrs(optimizer, &groups)?;
-        let mut scheduler =
-            Self { schedule, groups, last_lrs: base_lrs.clone(), base_lrs, step_index: 0 };
+        schedule.validate_groups(&groups)?;
+        let last_momenta = groups
+            .iter()
+            .map(|&group| {
+                if schedule.uses_momentum(group) {
+                    read_momentum(optimizer, group).map(Some)
+                } else {
+                    Ok(None)
+                }
+            })
+            .collect::<Result<Vec<_>>>()?;
+        let mut scheduler = Self {
+            schedule,
+            groups,
+            last_lrs: base_lrs.clone(),
+            base_lrs,
+            last_momenta,
+            step_index: 0,
+        };
         scheduler.update(optimizer, 0, false)?;
         Ok(scheduler)
     }
@@ -70,6 +90,11 @@ impl LrScheduler {
     /// Rates in the group order returned by [ParameterGroups::group_ids] at construction.
     pub fn last_lrs(&self) -> &[f64] {
         &self.last_lrs
+    }
+
+    /// Momentum or beta1 in group order. Unscheduled groups have no entry.
+    pub fn last_momenta(&self) -> &[Option<f64>] {
+        &self.last_momenta
     }
 
     pub fn step(&mut self, optimizer: &mut (impl ParameterGroups + ?Sized)) -> Result<&[f64]> {
@@ -90,7 +115,15 @@ impl LrScheduler {
 
     pub fn apply(&self, optimizer: &mut (impl ParameterGroups + ?Sized)) -> Result<()> {
         let current = read_lrs(optimizer, &self.groups)?;
-        write_lrs(optimizer, &self.groups, &current, &self.last_lrs)
+        let momenta = self.read_momenta(optimizer)?;
+        write_schedule(
+            optimizer,
+            &self.groups,
+            &current,
+            &self.last_lrs,
+            &momenta,
+            &self.last_momenta,
+        )
     }
 
     fn update(
@@ -107,10 +140,29 @@ impl LrScheduler {
             .zip(&current)
             .map(|((&group, &base), &lr)| self.schedule.rate(step, group, base, lr, absolute))
             .collect::<Result<Vec<_>>>()?;
-        write_lrs(optimizer, &self.groups, &current, &rates)?;
+        let before = self.read_momenta(optimizer)?;
+        let momenta = self
+            .groups
+            .iter()
+            .zip(&before)
+            .map(|(&group, &value)| Ok(self.schedule.momentum(step, group)?.or(value)))
+            .collect::<Result<Vec<_>>>()?;
+        write_schedule(optimizer, &self.groups, &current, &rates, &before, &momenta)?;
+        self.last_momenta = momenta;
         self.step_index = step;
         self.last_lrs = rates;
         Ok(self.last_lrs())
+    }
+
+    fn read_momenta(
+        &self,
+        optimizer: &(impl ParameterGroups + ?Sized),
+    ) -> Result<Vec<Option<f64>>> {
+        self.groups
+            .iter()
+            .zip(&self.last_momenta)
+            .map(|(&group, previous)| previous.map(|_| read_momentum(optimizer, group)).transpose())
+            .collect()
     }
 }
 
@@ -157,6 +209,45 @@ fn write_lrs(
             return Err(match rollback {
                 Some(err) => error(format!(
                     "learning rate update failed ({update}) and rollback failed ({err})"
+                )),
+                None => update,
+            });
+        }
+    }
+    Ok(())
+}
+
+fn read_momentum(optimizer: &(impl ParameterGroups + ?Sized), group: usize) -> Result<f64> {
+    optimizer
+        .group_momentum(group)?
+        .ok_or_else(|| error(format!("optimizer group {group} does not support momentum cycling")))
+}
+
+fn write_schedule(
+    optimizer: &mut (impl ParameterGroups + ?Sized),
+    groups: &[usize],
+    old_lrs: &[f64],
+    rates: &[f64],
+    old_momenta: &[Option<f64>],
+    momenta: &[Option<f64>],
+) -> Result<()> {
+    write_lrs(optimizer, groups, old_lrs, rates)?;
+    for (index, &group) in groups.iter().enumerate() {
+        let Some(next) = momenta[index].filter(|&value| Some(value) != old_momenta[index]) else {
+            continue;
+        };
+        if let Err(update) = optimizer.set_group_momentum(group, next) {
+            let mut rollback = write_lrs(optimizer, groups, rates, old_lrs).err();
+            for i in (0..index).rev() {
+                if let Some(value) = old_momenta[i].filter(|&value| Some(value) != momenta[i]) {
+                    if let Err(err) = optimizer.set_group_momentum(groups[i], value) {
+                        rollback = Some(err);
+                    }
+                }
+            }
+            return Err(match rollback {
+                Some(error) => super::optimizer::error(format!(
+                    "momentum update failed ({update}) and rollback failed ({error})"
                 )),
                 None => update,
             });
