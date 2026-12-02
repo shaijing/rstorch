@@ -7,6 +7,8 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/amp/autocast.cpp",
     "cpp/torch/amp/unscale.cpp",
     "cpp/torch/autograd/grad.cpp",
+    "cpp/torch/autograd/function.cpp",
+    "cpp/torch/autograd/saved_hooks.cpp",
     "cpp/torch/backends/context.cpp",
     "cpp/torch/cuda/context.cpp",
     "cpp/torch/cuda/event.cpp",

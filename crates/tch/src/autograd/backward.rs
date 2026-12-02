@@ -79,3 +79,72 @@ impl Tensor {
         Tensor::f_run_backward(tensors, inputs, keep_graph, create_graph).unwrap()
     }
 }
+
+/// Options for [grad]. By default the graph is retained when constructing a
+/// higher-order gradient graph.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct GradOptions {
+    pub retain_graph: Option<bool>,
+    pub create_graph: bool,
+    pub allow_unused: bool,
+    /// Return differentiable zeros for disconnected inputs. This requires
+    /// `allow_unused` to be true.
+    pub materialize_grads: bool,
+}
+
+/// Computes vector-Jacobian products without accumulating into `.grad()`.
+///
+/// Provide one upstream gradient per output, with `None` for an implicit
+/// scalar gradient. An empty slice requests implicit gradients for all outputs.
+/// The returned entries follow the input order. Disconnected inputs return
+/// `None` when allowed and not materialized.
+pub fn grad(
+    outputs: &[&Tensor],
+    inputs: &[&Tensor],
+    grad_outputs: &[Option<&Tensor>],
+    options: GradOptions,
+) -> crate::Result<Vec<Option<Tensor>>> {
+    if outputs.is_empty() || inputs.is_empty() {
+        return Err(TchError::Torch("grad requires at least one output and one input".into()));
+    }
+    if !grad_outputs.is_empty() && grad_outputs.len() != outputs.len() {
+        return Err(TchError::Shape("provide one upstream gradient per output".into()));
+    }
+    if options.materialize_grads && !options.allow_unused {
+        return Err(TchError::Torch("materialize_grads requires allow_unused".into()));
+    }
+    let output_ptrs: Vec<_> = outputs.iter().map(|tensor| tensor.c_tensor).collect();
+    let input_ptrs: Vec<_> = inputs.iter().map(|tensor| tensor.c_tensor).collect();
+    let upstream: Vec<_> = grad_outputs
+        .iter()
+        .map(|grad| grad.map_or(std::ptr::null_mut(), |tensor| tensor.c_tensor))
+        .collect();
+    let mut results = vec![std::ptr::null_mut(); inputs.len()];
+    unsafe_torch_err!(torch_sys::at_autograd_grad(
+        output_ptrs.as_ptr(),
+        output_ptrs.len(),
+        input_ptrs.as_ptr(),
+        input_ptrs.len(),
+        upstream.as_ptr(),
+        !upstream.is_empty(),
+        results.as_mut_ptr(),
+        options.retain_graph.map_or(-1, i32::from),
+        options.create_graph,
+        options.allow_unused,
+    ));
+    let gradients: Vec<_> = results
+        .into_iter()
+        .map(|ptr| (!ptr.is_null()).then(|| unsafe { Tensor::from_ptr(ptr) }))
+        .collect();
+    gradients
+        .into_iter()
+        .zip(inputs)
+        .map(|(gradient, input)| {
+            if gradient.is_none() && options.materialize_grads {
+                Ok(Some(input.f_zeros_like()?.f_set_requires_grad(true)?))
+            } else {
+                Ok(gradient)
+            }
+        })
+        .collect()
+}

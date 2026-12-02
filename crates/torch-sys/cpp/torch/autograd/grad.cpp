@@ -1,6 +1,9 @@
 #include "torch_api.h"
 
 #include <torch/csrc/autograd/engine.h>
+#include <torch/csrc/autograd/anomaly_mode.h>
+#include <torch/csrc/autograd/autograd.h>
+#include <c10/core/InferenceMode.h>
 
 void at_backward(tensor t, int keep_graph, int create_graph) {
   PROTECT(t->backward({}, keep_graph, create_graph);)
@@ -83,4 +86,58 @@ void at_attach_borrowed_gradient_hook(tensor value, void *context,
       return result ? std::move(*result) : torch::Tensor();
     });
   )
+}
+
+extern "C" void at_autograd_grad(tensor const *outputs, size_t output_count,
+                                 tensor const *inputs, size_t input_count,
+                                 tensor const *upstream, bool has_upstream,
+                                 tensor *results, int retain_graph,
+                                 bool create_graph, bool allow_unused) {
+  PROTECT(
+    auto copy = [](tensor const *values, size_t count) {
+      torch::autograd::variable_list copied;
+      copied.reserve(count);
+      for (size_t i = 0; i < count; ++i)
+        copied.push_back(values[i] ? *values[i] : at::Tensor());
+      return copied;
+    };
+    std::optional<bool> retain;
+    if (retain_graph >= 0) retain = retain_graph != 0;
+    auto gradients = torch::autograd::grad(
+        copy(outputs, output_count), copy(inputs, input_count),
+        copy(upstream, has_upstream ? output_count : 0), retain,
+        create_graph, allow_unused);
+    TORCH_CHECK(gradients.size() == input_count,
+                "autograd returned an unexpected number of gradients");
+    std::vector<std::unique_ptr<at::Tensor>> owned;
+    owned.reserve(input_count);
+    for (auto &gradient : gradients)
+      owned.push_back(gradient.defined()
+                          ? std::make_unique<at::Tensor>(std::move(gradient))
+                          : nullptr);
+    for (size_t i = 0; i < input_count; ++i)
+      results[i] = owned[i].release();
+  )
+}
+
+extern "C" void *at_inference_mode_guard(bool enabled) {
+  PROTECT(return new c10::InferenceMode(enabled);)
+  return nullptr;
+}
+
+extern "C" void at_inference_mode_unguard(void *guard) {
+  delete static_cast<c10::InferenceMode *>(guard);
+}
+
+extern "C" bool at_inference_mode_is_enabled() {
+  return c10::InferenceMode::is_enabled();
+}
+
+extern "C" void *at_detect_anomaly_guard(bool check_nan) {
+  PROTECT(return new torch::autograd::DetectAnomalyGuard(check_nan);)
+  return nullptr;
+}
+
+extern "C" void at_detect_anomaly_unguard(void *guard) {
+  delete static_cast<torch::autograd::DetectAnomalyGuard *>(guard);
 }
