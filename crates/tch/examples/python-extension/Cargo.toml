@@ -1,7 +1,6 @@
 [package]
 name = "tch-ext"
 version = "0.26.0"
-authors = ["Laurent Mazare <lmazare@gmail.com>"]
 edition.workspace = true
 build = "build.rs"
 
