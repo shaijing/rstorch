@@ -25,6 +25,8 @@ mod serialization;
 mod storage;
 mod tensor;
 
+include!(concat!(env!("OUT_DIR"), "/namespaces.rs"));
+
 pub use amp::autocast;
 pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};
 pub use cuda::{Cuda, CudaEvent, CudaStream};

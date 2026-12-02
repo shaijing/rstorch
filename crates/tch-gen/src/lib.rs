@@ -90,6 +90,7 @@ impl<'a> Bindings<'a> {
         }
         write(out, "tensor_fallible_generated.rs", &fallible)?;
         write(out, "tensor_generated.rs", &wrappers_index)?;
+        write(out, "namespaces.rs", &namespaces(self.groups.iter().flatten()))?;
         Ok(())
     }
 }
@@ -410,6 +411,138 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
         out.push_str("    }\n");
     }
     out.push_str("}\n");
+    out
+}
+
+const NAMESPACES: [(&str, &str); 6] = [
+    ("fft", "Discrete Fourier transforms and frequency grids."),
+    ("linalg", "Linear algebra operations."),
+    ("special", "Special mathematical functions."),
+    ("sparse", "Sparse tensor constructors and operations."),
+    ("nested", "Nested tensor construction and conversion."),
+    ("signal", "Signal processing windows."),
+];
+
+fn namespace_operator(name: &str) -> Option<(&'static str, &str)> {
+    match name.split_once('_') {
+        Some(("fft", operator)) => return Some(("fft", operator)),
+        Some(("linalg", operator)) => return Some(("linalg", operator)),
+        Some(("special", operator)) => return Some(("special", operator)),
+        Some(("signal", operator)) => return Some(("signal", operator)),
+        _ => {}
+    }
+
+    if name.starts_with("sparse_") || name.starts_with("to_sparse") {
+        // Constructors retain their PyTorch names (e.g. sparse_coo_tensor).
+        return Some(("sparse", name));
+    }
+    if let Some(operator) = name.strip_prefix("_sparse_") {
+        let base = operator.split('_').next().unwrap();
+        if matches!(base, "addmm" | "mm" | "softmax" | "sum")
+            && !operator.contains("backward")
+            && !operator.contains("_impl")
+        {
+            return Some(("sparse", operator));
+        }
+        if matches!(operator, "log_softmax" | "log_softmax_int" | "log_softmax_out") {
+            return Some(("sparse", operator));
+        }
+    }
+    if let Some(operator) = name.strip_prefix('_') {
+        if matches!(operator, "spdiags" | "spdiags_out" | "spsolve") {
+            return Some(("sparse", operator));
+        }
+        match operator {
+            "nested_tensor_from_tensor_list" => return Some(("nested", "nested_tensor")),
+            "nested_tensor_from_tensor_list_out" => return Some(("nested", "nested_tensor_out")),
+            _ => {}
+        }
+    }
+    if matches!(name, "to_padded_tensor" | "to_padded_tensor_out") {
+        return Some(("nested", name));
+    }
+    if name.starts_with("nested_to_padded_tensor") {
+        return Some(("nested", name));
+    }
+    if name.contains("_window")
+        && ["bartlett_", "blackman_", "hamming_", "hann_", "kaiser_"]
+            .iter()
+            .any(|prefix| name.starts_with(prefix))
+    {
+        return Some(("signal", name));
+    }
+    None
+}
+
+fn namespaces<'a>(functions: impl Iterator<Item = &'a (&'a str, &'a Function)>) -> String {
+    let mut modules: BTreeMap<&str, String> = BTreeMap::new();
+    let mut windows = Vec::new();
+    for &(name, function) in functions {
+        let Some((module, operator)) = namespace_operator(name) else { continue };
+        if module == "signal" {
+            if let Some(window) = operator.strip_suffix("_window") {
+                windows.push(window);
+            }
+        }
+        let operator = rust_name(operator);
+        let out = modules.entry(module).or_default();
+        let receiver = function.receiver();
+        let args = function
+            .rust_decl(receiver)
+            .replacen("&mut self", "input: &mut Tensor", 1)
+            .replacen("&self", "input: &Tensor", 1);
+        let call_args = receiver
+            .map(|_| "input".to_owned())
+            .into_iter()
+            .chain(
+                function
+                    .args
+                    .iter()
+                    .enumerate()
+                    .filter(|(i, _)| Some(*i) != receiver)
+                    .map(|(_, arg)| rust_name(&arg.name)),
+            )
+            .collect::<Vec<_>>()
+            .join(", ");
+        let rust = rust_name(name);
+        let generics = function.generics();
+        for fallible in [false, true] {
+            let (public, method) = if fallible {
+                (format!("f_{operator}"), format!("f_{rust}"))
+            } else if function.prefixed {
+                (operator.to_owned(), format!("g_{rust}"))
+            } else {
+                (operator.to_owned(), rust.clone())
+            };
+            let returns = function.returns.rust(fallible);
+            writeln!(out, "    /// See [`Tensor::{method}`].").unwrap();
+            writeln!(
+                out,
+                "    pub fn {public}{generics}({args}){returns} {{\n        Tensor::{method}({call_args})\n    }}\n"
+            ).unwrap();
+        }
+    }
+
+    let mut out = RUST_HEADER.to_owned();
+    for (module, docs) in NAMESPACES {
+        writeln!(out, "/// {docs}\npub mod {module} {{").unwrap();
+        out.push_str("    #[allow(unused_imports)]\n    use crate::{Device, Kind, Layout, Scalar, TchError, Tensor};\n");
+        out.push_str("    #[allow(unused_imports)]\n    use std::borrow::Borrow;\n");
+        out.push_str("    #[allow(unused_imports)]\n    use torch_sys::*;\n");
+        if let Some(body) = modules.get(module) {
+            out.push_str(body);
+        }
+        if module == "signal" {
+            out.push_str(
+                "    /// Window functions for signal processing.\n    pub mod windows {\n",
+            );
+            for name in &windows {
+                writeln!(out, "        pub use super::{{{name}_window as {name}, f_{name}_window as f_{name}}};").unwrap();
+            }
+            out.push_str("    }\n");
+        }
+        out.push_str("}\n");
+    }
     out
 }
 
