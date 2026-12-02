@@ -23,6 +23,7 @@ mod adaptive;
 mod asgd;
 mod batch;
 mod lbfgs;
+pub mod lr_scheduler;
 mod muon;
 mod nadam;
 mod optimizer;

@@ -1,0 +1,483 @@
+use super::{error, nonnegative};
+use crate::Result;
+use std::{f64::consts::PI, fmt, sync::Arc};
+
+/// A custom factor evaluated with the parameter group ID and the step index.
+/// The function should return the same factor for the same inputs.
+#[derive(Clone)]
+pub struct LrFunction(Arc<dyn Fn(usize, u64) -> f64 + Send + Sync>);
+
+impl LrFunction {
+    pub fn new(function: impl Fn(usize, u64) -> f64 + Send + Sync + 'static) -> Self {
+        Self(Arc::new(function))
+    }
+}
+
+impl fmt::Debug for LrFunction {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("LrFunction").finish_non_exhaustive()
+    }
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub enum Annealing {
+    #[default]
+    Cosine,
+    Linear,
+}
+
+#[derive(Debug, Clone, Copy)]
+pub enum CyclicMode {
+    Triangular,
+    Triangular2,
+    ExponentialRange { gamma: f64 },
+}
+
+#[derive(Debug, Clone, Copy, Default)]
+pub enum Cooldown {
+    Cosine,
+    Linear,
+    #[default]
+    OneMinusSqrt,
+    OneMinusSquare,
+}
+
+/// One-cycle learning-rate settings. The initial rate is `max_lr / div_factor`
+/// and the final rate is the initial rate divided by `final_div_factor`.
+#[derive(Debug, Clone, Copy)]
+pub struct OneCycleConfig {
+    pub max_lr: f64,
+    pub total_steps: u64,
+    pub pct_start: f64,
+    pub annealing: Annealing,
+    pub div_factor: f64,
+    pub final_div_factor: f64,
+    pub three_phase: bool,
+}
+
+impl OneCycleConfig {
+    pub fn new(max_lr: f64, total_steps: u64) -> Self {
+        Self {
+            max_lr,
+            total_steps,
+            pct_start: 0.3,
+            annealing: Annealing::Cosine,
+            div_factor: 25.0,
+            final_div_factor: 1e4,
+            three_phase: false,
+        }
+    }
+
+    fn rate(&self, step: u64) -> Result<f64> {
+        if step > self.total_steps {
+            return Err(error("one-cycle schedule exceeded total_steps"));
+        }
+        let initial = self.max_lr / self.div_factor;
+        let minimum = initial / self.final_div_factor;
+        let first_end = self.pct_start * self.total_steps as f64 - 1.0;
+        let end = (self.total_steps - 1) as f64;
+        let step = step as f64;
+        let (start_step, end_step, start, finish) = if step <= first_end {
+            (0.0, first_end, initial, self.max_lr)
+        } else if !self.three_phase {
+            (first_end, end, self.max_lr, minimum)
+        } else if step <= 2.0 * first_end {
+            (first_end, 2.0 * first_end, self.max_lr, initial)
+        } else {
+            (2.0 * first_end, end, initial, minimum)
+        };
+        if start_step == end_step {
+            return Ok(finish);
+        }
+        let progress = (step - start_step) / (end_step - start_step);
+        Ok(match self.annealing {
+            Annealing::Cosine => finish + (start - finish) * cosine_weight(progress),
+            Annealing::Linear => interpolate(start, finish, progress),
+        })
+    }
+}
+
+/// Step-based learning-rate policies. Each step or epoch is indexed from zero.
+#[derive(Debug, Clone)]
+pub enum Schedule {
+    /// Multiply each group's initial rate by a custom factor.
+    Lambda(LrFunction),
+    /// Multiply each group's current rate by a custom factor after step zero.
+    Multiplicative(LrFunction),
+    Step {
+        step_size: u64,
+        gamma: f64,
+    },
+    /// Repeated milestones apply gamma once per occurrence.
+    MultiStep {
+        milestones: Vec<u64>,
+        gamma: f64,
+    },
+    Constant {
+        factor: f64,
+        steps: u64,
+    },
+    Linear {
+        start_factor: f64,
+        end_factor: f64,
+        steps: u64,
+    },
+    Exponential {
+        gamma: f64,
+    },
+    Polynomial {
+        steps: u64,
+        power: f64,
+    },
+    /// Follows the cosine curve beyond `steps`, as in PyTorch.
+    CosineAnnealing {
+        steps: u64,
+        min_lr: f64,
+    },
+    CosineWarmRestarts {
+        first_cycle_steps: u64,
+        cycle_mult: u64,
+        min_lr: f64,
+    },
+    /// Uses the same lower and upper rates for all groups and only updates LR.
+    Cyclic {
+        base_lr: f64,
+        max_lr: f64,
+        up_steps: u64,
+        down_steps: u64,
+        mode: CyclicMode,
+    },
+    /// Uses the same maximum rate for all groups and only updates LR.
+    OneCycle(OneCycleConfig),
+    /// Selects a new policy at each strictly increasing milestone. The new
+    /// policy starts at its step zero using the scheduler's original base rates.
+    Sequential {
+        schedules: Vec<Schedule>,
+        milestones: Vec<u64>,
+    },
+    /// Applies every policy in order within each step, including step zero.
+    Chained(Vec<Schedule>),
+    WarmupStableDecay {
+        warmup_steps: u64,
+        stable_steps: u64,
+        decay_steps: u64,
+        min_lr_ratio: f64,
+        cooldown: Cooldown,
+    },
+}
+
+impl Schedule {
+    pub(super) fn validate(&self) -> Result<()> {
+        match self {
+            Self::Step { step_size, gamma } => {
+                positive("step_size", *step_size)?;
+                nonnegative("gamma", *gamma)?;
+            }
+            Self::MultiStep { milestones, gamma } => {
+                if !milestones.is_sorted() {
+                    return Err(error("multistep milestones must be sorted"));
+                }
+                nonnegative("gamma", *gamma)?;
+            }
+            Self::Exponential { gamma } => nonnegative("gamma", *gamma)?,
+            Self::Constant { factor, steps } => {
+                unit_interval("factor", *factor)?;
+                positive("steps", *steps)?;
+            }
+            Self::Linear { start_factor, end_factor, steps } => {
+                unit_interval("start_factor", *start_factor)?;
+                unit_interval("end_factor", *end_factor)?;
+                positive("steps", *steps)?;
+            }
+            Self::Polynomial { steps, power } => {
+                positive("steps", *steps)?;
+                nonnegative("power", *power)?;
+            }
+            Self::CosineAnnealing { steps, min_lr } => {
+                positive("steps", *steps)?;
+                nonnegative("min_lr", *min_lr)?;
+            }
+            Self::CosineWarmRestarts { first_cycle_steps, cycle_mult, min_lr } => {
+                positive("first_cycle_steps", *first_cycle_steps)?;
+                positive("cycle_mult", *cycle_mult)?;
+                nonnegative("min_lr", *min_lr)?;
+            }
+            Self::Cyclic { base_lr, max_lr, up_steps, down_steps, mode } => {
+                nonnegative("base_lr", *base_lr)?;
+                nonnegative("max_lr", *max_lr)?;
+                if base_lr > max_lr {
+                    return Err(error("cyclic max_lr must be at least base_lr"));
+                }
+                positive("up_steps", *up_steps)?;
+                positive("down_steps", *down_steps)?;
+                if let CyclicMode::ExponentialRange { gamma } = mode {
+                    nonnegative("gamma", *gamma)?;
+                }
+            }
+            Self::OneCycle(config) => {
+                positive("total_steps", config.total_steps)?;
+                unit_interval("pct_start", config.pct_start)?;
+                nonnegative("max_lr", config.max_lr)?;
+                for (name, value) in [
+                    ("div_factor", config.div_factor),
+                    ("final_div_factor", config.final_div_factor),
+                ] {
+                    if !value.is_finite() || value <= 0.0 {
+                        return Err(error(format!("{name} must be finite and positive")));
+                    }
+                }
+            }
+            Self::Sequential { schedules, milestones } => {
+                if schedules.len() != milestones.len() + 1
+                    || milestones.first() == Some(&0)
+                    || milestones.windows(2).any(|pair| pair[0] >= pair[1])
+                {
+                    return Err(error("sequential schedules require one more policy than positive, strictly increasing milestones"));
+                }
+                for schedule in schedules {
+                    schedule.validate()?;
+                }
+            }
+            Self::Chained(schedules) => {
+                if schedules.is_empty() {
+                    return Err(error("a chain requires at least one schedule"));
+                }
+                for schedule in schedules {
+                    schedule.validate()?;
+                }
+            }
+            Self::WarmupStableDecay { min_lr_ratio, .. } => {
+                unit_interval("min_lr_ratio", *min_lr_ratio)?
+            }
+            Self::Lambda(_) | Self::Multiplicative(_) => {}
+        }
+        Ok(())
+    }
+
+    pub(super) fn rate(
+        &self,
+        step: u64,
+        group: usize,
+        base: f64,
+        current: f64,
+        absolute: bool,
+    ) -> Result<f64> {
+        let rate = match self {
+            Self::Lambda(function) => base * (function.0)(group, step),
+            Self::Multiplicative(function) => {
+                if absolute && step != 0 {
+                    return Err(error("cannot seek a multiplicative schedule"));
+                }
+                if step == 0 {
+                    if absolute {
+                        base
+                    } else {
+                        current
+                    }
+                } else {
+                    current * (function.0)(group, step)
+                }
+            }
+            Self::Step { step_size, gamma } => {
+                if absolute {
+                    base * gamma.powf((step / step_size) as f64)
+                } else if step != 0 && step % step_size == 0 {
+                    current * gamma
+                } else {
+                    current
+                }
+            }
+            Self::MultiStep { milestones, gamma } => {
+                let end = milestones.partition_point(|&at| at <= step);
+                if absolute {
+                    base * gamma.powf(end as f64)
+                } else {
+                    let start = milestones.partition_point(|&at| at < step);
+                    current * gamma.powf((end - start) as f64)
+                }
+            }
+            Self::Constant { factor, steps } => {
+                if absolute {
+                    base * if step < *steps { *factor } else { 1.0 }
+                } else if step == 0 {
+                    current * factor
+                } else if step == *steps {
+                    restore_factor(current, base, *factor, 1.0)
+                } else {
+                    current
+                }
+            }
+            Self::Linear { start_factor, end_factor, steps } => {
+                let factor =
+                    |at: u64| interpolate(*start_factor, *end_factor, at as f64 / *steps as f64);
+                if absolute {
+                    base * factor(step.min(*steps))
+                } else if step == 0 {
+                    current * start_factor
+                } else if step <= *steps {
+                    restore_factor(current, base, factor(step - 1), factor(step))
+                } else {
+                    current
+                }
+            }
+            Self::Exponential { gamma } => {
+                if absolute {
+                    base * gamma.powf(step as f64)
+                } else if step == 0 {
+                    current
+                } else {
+                    current * gamma
+                }
+            }
+            Self::Polynomial { steps, power } => {
+                let factor =
+                    |at: u64| (steps.saturating_sub(at) as f64 / *steps as f64).powf(*power);
+                if absolute {
+                    base * factor(step)
+                } else if step == 0 || step > *steps {
+                    current
+                } else {
+                    let remaining = (steps - step) as f64;
+                    current * (remaining / (remaining + 1.0)).powf(*power)
+                }
+            }
+            Self::CosineAnnealing { steps, min_lr } => {
+                let period = 2 * *steps as u128;
+                let phase = (step as u128 % period) as u64;
+                let weight = |at: u64| {
+                    let distance = at.abs_diff(*steps) as f64;
+                    (PI * 0.5 * (distance / *steps as f64)).sin().powi(2)
+                };
+                if absolute {
+                    interpolate(*min_lr, base, weight(phase))
+                } else if step == 0 {
+                    current
+                } else if (step - 1) as u128 % period == *steps as u128 {
+                    current + (base - min_lr) * weight(phase)
+                } else {
+                    let previous = ((step - 1) as u128 % period) as u64;
+                    min_lr + (current - min_lr) * weight(phase) / weight(previous)
+                }
+            }
+            Self::CosineWarmRestarts { first_cycle_steps, cycle_mult, min_lr } => {
+                let phase = restart_phase(step, *first_cycle_steps, *cycle_mult);
+                interpolate(*min_lr, base, cosine_weight(phase))
+            }
+            Self::Cyclic { base_lr, max_lr, up_steps, down_steps, mode } => {
+                let period = *up_steps as u128 + *down_steps as u128;
+                let cycle = step as u128 / period;
+                let at = step as u128 % period;
+                let weight = if at <= *up_steps as u128 {
+                    at as f64 / *up_steps as f64
+                } else {
+                    (period - at) as f64 / *down_steps as f64
+                };
+                let scale = match mode {
+                    CyclicMode::Triangular => 1.0,
+                    CyclicMode::Triangular2 => 0.5f64.powf(cycle as f64),
+                    CyclicMode::ExponentialRange { gamma } => gamma.powf(step as f64),
+                };
+                interpolate(*base_lr, *max_lr, weight * scale)
+            }
+            Self::OneCycle(config) => config.rate(step)?,
+            Self::Sequential { schedules, milestones } => {
+                let index = milestones.partition_point(|&at| at <= step);
+                let offset = if index == 0 { 0 } else { milestones[index - 1] };
+                let beginning = offset != 0 && step == offset;
+                let schedule = &schedules[index];
+                let restart_from_base = beginning && !matches!(schedule, Self::Multiplicative(_));
+                schedule.rate(
+                    step - offset,
+                    group,
+                    base,
+                    if restart_from_base { base } else { current },
+                    absolute,
+                )?
+            }
+            Self::Chained(schedules) => {
+                if absolute {
+                    return Err(error("cannot seek a chained schedule"));
+                }
+                schedules
+                    .iter()
+                    .try_fold(current, |lr, schedule| schedule.rate(step, group, base, lr, false))?
+            }
+            Self::WarmupStableDecay {
+                warmup_steps,
+                stable_steps,
+                decay_steps,
+                min_lr_ratio,
+                cooldown,
+            } => {
+                if step < *warmup_steps {
+                    base * (step as f64 / *warmup_steps as f64)
+                } else {
+                    let after_warmup = step - warmup_steps;
+                    if after_warmup < *stable_steps {
+                        return Ok(base);
+                    }
+                    let elapsed = after_warmup - stable_steps;
+                    let weight = if elapsed >= *decay_steps {
+                        0.0
+                    } else {
+                        let progress = elapsed as f64 / *decay_steps as f64;
+                        match cooldown {
+                            Cooldown::Cosine => cosine_weight(progress),
+                            Cooldown::Linear => 1.0 - progress,
+                            Cooldown::OneMinusSqrt => 1.0 - progress.sqrt(),
+                            Cooldown::OneMinusSquare => 1.0 - progress * progress,
+                        }
+                    };
+                    base * interpolate(*min_lr_ratio, 1.0, weight)
+                }
+            }
+        };
+        nonnegative("scheduled learning rate", rate)?;
+        Ok(rate)
+    }
+}
+
+pub(super) fn unit_interval(name: &str, value: f64) -> Result<()> {
+    if (0.0..=1.0).contains(&value) {
+        Ok(())
+    } else {
+        Err(error(format!("{name} must be in [0, 1]")))
+    }
+}
+
+fn positive(name: &str, value: u64) -> Result<()> {
+    if value != 0 {
+        Ok(())
+    } else {
+        Err(error(format!("{name} must be positive")))
+    }
+}
+
+fn interpolate(start: f64, end: f64, progress: f64) -> f64 {
+    start + (end - start) * progress
+}
+
+fn cosine_weight(progress: f64) -> f64 {
+    0.5 * (1.0 + (PI * progress).cos())
+}
+
+fn restore_factor(current: f64, base: f64, previous: f64, next: f64) -> f64 {
+    if previous == 0.0 {
+        base * next
+    } else {
+        current * (next / previous)
+    }
+}
+
+fn restart_phase(step: u64, first_cycle_steps: u64, cycle_mult: u64) -> f64 {
+    if cycle_mult == 1 {
+        return (step % first_cycle_steps) as f64 / first_cycle_steps as f64;
+    }
+    let mut remaining = step as u128;
+    let mut period = first_cycle_steps as u128;
+    while remaining >= period {
+        remaining -= period;
+        period *= cycle_mult as u128;
+    }
+    remaining as f64 / period as f64
+}
