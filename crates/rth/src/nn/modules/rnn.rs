@@ -1,5 +1,5 @@
 //! Recurrent Neural Networks
-use crate::{Device, Tensor};
+use crate::{nn::utils::PackedSequence, Result, RthError, Tensor};
 use std::borrow::Borrow;
 
 /// Trait for Recurrent Neural Networks.
@@ -29,6 +29,48 @@ pub trait RNN {
     ///
     /// The input should have dimensions [batch_size, seq_len, features].
     fn seq_init(&self, input: &Tensor, state: &Self::State) -> (Tensor, Self::State);
+}
+
+/// Recurrent layers that accept a packed variable-length batch.
+///
+/// Hidden and cell states use the caller's original batch order, regardless of
+/// the input's internal sort order or the layer's dense `batch_first` setting.
+pub trait PackedRNN: RNN {
+    fn seq_packed(&self, input: &PackedSequence) -> Result<(PackedSequence, Self::State)> {
+        self.seq_packed_init(input, &self.zero_state(input.batch_size()))
+    }
+
+    fn seq_packed_init(
+        &self,
+        input: &PackedSequence,
+        state: &Self::State,
+    ) -> Result<(PackedSequence, Self::State)>;
+}
+
+fn packed_state(
+    input: &PackedSequence,
+    state: &Tensor,
+    hidden_dim: i64,
+    config: RNNConfig,
+) -> Result<Tensor> {
+    let directions = if config.bidirectional { 2 } else { 1 };
+    if !state.defined()
+        || state.size() != [config.num_layers * directions, input.batch_size(), hidden_dim]
+    {
+        return Err(RthError::Shape("invalid initial state shape for packed RNN".into()));
+    }
+    input.sort_batch(state, 1)?.f_contiguous()
+}
+
+fn packed_input<'a>(
+    input: &'a PackedSequence,
+    weights: &[Tensor],
+) -> Result<(&'a Tensor, &'a Tensor)> {
+    let (data, sizes) = input.kernel_input()?;
+    if data.dim() != 2 || data.size()[1] != weights[0].size()[1] {
+        return Err(RthError::Shape("packed RNN expects [rows, input_features]".into()));
+    }
+    Ok((data, sizes))
 }
 
 /// The state for a LSTM network, this contains two tensors.
@@ -136,7 +178,6 @@ pub struct LSTM {
     flat_weights: Vec<Tensor>,
     hidden_dim: i64,
     config: RNNConfig,
-    device: Device,
 }
 
 /// Creates a LSTM layer.
@@ -164,7 +205,7 @@ pub fn lstm<'a, T: Borrow<crate::nn::Path<'a>>>(
             c.bidirectional,
         );
     }
-    LSTM { flat_weights, hidden_dim, config: c, device: vs.device() }
+    LSTM { flat_weights, hidden_dim, config: c }
 }
 
 impl RNN for LSTM {
@@ -174,7 +215,8 @@ impl RNN for LSTM {
         let num_directions = if self.config.bidirectional { 2 } else { 1 };
         let layer_dim = self.config.num_layers * num_directions;
         let shape = [layer_dim, batch_dim, self.hidden_dim];
-        let zeros = Tensor::zeros(shape, (self.flat_weights[0].kind(), self.device));
+        let zeros =
+            Tensor::zeros(shape, (self.flat_weights[0].kind(), self.flat_weights[0].device()));
         LSTMState((zeros.shallow_clone(), zeros.shallow_clone()))
     }
 
@@ -201,6 +243,35 @@ impl RNN for LSTM {
     }
 }
 
+impl PackedRNN for LSTM {
+    fn seq_packed_init(
+        &self,
+        input: &PackedSequence,
+        state: &LSTMState,
+    ) -> Result<(PackedSequence, LSTMState)> {
+        let (data, sizes) = packed_input(input, &self.flat_weights)?;
+        let LSTMState((h, c)) = state;
+        let h = packed_state(input, h, self.hidden_dim, self.config)?;
+        let c = packed_state(input, c, self.hidden_dim, self.config)?;
+        let weights: Vec<_> = self.flat_weights.iter().collect();
+        let (output, h, c) = Tensor::f_lstm_data(
+            data,
+            sizes,
+            &[&h, &c],
+            &weights,
+            self.config.has_biases,
+            self.config.num_layers,
+            self.config.dropout,
+            self.config.train,
+            self.config.bidirectional,
+        )?;
+        Ok((
+            input.with_data(output)?,
+            LSTMState((input.restore_batch(&h, 1)?, input.restore_batch(&c, 1)?)),
+        ))
+    }
+}
+
 /// A GRU state, this contains a single tensor.
 #[allow(clippy::upper_case_acronyms)]
 #[derive(Debug)]
@@ -221,7 +292,6 @@ pub struct GRU {
     flat_weights: Vec<Tensor>,
     hidden_dim: i64,
     config: RNNConfig,
-    device: Device,
 }
 
 /// Creates a new GRU layer.
@@ -249,7 +319,7 @@ pub fn gru<'a, T: Borrow<crate::nn::Path<'a>>>(
             c.bidirectional,
         );
     }
-    GRU { flat_weights, hidden_dim, config: c, device: vs.device() }
+    GRU { flat_weights, hidden_dim, config: c }
 }
 
 impl RNN for GRU {
@@ -259,7 +329,7 @@ impl RNN for GRU {
         let num_directions = if self.config.bidirectional { 2 } else { 1 };
         let layer_dim = self.config.num_layers * num_directions;
         let shape = [layer_dim, batch_dim, self.hidden_dim];
-        GRUState(Tensor::zeros(shape, (self.flat_weights[0].kind(), self.device)))
+        GRUState(Tensor::zeros(shape, (self.flat_weights[0].kind(), self.flat_weights[0].device())))
     }
 
     fn step(&self, input: &Tensor, in_state: &GRUState) -> GRUState {
@@ -281,6 +351,29 @@ impl RNN for GRU {
             self.config.batch_first,
         );
         (output, GRUState(h))
+    }
+}
+
+impl PackedRNN for GRU {
+    fn seq_packed_init(
+        &self,
+        input: &PackedSequence,
+        state: &GRUState,
+    ) -> Result<(PackedSequence, GRUState)> {
+        let (data, sizes) = packed_input(input, &self.flat_weights)?;
+        let state = packed_state(input, &state.0, self.hidden_dim, self.config)?;
+        let (output, h) = Tensor::f_gru_data(
+            data,
+            sizes,
+            &state,
+            &self.flat_weights,
+            self.config.has_biases,
+            self.config.num_layers,
+            self.config.dropout,
+            self.config.train,
+            self.config.bidirectional,
+        )?;
+        Ok((input.with_data(output)?, GRUState(input.restore_batch(&h, 1)?)))
     }
 }
 
@@ -380,6 +473,33 @@ impl RNN for ElmanRNN {
 
     fn seq_init(&self, input: &Tensor, state: &Tensor) -> (Tensor, Tensor) {
         self.try_seq_t(input, Some(state), self.config.train).unwrap()
+    }
+}
+
+impl PackedRNN for ElmanRNN {
+    fn seq_packed_init(
+        &self,
+        input: &PackedSequence,
+        state: &Tensor,
+    ) -> Result<(PackedSequence, Tensor)> {
+        let (data, sizes) = packed_input(input, &self.flat_weights)?;
+        let state = packed_state(input, state, self.hidden_dim, self.config)?;
+        let kernel = match self.activation {
+            RNNActivation::Tanh => Tensor::f_rnn_tanh_data::<Tensor>,
+            RNNActivation::ReLU => Tensor::f_rnn_relu_data::<Tensor>,
+        };
+        let (output, h) = kernel(
+            data,
+            sizes,
+            &state,
+            &self.flat_weights,
+            self.config.has_biases,
+            self.config.num_layers,
+            self.config.dropout,
+            self.config.train,
+            self.config.bidirectional,
+        )?;
+        Ok((input.with_data(output)?, input.restore_batch(&h, 1)?))
     }
 }
 

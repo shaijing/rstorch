@@ -3,6 +3,7 @@
 mod clip;
 mod fusion;
 mod parametrizations;
+pub mod rnn;
 mod vector;
 
 pub use clip::{
@@ -15,4 +16,5 @@ pub use fusion::{
 pub use parametrizations::{
     spectral_norm, weight_norm, SpectralNorm, SpectralNormOptions, WeightNorm,
 };
+pub use rnn::PackedSequence;
 pub use vector::{parameters_to_vector, vector_to_parameters};
