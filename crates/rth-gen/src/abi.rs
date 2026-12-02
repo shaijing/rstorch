@@ -402,6 +402,7 @@ mod tests {
                 .into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
+            rust_doc: None,
             overload_probe: None,
         };
         let signature = Signature::lower(&function);
@@ -423,6 +424,7 @@ mod tests {
             returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TorchNamespace,
             prefixed: false,
+            rust_doc: None,
             overload_probe: None,
         };
         let signature = Signature::lower(&function);

@@ -119,11 +119,19 @@ pub(crate) enum ScalarReturn {
     QScheme,
 }
 
+#[derive(Default)]
+pub(crate) enum RustReturn {
+    #[default]
+    Transport,
+    CheckedUsize,
+}
+
 /// Return paths identify who releases each handle. Dispatcher aliases describe
 /// storage relationships independently of the transfer of those handles.
 pub(crate) struct ReturnPlan {
     pub transport: ReturnTransport,
     pub aliases: Vec<ReturnAlias>,
+    pub rust: RustReturn,
 }
 
 impl ReturnTransport {
@@ -140,12 +148,17 @@ impl ReturnTransport {
 impl From<ReturnTransport> for ReturnPlan {
     fn from(transport: ReturnTransport) -> Self {
         let aliases = vec![ReturnAlias::Unknown; transport.arity()];
-        Self { transport, aliases }
+        Self { transport, aliases, rust: RustReturn::Transport }
     }
 }
 
 impl ReturnPlan {
     pub(crate) fn verify(&self, arguments: &[ArgumentPlan]) -> Result<(), &'static str> {
+        if matches!(self.rust, RustReturn::CheckedUsize)
+            && !matches!(self.transport, ReturnTransport::Direct(ScalarReturn::Int64))
+        {
+            return Err("checked usize return requires a signed 64-bit ABI value");
+        }
         if self.transport.arity() != self.aliases.len() {
             return Err("return transport and alias arity differ");
         }
@@ -166,6 +179,7 @@ pub(crate) struct Function {
     pub returns: ReturnPlan,
     pub call: CallTarget,
     pub prefixed: bool,
+    pub rust_doc: Option<String>,
     pub overload_probe: Option<OverloadProbe>,
 }
 

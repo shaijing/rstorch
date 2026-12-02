@@ -330,11 +330,6 @@ impl Tensor {
         self.f_copy_data(dst, numel).unwrap()
     }
 
-    /// Returns the total number of elements stored in a tensor.
-    pub fn numel(&self) -> usize {
-        self.size().iter().product::<i64>() as usize
-    }
-
     // This is similar to vec_... but faster as it directly blits the data.
     /// Converts a slice to a tensor.
     pub fn f_from_slice<T: kind::Element>(data: &[T]) -> Result<Tensor, RthError> {

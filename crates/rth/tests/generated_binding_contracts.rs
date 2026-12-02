@@ -68,3 +68,17 @@ fn mixed_return_error_is_reported_before_rust_adopts_handles() {
     )
     .is_err());
 }
+
+#[test]
+fn generated_numel_covers_scalar_empty_and_noncontiguous_tensors() -> rth::Result<()> {
+    let scalar = Tensor::from(1i64);
+    let empty = Tensor::zeros([2, 0, 3], (Kind::Int64, Device::Cpu));
+    let transposed = Tensor::zeros([2, 3], (Kind::Int64, Device::Cpu)).transpose(0, 1);
+    assert!(!transposed.is_contiguous());
+
+    for (tensor, expected) in [(&scalar, 1usize), (&empty, 0), (&transposed, 6)] {
+        assert_eq!(tensor.f_numel()?, expected);
+        assert_eq!(tensor.numel(), expected);
+    }
+    Ok(())
+}

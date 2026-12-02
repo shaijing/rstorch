@@ -4,6 +4,7 @@ use crate::model::{
     Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
     ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
 };
+use crate::rules::{self, Binding, RulePipeline};
 use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
 use std::fmt::Write as _;
@@ -28,7 +29,6 @@ const EXCLUDED_FUNCTIONS: &[&str] = &[
     "nested_tensor",
     "arange_out",
     "dim",
-    "numel",
     "is_contiguous",
 ];
 
@@ -57,7 +57,11 @@ struct Operator {
     function: Function,
 }
 
-fn variants(declaration: Declaration, report: &mut Option<&mut String>) -> Vec<Operator> {
+fn variants(
+    declaration: Declaration,
+    pipeline: &RulePipeline,
+    report: &mut Option<&mut String>,
+) -> Result<Vec<Operator>, String> {
     let option = if [
         "celu",
         "elu",
@@ -96,7 +100,18 @@ fn variants(declaration: Declaration, report: &mut Option<&mut String>) -> Vec<O
     let mut operators = Vec::new();
     for expanded in [None].into_iter().chain(option.map(Some)) {
         let mut defaults = report.is_some().then(Vec::new);
-        let result = lower(declaration.clone(), expanded, defaults.as_mut());
+        let mut result = lower(declaration.clone(), expanded, defaults.as_mut());
+        if let Ok(operator) = &mut result {
+            let identity = || format!("{} (overload {:?})", operator.name, operator.overload);
+            rules::verify(&operator.function)
+                .map_err(|error| format!("{}: {error}", identity()))?;
+            pipeline.run(Binding {
+                operator: &declaration.operator_name,
+                overload: &declaration.overload_name,
+                variant: expanded,
+                function: &mut operator.function,
+            })?;
+        }
         if let Some(report) = report.as_deref_mut() {
             let identity = format!(
                 "{}\t{}\t{}",
@@ -122,7 +137,7 @@ fn variants(declaration: Declaration, report: &mut Option<&mut String>) -> Vec<O
         }
         operators.extend(result);
     }
-    operators
+    Ok(operators)
 }
 
 fn lower(
@@ -205,6 +220,7 @@ fn lower(
     };
 
     let returns = ReturnPlan {
+        rust: Default::default(),
         transport,
         aliases: declaration.returns.into_iter().map(|value| value.alias).collect(),
     };
@@ -327,19 +343,18 @@ fn lower(
     } else {
         (name, overload)
     };
-    Ok(Operator {
-        name,
-        overload,
-        function: Function {
-            prefixed: PREFIXED_FUNCTIONS.contains(&declaration.name.as_str()),
-            name: declaration.name,
-            arguments,
-            overload_probe,
-            returns,
-            call,
-        },
-    })
+    let function = Function {
+        prefixed: PREFIXED_FUNCTIONS.contains(&declaration.name.as_str()),
+        rust_doc: None,
+        name: declaration.name,
+        arguments,
+        overload_probe,
+        returns,
+        call,
+    };
+    Ok(Operator { name, overload, function })
 }
+
 fn methods() -> impl Iterator<Item = Operator> {
     use BindingType::*;
     [
@@ -361,33 +376,41 @@ fn methods() -> impl Iterator<Item = Operator> {
             returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TensorMethod,
             prefixed: false,
+            rust_doc: None,
             overload_probe: None,
         },
     })
 }
 
+#[cfg(test)]
 pub(crate) fn functions(
     yaml: &str,
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
-    functions_with_report(yaml, None)
+    functions_with_rules(yaml, &RulePipeline::default(), None)
 }
 
-pub(crate) fn functions_with_report(
+pub(crate) fn functions_with_rules(
     yaml: &str,
+    pipeline: &RulePipeline,
     mut report: Option<&mut String>,
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
-    let declarations = schema::parse(yaml)?;
+    let mut declarations = schema::parse(yaml)?;
+    rules::add_fallbacks(&mut declarations)?;
     let mut groups = BTreeMap::<_, Vec<_>>::new();
-    for op in methods()
-        .chain(declarations.into_iter().flat_map(|declaration| variants(declaration, &mut report)))
-    {
-        crate::abi::verify_call(&op.function)
-            .map_err(|error| format!("{} (overload {:?}): {error}", op.name, op.overload))?;
-        op.function
-            .returns
-            .verify(&op.function.arguments)
-            .map_err(|error| format!("{} (overload {:?}): {error}", op.name, op.overload))?;
+    for mut op in methods() {
+        rules::verify(&op.function).map_err(|error| format!("{}: {error}", op.name))?;
+        pipeline.run(Binding {
+            operator: &op.name,
+            overload: &op.overload,
+            variant: None,
+            function: &mut op.function,
+        })?;
         groups.entry(op.name).or_default().push((op.overload, op.function));
+    }
+    for declaration in declarations {
+        for op in variants(declaration, pipeline, &mut report)? {
+            groups.entry(op.name).or_default().push((op.overload, op.function));
+        }
     }
 
     let mut functions = BTreeMap::new();
@@ -520,7 +543,8 @@ mod tests {
   returns: []
 "#;
         let mut report = String::new();
-        super::functions_with_report(yaml, Some(&mut report)).unwrap();
+        super::functions_with_rules(yaml, &super::RulePipeline::default(), Some(&mut report))
+            .unwrap();
         assert!(report
             .contains("example\tDemo\tbase\tdefault\tsetting\tUnknown\tunsupported argument type"));
         assert!(report.contains(

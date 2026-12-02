@@ -4,11 +4,14 @@ mod abi;
 mod args;
 mod model;
 mod plan;
+mod rules;
+
+pub use rules::{Binding, Rule, RulePipeline};
 mod schema;
 mod schema_ast;
 
 use args::rust_name;
-use model::{Function, ReturnItem, ReturnTransport, ScalarReturn};
+use model::{Function, ReturnItem, ReturnPlan, ReturnTransport, RustReturn, ScalarReturn};
 use std::collections::BTreeMap;
 use std::fmt::Write as _;
 use std::fs;
@@ -110,7 +113,7 @@ impl<'a> Bindings<'a> {
 
 /// Write the C++ bridge and Rust FFI module to a Cargo build output directory.
 pub fn generate_sys(declarations: &str, out: &Path) -> Result {
-    Bindings::new(&plan::functions(declarations)?).write_sys(out)
+    RulePipeline::default().generate_sys(declarations, out)
 }
 
 /// List the generated C++ sources for the native build.
@@ -120,7 +123,7 @@ pub fn cpp_sources(out: &Path) -> impl Iterator<Item = PathBuf> + '_ {
 
 /// Generate the C++ bridge and Rust bindings from one PyTorch declarations snapshot.
 pub fn generate(declarations: &str, out: &Path) -> Result {
-    generate_bindings(&plan::functions(declarations)?, out)
+    RulePipeline::default().generate(declarations, out)
 }
 
 /// Generate bindings and return a tab-separated report of operator selection.
@@ -128,10 +131,7 @@ pub fn generate_with_report(
     declarations: &str,
     out: &Path,
 ) -> std::result::Result<String, Box<dyn std::error::Error>> {
-    let mut report = String::from("operator\toverload\tvariant\tstatus\tparameter\ttype\treason\n");
-    let functions = plan::functions_with_report(declarations, Some(&mut report))?;
-    generate_bindings(&functions, out)?;
-    Ok(report)
+    RulePipeline::default().generate_with_report(declarations, out)
 }
 
 fn generate_bindings(functions: &Functions, out: &Path) -> Result {
@@ -155,7 +155,37 @@ fn generate_bindings(functions: &Functions, out: &Path) -> Result {
 
 /// Write the tensor API modules to a Cargo build output directory.
 pub fn generate_rth(declarations: &str, out: &Path) -> Result {
-    Bindings::new(&plan::functions(declarations)?).write_rth(out)
+    RulePipeline::default().generate_rth(declarations, out)
+}
+
+impl RulePipeline {
+    /// Generate the C++ bridge and Rust bindings with this rule pipeline.
+    pub fn generate(&self, declarations: &str, out: &Path) -> Result {
+        generate_bindings(&plan::functions_with_rules(declarations, self, None)?, out)
+    }
+
+    /// Generate bindings and return a tab-separated operator selection report.
+    pub fn generate_with_report(
+        &self,
+        declarations: &str,
+        out: &Path,
+    ) -> std::result::Result<String, Box<dyn std::error::Error>> {
+        let mut report =
+            String::from("operator\toverload\tvariant\tstatus\tparameter\ttype\treason\n");
+        let functions = plan::functions_with_rules(declarations, self, Some(&mut report))?;
+        generate_bindings(&functions, out)?;
+        Ok(report)
+    }
+
+    /// Generate the C++ bridge and Rust FFI with this rule pipeline.
+    pub fn generate_sys(&self, declarations: &str, out: &Path) -> Result {
+        Bindings::new(&plan::functions_with_rules(declarations, self, None)?).write_sys(out)
+    }
+
+    /// Generate the Rust wrappers with this rule pipeline.
+    pub fn generate_rth(&self, declarations: &str, out: &Path) -> Result {
+        Bindings::new(&plan::functions_with_rules(declarations, self, None)?).write_rth(out)
+    }
 }
 
 fn write_rust_group(
@@ -192,20 +222,23 @@ impl ScalarReturn {
     }
 }
 
-impl ReturnTransport {
+impl ReturnPlan {
     fn rust(&self, fallible: bool) -> String {
-        let ty = match self {
-            Self::Void if !fallible => return String::new(),
-            Self::Void => "()".into(),
-            Self::OwnedTensorArray(1) => "Tensor".into(),
-            Self::OwnedTensorArray(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
-            Self::OwnedTensorList => "Vec<Tensor>".into(),
-            Self::OwnedScalar => "Scalar".into(),
-            Self::Tuple(fields) => {
+        let ty = match (&self.rust, &self.transport) {
+            (RustReturn::CheckedUsize, _) => "usize".into(),
+            (_, ReturnTransport::Void) if !fallible => return String::new(),
+            (_, ReturnTransport::Void) => "()".into(),
+            (_, ReturnTransport::OwnedTensorArray(1)) => "Tensor".into(),
+            (_, ReturnTransport::OwnedTensorArray(n)) => {
+                format!("({})", vec!["Tensor"; *n].join(", "))
+            }
+            (_, ReturnTransport::OwnedTensorList) => "Vec<Tensor>".into(),
+            (_, ReturnTransport::OwnedScalar) => "Scalar".into(),
+            (_, ReturnTransport::Tuple(fields)) => {
                 let types = fields.iter().map(|field| field.rust()).collect::<Vec<_>>();
                 format!("({})", types.join(", "))
             }
-            Self::Direct(scalar) => scalar.rust().into(),
+            (_, ReturnTransport::Direct(scalar)) => scalar.rust().into(),
         };
         if fallible {
             format!(" -> Result<{ty}, RthError>")
@@ -387,9 +420,14 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
         let receiver = f.receiver();
         let args = f.rust_decl(receiver);
         let generics = f.generics();
-        let returns = f.returns.transport.rust(fallible);
-        writeln!(out, "\n    pub fn {public}{generics}(\n        {args}\n    ){returns} {{")
-            .unwrap();
+        let returns = f.returns.rust(fallible);
+        out.push('\n');
+        if let Some(doc) = &f.rust_doc {
+            for line in doc.lines() {
+                writeln!(out, "    /// {line}").unwrap();
+            }
+        }
+        writeln!(out, "    pub fn {public}{generics}(\n        {args}\n    ){returns} {{").unwrap();
         if fallible {
             for arg in f.args() {
                 if matches!(
@@ -513,7 +551,7 @@ fn write_namespaces<'a>(
             } else {
                 (operator.to_owned(), rust.clone())
             };
-            let returns = function.returns.transport.rust(fallible);
+            let returns = function.returns.rust(fallible);
             writeln!(out, "/// See [`Tensor::{method}`].").unwrap();
             writeln!(
                 out,
@@ -610,11 +648,12 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
             writeln!(out, "        Ok(({values}))").unwrap();
         }
         ReturnTransport::Direct(scalar) => {
-            let result = match scalar {
-                ScalarReturn::Bool => "Ok(return_ != 0)",
-                ScalarReturn::Kind => "Kind::from_c_int(return_)",
-                ScalarReturn::QScheme => "crate::QScheme::from_c_int(return_)",
-                ScalarReturn::Int64 | ScalarReturn::Double => "Ok(return_)",
+            let result = match (&f.returns.rust, scalar) {
+                (RustReturn::CheckedUsize, _) => "usize::try_from(return_).map_err(|_| RthError::Convert(format!(\"{return_} does not fit in usize\")))",
+                (_, ScalarReturn::Bool) => "Ok(return_ != 0)",
+                (_, ScalarReturn::Kind) => "Kind::from_c_int(return_)",
+                (_, ScalarReturn::QScheme) => "crate::QScheme::from_c_int(return_)",
+                (_, ScalarReturn::Int64 | ScalarReturn::Double) => "Ok(return_)",
             };
             writeln!(out, "        let return_;\n        unsafe_torch_err!(\n            return_ = atg_{name}(\n                {args}\n            ));\n        {result}").unwrap();
         }
@@ -663,6 +702,14 @@ mod regression {
         for release in LIBTORCH_RELEASES {
             let bindings = plan::functions(release.declarations)
                 .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+
+            let numel = &bindings["numel"];
+            assert_eq!(numel.returns.rust(true), " -> Result<usize, RthError>");
+            assert_eq!(numel.cpp_call(), "self->numel()");
+            assert_eq!(
+                abi::Signature::lower(numel).rust("numel"),
+                "    pub fn atg_numel(self_: *mut CTensor) -> i64",
+            );
 
             let view = &bindings["view"];
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));
