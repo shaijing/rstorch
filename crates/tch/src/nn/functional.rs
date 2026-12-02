@@ -2,6 +2,15 @@
 
 use super::{GeluApproximation, PadMode};
 use crate::{Kind, Reduction, Result, Tensor};
+mod convolution;
+mod loss;
+mod normalization;
+mod spatial;
+
+pub use convolution::*;
+pub use loss::*;
+pub use normalization::*;
+pub use spatial::*;
 
 pub fn relu(input: &Tensor) -> Tensor {
     input.relu()

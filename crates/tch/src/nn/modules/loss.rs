@@ -144,17 +144,7 @@ impl Default for KLDivLoss {
 
 impl Loss for KLDivLoss {
     fn forward(&self, input: &Tensor, target: &Tensor) -> Tensor {
-        let reduction = match self.reduction {
-            KLReduction::None => Reduction::None,
-            KLReduction::Mean => Reduction::Mean,
-            KLReduction::Sum | KLReduction::BatchMean => Reduction::Sum,
-        };
-        let output = input.kl_div(target, reduction, self.log_target);
-        if matches!(self.reduction, KLReduction::BatchMean) && input.dim() != 0 {
-            output / input.size()[0]
-        } else {
-            output
-        }
+        functional::kl_div(input, target, self.reduction, self.log_target)
     }
 }
 
@@ -195,26 +185,7 @@ impl Default for GaussianNLLLoss {
 
 impl GaussianNLLLoss {
     pub fn forward(&self, input: &Tensor, target: &Tensor, variance: &Tensor) -> Tensor {
-        let shape = input.size();
-        let var_shape = variance.size();
-        let mut variance =
-            if variance.dim() + 1 == input.dim() && shape.starts_with(&var_shape) {
-                variance.unsqueeze(-1).clone_with_memory_format(None)
-            } else {
-                assert!(variance.dim() == 0 || var_shape == shape ||
-                (variance.dim() == input.dim() && var_shape.last() == Some(&1)
-                    && var_shape[..var_shape.len() - 1] == shape[..shape.len() - 1]),
-                "variance must be scalar or match the input shape apart from its final dimension");
-                variance.clone_with_memory_format(None)
-            };
-        assert!(variance.lt(0.).any().int64_value(&[]) == 0, "variance must be nonnegative");
-        {
-            let _guard = crate::no_grad_guard();
-            let _ = variance.clamp_min_(self.eps);
-        }
-        let loss = (variance.log() + (input - target).square() / variance) * 0.5;
-        let loss = if self.full { loss + 0.5 * (2. * std::f64::consts::PI).ln() } else { loss };
-        reduce(loss, self.reduction)
+        functional::gaussian_nll_loss(input, target, variance, self.full, self.eps, self.reduction)
     }
 }
 
@@ -343,15 +314,15 @@ impl Default for TripletMarginWithDistanceLoss {
 
 impl<D: Fn(&Tensor, &Tensor) -> Tensor> TripletMarginWithDistanceLoss<D> {
     pub fn forward(&self, anchor: &Tensor, positive: &Tensor, negative: &Tensor) -> Tensor {
-        assert!(self.margin >= 0., "triplet margin must be nonnegative");
-        let positive_distance = (self.distance)(anchor, positive);
-        let negative_distance = (self.distance)(anchor, negative);
-        let negative_distance = if self.swap {
-            negative_distance.minimum(&(self.distance)(positive, negative))
-        } else {
-            negative_distance
-        };
-        reduce((positive_distance - negative_distance + self.margin).clamp_min(0.), self.reduction)
+        functional::triplet_margin_with_distance_loss(
+            anchor,
+            positive,
+            negative,
+            &self.distance,
+            self.margin,
+            self.swap,
+            self.reduction,
+        )
     }
 }
 
@@ -369,26 +340,10 @@ impl Default for MultiLabelSoftMarginLoss {
 
 impl Loss for MultiLabelSoftMarginLoss {
     fn forward(&self, input: &Tensor, target: &Tensor) -> Tensor {
-        let loss = input.binary_cross_entropy_with_logits(
-            target,
-            self.weight.as_ref(),
-            None,
-            Reduction::None,
-        );
-        reduce(loss.mean_dim(&[-1i64][..], false, None), self.reduction)
+        functional::multilabel_soft_margin_loss(input, target, self.weight.as_ref(), self.reduction)
     }
 }
 
-fn reduce(loss: Tensor, reduction: Reduction) -> Tensor {
-    match reduction {
-        Reduction::None => loss,
-        Reduction::Sum => loss.sum(None),
-        Reduction::Mean => loss.mean(None),
-        Reduction::Other(_) => panic!("invalid loss reduction"),
-    }
-}
-
-/// Configuration for the dense linear cross-entropy path.
 #[derive(Debug)]
 pub struct LinearCrossEntropyConfig {
     pub out_features: Vec<i64>,
@@ -452,63 +407,22 @@ impl LinearCrossEntropyLoss {
     }
 
     pub fn try_forward(&self, input: &Tensor, target: &Tensor) -> crate::Result<Tensor> {
-        if !matches!(input.dim(), 1 | 2) {
-            return Err(crate::TchError::Shape(
-                "linear cross-entropy expects a vector or a matrix".into(),
-            ));
-        }
-        let unbatched = input.dim() == 1;
-        let input = if unbatched { input.f_unsqueeze(0)? } else { input.shallow_clone() };
-        let batch = input.size()[0];
-        let mut shape = vec![batch];
-        shape.extend(&self.logit_shape);
-        let target = if unbatched { target.f_unsqueeze(0)? } else { target.shallow_clone() };
-        let reduction = self.loss.reduction;
-        let loss = if let Some(chunk) =
-            self.chunk_size.filter(|size| i64::try_from(size.get()).is_ok_and(|size| size < batch))
-        {
-            let mut expected = shape.clone();
-            if !target.f_is_floating_point()? {
-                expected.remove(1);
-            }
-            if target.size() != expected {
-                return Err(crate::TchError::Shape(
-                    "linear cross-entropy target has the wrong shape".into(),
-                ));
-            }
-            let optional = |tensor: Option<&Tensor>| {
-                tensor.map_or(std::ptr::null_mut(), |tensor| tensor.c_tensor)
-            };
-            let c_tensor = unsafe_torch_err!(torch_sys::at_linear_cross_entropy_chunked(
-                input.c_tensor,
-                self.linear.ws.c_tensor,
-                optional(self.linear.bs.as_ref()),
-                target.c_tensor,
-                optional(self.loss.weight.as_ref()),
-                shape.as_ptr(),
-                shape.len(),
-                chunk.get() as i64,
-                reduction.to_int(),
-                self.loss.ignore_index,
-                self.loss.label_smoothing,
-            ));
-            Tensor { c_tensor }
-        } else {
-            let logits =
-                input.f_linear(&self.linear.ws, self.linear.bs.as_ref())?.f_reshape(&shape[..])?;
-            logits.f_cross_entropy_loss(
-                &target,
-                self.loss.weight.as_ref(),
-                reduction,
-                self.loss.ignore_index,
-                self.loss.label_smoothing,
-            )?
-        };
-        if unbatched && reduction == Reduction::None {
-            loss.f_squeeze_dim(0)
-        } else {
-            Ok(loss)
-        }
+        let mut weight_shape = self.logit_shape.clone();
+        weight_shape.push(self.linear.ws.size2()?.1);
+        let weight = self.linear.ws.f_reshape(&weight_shape[..])?;
+        functional::linear_cross_entropy(
+            input,
+            &weight,
+            target,
+            functional::LinearCrossEntropyOptions {
+                linear_bias: self.linear.bs.as_ref(),
+                weight: self.loss.weight.as_ref(),
+                reduction: self.loss.reduction,
+                ignore_index: self.loss.ignore_index,
+                label_smoothing: self.loss.label_smoothing,
+                chunk_size: self.chunk_size,
+            },
+        )
     }
 }
 
