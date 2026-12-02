@@ -20,7 +20,7 @@ pub(crate) fn rust_name(name: &str) -> String {
 }
 
 impl Arg {
-    fn cpp_arg(&self) -> String {
+    pub(crate) fn cpp_arg(&self) -> String {
         let n = &self.name;
         match self.ty {
             Scalar | Tensor => format!("*{n}"),
@@ -100,15 +100,21 @@ impl Arg {
         format!("{}: {ty}", rust_name(&self.name))
     }
 
-    fn binding_arg(&self, receiver: bool) -> String {
+    pub(crate) fn binding_slots(&self, receiver: bool) -> Vec<(&'static str, String)> {
         let n = if receiver { Cow::Borrowed("self") } else { Cow::Owned(rust_name(&self.name)) };
-        match self.ty {
+        let value = match self.ty {
             Tensor => format!("{n}.c_tensor"),
             Scalar => format!("{n}.into().c_scalar"),
             ScalarOption => format!("{n}.map_or(std::ptr::null_mut(), |value| value.c_scalar)"),
-            ScalarList => format!(
-                "{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr(), {n}.len() as i32"
-            ),
+            ScalarList => {
+                return vec![
+                    (
+                        "_data",
+                        format!("{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr()"),
+                    ),
+                    ("_len", format!("{n}.len() as i32")),
+                ]
+            }
             Bool => format!("if {n} {{ 1 }} else {{ 0 }}"),
             BoolOption => format!("{n}.map_or(-1, i32::from)"),
             DeviceOption => format!("{n}.map_or(i32::MIN, Device::c_int)"),
@@ -123,13 +129,45 @@ impl Arg {
             Stream => format!("{n}.handle.as_ptr()"),
             ScalarType | Device => format!("{n}.c_int()"),
             ScalarTypeOption => format!("{n}.into().map_or(-1, |s| s.c_int())"),
-            TensorOptions => format!("{n}.0.c_int(), {n}.1.c_int()"),
-            Int64Option => format!("{n}.unwrap_or(0i64), {n}.is_none() as i8"),
-            DoubleOption => format!("{n}.unwrap_or(f64::NAN), {n}.is_none() as i8"),
-            Str => format!("{n}.as_ptr(), {n}.len() as i32"),
-            IntList | IntListOption | DoubleList => format!("{n}.as_ptr(), {n}.len_i32()"),
-            TensorOptList => format!("ptr_list_opt({n}).as_ptr(), {n}.len() as i32"),
-            TensorList => format!("ptr_list({n}).as_ptr(), {n}.len() as i32"),
+            TensorOptions => {
+                return vec![
+                    ("_kind", format!("{n}.0.c_int()")),
+                    ("_device", format!("{n}.1.c_int()")),
+                ]
+            }
+            Int64Option => {
+                return vec![
+                    ("_v", format!("{n}.unwrap_or(0i64)")),
+                    ("_null", format!("{n}.is_none() as i8")),
+                ]
+            }
+            DoubleOption => {
+                return vec![
+                    ("_v", format!("{n}.unwrap_or(f64::NAN)")),
+                    ("_null", format!("{n}.is_none() as i8")),
+                ]
+            }
+            Str => {
+                return vec![
+                    ("_ptr", format!("{n}.as_ptr()")),
+                    ("_len", format!("{n}.len() as i32")),
+                ]
+            }
+            IntList | IntListOption | DoubleList => {
+                return vec![("_data", format!("{n}.as_ptr()")), ("_len", format!("{n}.len_i32()"))]
+            }
+            TensorOptList => {
+                return vec![
+                    ("_data", format!("ptr_list_opt({n}).as_ptr()")),
+                    ("_len", format!("{n}.len() as i32")),
+                ]
+            }
+            TensorList => {
+                return vec![
+                    ("_data", format!("ptr_list({n}).as_ptr()")),
+                    ("_len", format!("{n}.len() as i32")),
+                ]
+            }
             TensorOption => {
                 format!("{n}.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor)")
             }
@@ -137,7 +175,8 @@ impl Arg {
             Layout => format!("{n}.to_i8()"),
             LayoutOption => format!("{n}.map_or(-1, |s| s.to_i8())"),
             Int64 | Double => n.into_owned(),
-        }
+        };
+        vec![("", value)]
     }
 }
 
@@ -210,7 +249,13 @@ impl Function {
     pub fn binding_args(&self, receiver: Option<usize>) -> String {
         self.args()
             .enumerate()
-            .map(|(i, a)| a.binding_arg(Some(i) == receiver))
+            .map(|(i, a)| {
+                a.binding_slots(Some(i) == receiver)
+                    .into_iter()
+                    .map(|(_, value)| value)
+                    .collect::<Vec<_>>()
+                    .join(", ")
+            })
             .collect::<Vec<_>>()
             .join(",\n                ")
     }

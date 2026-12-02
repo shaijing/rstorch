@@ -6,6 +6,7 @@ use crate::model::{
 };
 use crate::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
+use std::fmt::Write as _;
 
 const EXCLUDED_FUNCTIONS: &[&str] = &[
     "multi_margin_loss_out",
@@ -56,7 +57,7 @@ struct Operator {
     function: Function,
 }
 
-fn variants(declaration: Declaration) -> impl Iterator<Item = Operator> {
+fn variants(declaration: Declaration, report: &mut Option<&mut String>) -> Vec<Operator> {
     let option = if [
         "celu",
         "elu",
@@ -92,16 +93,45 @@ fn variants(declaration: Declaration) -> impl Iterator<Item = Operator> {
     } else {
         None
     };
-    let expanded = option.and_then(|option| lower(declaration.clone(), Some(option)));
-    lower(declaration, None).into_iter().chain(expanded)
+    let mut operators = Vec::new();
+    for expanded in [None].into_iter().chain(option.map(Some)) {
+        let mut defaults = report.is_some().then(Vec::new);
+        let result = lower(declaration.clone(), expanded, defaults.as_mut());
+        if let Some(report) = report.as_deref_mut() {
+            let identity = format!(
+                "{}\t{}\t{}",
+                declaration.operator_name,
+                declaration.overload_name,
+                expanded.unwrap_or("base")
+            );
+            match &result {
+                Ok(_) => {
+                    writeln!(report, "{identity}\tselected\t\t\t").unwrap();
+                    for (parameter, ty, reason) in defaults.into_iter().flatten() {
+                        writeln!(report, "{identity}\tdefault\t{parameter}\t{ty}\t{reason}")
+                            .unwrap();
+                    }
+                }
+                Err(reason) => writeln!(report, "{identity}\tskipped\t\t\t{reason}").unwrap(),
+            }
+        }
+        operators.extend(result);
+    }
+    operators
 }
 
-fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
-    if declaration.deprecated
-        || (EXCLUDED_FUNCTIONS.contains(&declaration.name.as_str())
-            && !(expanded == Some("non_blocking")
-                || expanded == Some("memory_format")
-                    && matches!(declaration.name.as_str(), "clone" | "is_contiguous")))
+fn lower(
+    declaration: Declaration,
+    expanded: Option<&str>,
+    mut defaults: Option<&mut Vec<(String, String, &'static str)>>,
+) -> Result<Operator, String> {
+    if declaration.deprecated {
+        return Err("deprecated declaration".into());
+    }
+    if (EXCLUDED_FUNCTIONS.contains(&declaration.name.as_str())
+        && !(expanded == Some("non_blocking")
+            || expanded == Some("memory_format")
+                && matches!(declaration.name.as_str(), "clone" | "is_contiguous")))
         || EXCLUDED_PREFIXES.iter().any(|prefix| declaration.name.starts_with(prefix))
         || (![
             "_flash_attention_forward",
@@ -113,7 +143,7 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
         .contains(&declaration.name.as_str())
             && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix)))
     {
-        return None;
+        return Err("excluded by operator selection policy".into());
     }
 
     let call = if declaration.method_of.contains(&MethodOf::Namespace) {
@@ -125,7 +155,7 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
     } else if declaration.method_of.contains(&MethodOf::Tensor) {
         CallTarget::TensorMethod
     } else {
-        return None;
+        return Err("no supported C++ call target".into());
     };
 
     let transport = match declaration.returns.as_slice() {
@@ -139,21 +169,22 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
             "double" => ReturnTransport::Direct(ScalarReturn::Double),
             "at::ScalarType" => ReturnTransport::Direct(ScalarReturn::Kind),
             "at::QScheme" => ReturnTransport::Direct(ScalarReturn::QScheme),
+            "const at::Scalar &" | "at::Scalar" => ReturnTransport::OwnedScalar,
             "at::TensorList" | "dynamic_type: const c10::List<c10::optional<Tensor>> &" => {
                 ReturnTransport::OwnedTensorList
             }
-            _ => return None,
+            _ => return Err(format!("unsupported return type {}", value.dynamic_type)),
         },
         values => {
             let fields = values
                 .iter()
                 .map(|value| match value.dynamic_type.as_str() {
-                    "at::Tensor" => Some(ReturnItem::OwnedTensor),
-                    "at::TensorList" => Some(ReturnItem::OwnedTensorList),
-                    "int64_t" | "c10::SymInt" => Some(ReturnItem::Int64),
-                    _ => None,
+                    "at::Tensor" => Ok(ReturnItem::OwnedTensor),
+                    "at::TensorList" => Ok(ReturnItem::OwnedTensorList),
+                    "int64_t" | "c10::SymInt" => Ok(ReturnItem::Int64),
+                    _ => Err(format!("unsupported tuple return type {}", value.dynamic_type)),
                 })
-                .collect::<Option<Vec<_>>>()?;
+                .collect::<Result<Vec<_>, _>>()?;
             ReturnTransport::Tuple(fields)
         }
     };
@@ -197,6 +228,9 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
                     source: arg.source,
                     passing: ArgumentPassing::CppDefault,
                 });
+                if let Some(defaults) = defaults.as_deref_mut() {
+                    defaults.push((arg.name, arg.dynamic_type, "selection policy"));
+                }
                 continue;
             }
             Some(BindingType::Scalar) if arg.is_nullable && declaration.name == "gradient" => {
@@ -221,9 +255,17 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
                     source: arg.source,
                     passing: ArgumentPassing::UnsupportedCppDefault,
                 });
+                if let Some(defaults) = defaults.as_deref_mut() {
+                    defaults.push((arg.name, arg.dynamic_type, "unsupported argument type"));
+                }
                 continue;
             }
-            None => return None,
+            None => {
+                return Err(format!(
+                    "unsupported required argument {}: {}",
+                    arg.name, arg.dynamic_type
+                ))
+            }
         };
         let name = match (arg.name.as_str(), ty) {
             ("self", BindingType::Scalar) => "self_scalar".into(),
@@ -266,7 +308,7 @@ fn lower(declaration: Declaration, expanded: Option<&str>) -> Option<Operator> {
     } else {
         (name, overload)
     };
-    Some(Operator {
+    Ok(Operator {
         name,
         overload,
         function: Function {
@@ -306,9 +348,20 @@ fn methods() -> impl Iterator<Item = Operator> {
 pub(crate) fn functions(
     yaml: &str,
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
-    let declarations: Vec<Declaration> = schema::parse(yaml)?;
+    functions_with_report(yaml, None)
+}
+
+pub(crate) fn functions_with_report(
+    yaml: &str,
+    mut report: Option<&mut String>,
+) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
+    let declarations = schema::parse(yaml)?;
     let mut groups = BTreeMap::<_, Vec<_>>::new();
-    for op in methods().chain(declarations.into_iter().flat_map(variants)) {
+    for op in methods()
+        .chain(declarations.into_iter().flat_map(|declaration| variants(declaration, &mut report)))
+    {
+        crate::abi::verify_call(&op.function)
+            .map_err(|error| format!("{} (overload {:?}): {error}", op.name, op.overload))?;
         op.function
             .returns
             .verify(&op.function.arguments)
@@ -413,5 +466,61 @@ mod tests {
         assert_eq!(input.len(), 1);
         assert!(function.arguments[0].source.contains(out[0]));
         assert!(function.arguments[1].source.contains(input[0]));
+    }
+
+    #[test]
+    fn report_distinguishes_skips_and_defaulted_arguments() {
+        let yaml = r#"
+- name: example
+  operator_name: example
+  overload_name: Demo
+  deprecated: false
+  method_of: [namespace]
+  arguments:
+  - {name: self, dynamic_type: "at::Tensor"}
+  - {name: setting, dynamic_type: "Unknown", default: null}
+  returns: []
+- name: example
+  operator_name: example
+  overload_name: Required
+  deprecated: false
+  method_of: [namespace]
+  arguments:
+  - {name: setting, dynamic_type: "Unknown"}
+  returns: []
+- name: clone
+  operator_name: clone
+  overload_name: ""
+  deprecated: false
+  method_of: [Tensor]
+  arguments: []
+  returns: []
+"#;
+        let mut report = String::new();
+        super::functions_with_report(yaml, Some(&mut report)).unwrap();
+        assert!(report
+            .contains("example\tDemo\tbase\tdefault\tsetting\tUnknown\tunsupported argument type"));
+        assert!(report.contains(
+            "example\tRequired\tbase\tskipped\t\t\tunsupported required argument setting: Unknown"
+        ));
+        assert!(
+            report.contains("clone\t\tbase\tskipped\t\t\texcluded by operator selection policy")
+        );
+    }
+
+    #[test]
+    fn rejects_a_method_without_a_tensor_receiver_before_emission() {
+        let yaml = r#"
+- name: invalid
+  operator_name: invalid
+  overload_name: ""
+  deprecated: false
+  method_of: [Tensor]
+  arguments:
+  - {name: value, dynamic_type: "int64_t"}
+  returns: []
+"#;
+        let error = functions(yaml).err().unwrap().to_string();
+        assert!(error.contains("C++ method requires a leading tensor handle"));
     }
 }

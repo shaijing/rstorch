@@ -106,6 +106,7 @@ pub(crate) enum ReturnTransport {
     Void,
     OwnedTensorArray(usize),
     OwnedTensorList,
+    OwnedScalar,
     Tuple(Vec<ReturnItem>),
     Direct(ScalarReturn),
 }

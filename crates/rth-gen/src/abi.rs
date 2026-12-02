@@ -156,6 +156,44 @@ impl BindingType {
     }
 }
 
+/// Validate that both adapter directions consume the declared input slots.
+pub(crate) fn verify_call(function: &Function) -> Result<(), String> {
+    use crate::model::CallTarget;
+    if matches!(function.call, CallTarget::TensorMethod)
+        && !function.args().next().is_some_and(|arg| arg.ty == BindingType::Tensor)
+    {
+        return Err("C++ method requires a leading tensor handle".into());
+    }
+
+    let mut cpp_names = std::collections::BTreeSet::new();
+    for arg in function.args() {
+        let mut slots = Vec::new();
+        arg.ty.slots(&arg.name, &mut slots);
+        let encoded = arg.binding_slots(false);
+        let suffix = |slot: &Slot| match slot.suffix {
+            Suffix::Field(field) => field,
+            Suffix::None | Suffix::RustUnderscore => "",
+        };
+        if !slots.iter().map(suffix).eq(encoded.iter().map(|(field, _)| *field)) {
+            return Err(format!("Rust encoder slot mismatch for {}", arg.name));
+        }
+
+        let expression = arg.cpp_arg();
+        let tokens = expression.split(|c: char| !(c.is_ascii_alphanumeric() || c == '_'));
+        let tokens: std::collections::BTreeSet<_> = tokens.collect();
+        for slot in &slots {
+            let name = format!("{}{}", slot.name, suffix(slot));
+            if !tokens.contains(name.as_str()) {
+                return Err(format!("C++ decoder does not consume slot {name}"));
+            }
+            if !cpp_names.insert(name.clone()) {
+                return Err(format!("duplicate C++ argument slot {name}"));
+            }
+        }
+    }
+    Ok(())
+}
+
 pub(crate) struct Signature {
     slots: Vec<Slot>,
     anonymous_output: bool,
@@ -173,6 +211,7 @@ impl Signature {
                 A::Void
             }
             ReturnTransport::OwnedTensorList => A::TensorArray,
+            ReturnTransport::OwnedScalar => A::Scalar,
             ReturnTransport::Tuple(fields) => {
                 slots.extend(fields.iter().enumerate().map(|(i, field)| {
                     let ty = match field {

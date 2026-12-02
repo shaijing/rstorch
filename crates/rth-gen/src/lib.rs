@@ -120,8 +120,22 @@ pub fn cpp_sources(out: &Path) -> impl Iterator<Item = PathBuf> + '_ {
 
 /// Generate the C++ bridge and Rust bindings from one PyTorch declarations snapshot.
 pub fn generate(declarations: &str, out: &Path) -> Result {
-    let functions = plan::functions(declarations)?;
-    let bindings = Bindings::new(&functions);
+    generate_bindings(&plan::functions(declarations)?, out)
+}
+
+/// Generate bindings and return a tab-separated report of operator selection.
+pub fn generate_with_report(
+    declarations: &str,
+    out: &Path,
+) -> std::result::Result<String, Box<dyn std::error::Error>> {
+    let mut report = String::from("operator\toverload\tvariant\tstatus\tparameter\ttype\treason\n");
+    let functions = plan::functions_with_report(declarations, Some(&mut report))?;
+    generate_bindings(&functions, out)?;
+    Ok(report)
+}
+
+fn generate_bindings(functions: &Functions, out: &Path) -> Result {
+    let bindings = Bindings::new(functions);
     bindings.write_sys(out)?;
     bindings.write_rth(out)?;
 
@@ -186,6 +200,7 @@ impl ReturnTransport {
             Self::OwnedTensorArray(1) => "Tensor".into(),
             Self::OwnedTensorArray(n) => format!("({})", vec!["Tensor"; *n].join(", ")),
             Self::OwnedTensorList => "Vec<Tensor>".into(),
+            Self::OwnedScalar => "Scalar".into(),
             Self::Tuple(fields) => {
                 let types = fields.iter().map(|field| field.rust()).collect::<Vec<_>>();
                 format!("({})", types.join(", "))
@@ -248,6 +263,13 @@ fn cpp(shard: &str, bridges: &[Bridge<'_>]) -> (String, String) {
                     }
                 }
                 source.push_str("  )\n}\n\n");
+            }
+            ReturnTransport::OwnedScalar => {
+                writeln!(
+                    source,
+                    "{definition} {{\n  PROTECT(\n    return new torch::Scalar({call});\n  )\n  return nullptr;\n}}\n"
+                )
+                .unwrap();
             }
             ReturnTransport::OwnedTensorList => {
                 writeln!(source, "{definition} {{\n  PROTECT(\n    auto outputs__ = {call};")
@@ -530,6 +552,9 @@ fn write_namespaces<'a>(
 fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<usize>) {
     let args = f.binding_args(receiver);
     match &f.returns.transport {
+        ReturnTransport::OwnedScalar => {
+            writeln!(out, "        let c_scalar = unsafe_torch_err!(\n            atg_{name}(\n                {args}));\n        Ok(Scalar {{ c_scalar }})").unwrap();
+        }
         ReturnTransport::OwnedTensorList => {
             writeln!(out, "        let c_tensors = unsafe_torch_err!(\n            atg_{name}(\n                {args}));").unwrap();
             out.push_str(
@@ -589,6 +614,44 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
                 ScalarReturn::Int64 | ScalarReturn::Double => "Ok(return_)",
             };
             writeln!(out, "        let return_;\n        unsafe_torch_err!(\n            return_ = atg_{name}(\n                {args}\n            ));\n        {result}").unwrap();
+        }
+    }
+}
+
+#[cfg(test)]
+mod regression {
+    use super::{abi, plan, ReturnItem, ReturnTransport};
+    use rth_gen_declarations::LIBTORCH_RELEASES;
+
+    #[test]
+    fn generated_binding_contracts_hold_across_registered_releases() {
+        for release in LIBTORCH_RELEASES {
+            let bindings = plan::functions(release.declarations)
+                .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+
+            let view = &bindings["view"];
+            assert!(view.rust_decl(view.receiver()).starts_with("&self,"));
+            let add = &bindings["add_out"];
+            assert!(add.rust_decl(add.receiver()).contains("out: &mut Tensor"));
+            assert!(bindings["add_tensor_with_alpha"]
+                .args()
+                .any(|argument| argument.name == "alpha"));
+
+            let foreach = &bindings["_foreach_add_list_out"];
+            assert!(foreach.rust_decl(None).contains("out: &mut [M]"));
+            let zeros = abi::Signature::lower(&bindings["zeros"]);
+            assert!(zeros.cpp("zeros", true).contains("int options_kind, int options_device"));
+            assert!(zeros.rust("zeros").contains("options_kind: c_int, options_device: c_int"));
+
+            let mixed = &bindings["_cudnn_rnn_backward"];
+            assert!(matches!(
+                &mixed.returns.transport,
+                ReturnTransport::Tuple(fields) if matches!(fields.last(), Some(ReturnItem::OwnedTensorList))
+            ));
+            assert!(abi::Signature::lower(mixed)
+                .rust("_cudnn_rnn_backward")
+                .contains("out_3: *mut *mut *mut CTensor"));
+            assert!(matches!(bindings["item"].returns.transport, ReturnTransport::OwnedScalar));
         }
     }
 }

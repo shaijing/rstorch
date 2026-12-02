@@ -1018,6 +1018,7 @@ dependencies = [
 name = "rth-gen"
 version = "0.26.0"
 dependencies = [
+ "rth-gen-declarations",
  "serde",
  "serde_yaml",
 ]
