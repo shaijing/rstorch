@@ -4,7 +4,7 @@ use half;
 
 /// The different kind of elements that a Tensor can hold.
 #[allow(clippy::upper_case_acronyms)]
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     Uint8,
     Int8,

@@ -998,6 +998,7 @@ dependencies = [
  "rth-gen-declarations",
  "rth-sys",
  "safetensors",
+ "serde",
  "serde_json",
  "thiserror",
  "zip",

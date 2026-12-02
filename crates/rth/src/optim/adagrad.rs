@@ -9,7 +9,7 @@ use super::tensor_ops::real_view;
 use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter};
 
 /// Configuration for the Adagrad optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Adagrad {
     pub lr_decay: f64,
     pub weight_decay: f64,

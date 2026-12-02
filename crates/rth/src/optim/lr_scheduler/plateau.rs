@@ -1,20 +1,20 @@
 use super::{error, nonnegative, read_lrs, write_lrs, ParameterGroups};
 use crate::Result;
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub enum PlateauMode {
     #[default]
     Min,
     Max,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub enum PlateauThreshold {
     Relative(f64),
     Absolute(f64),
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct PlateauConfig {
     pub mode: PlateauMode,
     pub factor: f64,
@@ -39,12 +39,13 @@ impl Default for PlateauConfig {
 
 /// Reduces the current rates when a validation metric stops improving.
 /// Cloning captures the metric history and the last applied rates.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct ReduceLrOnPlateau {
     config: PlateauConfig,
     groups: Vec<usize>,
     min_lrs: Vec<f64>,
     last_lrs: Vec<f64>,
+    #[serde(with = "crate::checkpoint::tensor::float")]
     best: f64,
     bad_epochs: u64,
     cooldown_remaining: u64,
@@ -80,16 +81,7 @@ impl ReduceLrOnPlateau {
         if groups.is_empty() || groups.len() != min_lrs.len() {
             return Err(error("provide one minimum learning rate per parameter group"));
         }
-        if !(0.0..1.0).contains(&config.factor) {
-            return Err(error("plateau factor must be in [0, 1)"));
-        }
-        nonnegative("plateau epsilon", config.eps)?;
-        let (PlateauThreshold::Relative(threshold) | PlateauThreshold::Absolute(threshold)) =
-            config.threshold;
-        nonnegative("plateau threshold", threshold)?;
-        for &min_lr in &min_lrs {
-            nonnegative("minimum learning rate", min_lr)?;
-        }
+        validate_config(config, &min_lrs)?;
         let best = match config.mode {
             PlateauMode::Min => f64::INFINITY,
             PlateauMode::Max => f64::NEG_INFINITY,
@@ -158,4 +150,37 @@ impl ReduceLrOnPlateau {
             (PlateauMode::Max, PlateauThreshold::Absolute(t)) => metric > self.best + t,
         }
     }
+}
+
+impl crate::checkpoint::CheckpointScheduler for ReduceLrOnPlateau {
+    fn prepare_restore(&self, saved: Self, groups: &[usize]) -> Result<Self> {
+        super::check_group_ids(&saved.groups, groups)?;
+        if saved.last_lrs.len() != groups.len()
+            || saved.min_lrs.len() != groups.len()
+            || saved.best.is_nan()
+            || saved.bad_epochs > saved.config.patience
+            || saved.cooldown_remaining > saved.config.cooldown
+        {
+            return Err(error("invalid plateau scheduler checkpoint state"));
+        }
+        validate_config(saved.config, &saved.min_lrs)?;
+        for &rate in &saved.last_lrs {
+            nonnegative("saved learning rate", rate)?;
+        }
+        Ok(saved)
+    }
+}
+
+fn validate_config(config: PlateauConfig, min_lrs: &[f64]) -> Result<()> {
+    if !(0.0..1.0).contains(&config.factor) {
+        return Err(error("plateau factor must be in [0, 1)"));
+    }
+    nonnegative("plateau epsilon", config.eps)?;
+    let (PlateauThreshold::Relative(threshold) | PlateauThreshold::Absolute(threshold)) =
+        config.threshold;
+    nonnegative("plateau threshold", threshold)?;
+    for &min_lr in min_lrs {
+        nonnegative("minimum learning rate", min_lr)?;
+    }
+    Ok(())
 }

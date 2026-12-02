@@ -3,7 +3,7 @@ use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter};
 use crate::{Result, Tensor};
 
 /// Parameters for the Adam optimizer.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Adam {
     pub beta1: f64,
     pub beta2: f64,

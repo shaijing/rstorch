@@ -7,7 +7,7 @@ use super::adaptive::{
 };
 
 /// Configuration for the Adadelta optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Adadelta {
     pub rho: f64,
     pub eps: f64,

@@ -7,7 +7,7 @@ use super::adaptive::{
 };
 
 /// Configuration for the SparseAdam optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct SparseAdam {
     pub betas: (f64, f64),
     pub eps: f64,

@@ -5,7 +5,7 @@ use crate::{Kind, Result, Tensor};
 use super::adaptive::{ensure, gradient, nonnegative, zeros, Algorithm, ParameterState};
 
 /// Configuration for the Adafactor optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Adafactor {
     pub beta2_decay: f64,
     pub eps: (Option<f64>, f64),

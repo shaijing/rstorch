@@ -6,6 +6,7 @@ pub mod utils;
 
 pub mod amp;
 pub mod autograd;
+pub mod checkpoint;
 pub mod cuda;
 mod device;
 pub mod distributions;

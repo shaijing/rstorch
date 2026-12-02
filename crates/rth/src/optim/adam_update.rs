@@ -13,11 +13,14 @@ fn unit_interval(name: &str, value: f64) -> Result<()> {
 }
 
 /// Per-parameter Adam and AdamW state.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct AdamState {
     step: u64,
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     mean: Option<Tensor>,
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     variance: Option<Tensor>,
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     max_variance: Option<Tensor>,
 }
 

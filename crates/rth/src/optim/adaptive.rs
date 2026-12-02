@@ -13,10 +13,12 @@ macro_rules! ensure {
 pub(super) use ensure;
 
 /// The per-parameter step counter and buffers used by adaptive optimizers.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct AdaptiveState {
     pub(super) step: u64,
+    #[serde(with = "crate::checkpoint::tensor::float_pair")]
     pub(super) scalars: [f64; 2],
+    #[serde(with = "crate::checkpoint::tensor::list")]
     pub(super) buffers: Vec<Tensor>,
 }
 

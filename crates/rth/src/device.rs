@@ -3,7 +3,7 @@
 use crate::cuda::Cuda;
 
 /// A torch device.
-#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Copy, Clone, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Device {
     /// The main CPU device.
     Cpu,

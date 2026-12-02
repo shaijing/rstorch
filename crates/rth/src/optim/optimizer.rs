@@ -38,7 +38,8 @@ pub trait ParameterGroups {
     }
 }
 
-/// In-memory snapshots of optimizer state. Model weights are checkpointed separately.
+/// In-memory snapshots of optimizer state.
+/// Use [crate::checkpoint] to persist model, optimizer and scheduler together.
 pub trait OptimizerState {
     type State;
 
@@ -151,10 +152,11 @@ pub struct Optimizer<A: OptimizerConfig> {
     execution: OptimizerExecution,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 struct ParameterSpec {
     shape: Vec<i64>,
     kind: Kind,
+    #[serde(deserialize_with = "crate::checkpoint::tensor::deserialize_device")]
     device: Device,
 }
 
@@ -164,6 +166,7 @@ impl ParameterSpec {
     }
 }
 
+#[derive(serde::Serialize, serde::Deserialize)]
 struct GroupCheckpoint<A, S> {
     config: A,
     lr: f64,
@@ -171,6 +174,11 @@ struct GroupCheckpoint<A, S> {
 }
 
 /// An independent optimizer snapshot, matched by group ID and position within each group.
+#[derive(serde::Serialize, serde::Deserialize)]
+#[serde(bound(
+    serialize = "A: serde::Serialize, A::State: serde::Serialize",
+    deserialize = "A: serde::Deserialize<'de>, A::State: serde::Deserialize<'de>"
+))]
 pub struct OptimizerCheckpoint<A: OptimizerConfig> {
     default_config: A,
     default_lr: f64,
@@ -616,6 +624,12 @@ where
 
     fn load_state_dict(&mut self, checkpoint: &Self::State) -> Result<()> {
         self.sync_variables()?;
+        checkpoint.default_config.validate()?;
+        nonnegative("saved default learning rate", checkpoint.default_lr)?;
+        for group in checkpoint.groups.values() {
+            group.config.validate()?;
+            nonnegative("saved group learning rate", group.lr)?;
+        }
         if !checkpoint.default_config.supports_execution(self.execution)
             || !checkpoint
                 .groups

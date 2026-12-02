@@ -5,7 +5,7 @@ use crate::{Result, Tensor};
 use super::adaptive::{gradient, nonnegative, zeros, Algorithm, ParameterState};
 
 /// Configuration for the Asgd optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Asgd {
     pub lambd: f64,
     pub alpha: f64,

@@ -5,7 +5,7 @@ use crate::{Result, Tensor};
 use super::adaptive::{betas, gradient, nonnegative, zeros, Algorithm, ParameterState};
 
 /// Configuration for the Adamax optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Adamax {
     pub betas: (f64, f64),
     pub eps: f64,

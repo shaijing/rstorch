@@ -5,7 +5,7 @@ use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter, OptimizerPa
 use crate::{Result, Tensor};
 
 /// Parameters for the RmsProp optimizer.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct RmsProp {
     pub alpha: f64,
     pub eps: f64,
@@ -26,10 +26,13 @@ pub fn rms_prop(alpha: f64, eps: f64, wd: f64, momentum: f64, centered: bool) ->
 }
 
 /// Per-parameter RMSprop state.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct RmsPropState {
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     square_average: Option<Tensor>,
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     grad_average: Option<Tensor>,
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     momentum: Option<Tensor>,
 }
 

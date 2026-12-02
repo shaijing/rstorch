@@ -5,7 +5,7 @@ use crate::{Result, Tensor};
 use super::adaptive::{ensure, gradient, nonnegative, Algorithm, ParameterState};
 
 /// Configuration for the Rprop optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Rprop {
     pub etas: (f64, f64),
     pub step_sizes: (f64, f64),

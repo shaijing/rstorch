@@ -5,14 +5,14 @@ use super::optimizer::nonnegative;
 use crate::{Kind, Result, Tensor};
 
 /// Shape-dependent learning rate scaling for Muon.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum MuonLrAdjustment {
     #[default]
     Original,
     MatchRmsAdamW,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct Muon {
     pub weight_decay: f64,
     pub momentum: f64,

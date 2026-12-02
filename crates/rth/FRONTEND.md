@@ -29,7 +29,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | `torch.sparse`, `torch.nested` | COO and compressed invariant checks, CUDA CUTLASS packed sparse matrices, and differentiable jagged row conversions, narrowing and masking. | `JaggedTensor` uses packed values and explicit offsets. CUTLASS requires supported dtypes, alignment and GPU architecture. |
 | `torch.random`, `torch.quasirandom`, `torch.distributions` | Scoped generator restoration, Sobol sequences, common continuous and discrete distributions, scalar transforms and typed KL dispatch. | Distribution families and KL pairs are available through their explicit Rust implementations. |
 | `torch.masked`, `torch.ao.quantization` | Boolean-mask reductions and normalization, min/max calibration, fake quantization, and prepare/convert for quantized linear layers. | Converted linear layers use native CPU quantized kernels. |
-| `torch.optim.lr_scheduler` | Optimizers expose learning-rate setters. | No scheduler frontend. |
+| `torch.optim.lr_scheduler` | Step-based and metric-based schedulers with per-group rates and optional momentum cycling. | Use [training checkpoints](src/checkpoint/mod.rs) to persist the VarStore, optimizer and scheduler together. Reconfigure Rust callback schedules before loading. |
 | `torch.distributed`, `torch.fx`, `torch.export`, `torch.compile` | TorchScript loading, execution and tracing through `rth::jit`. | These Python frontends have no corresponding rth modules. TorchScript support covers a different workflow. |
 
 [rth-vision](../rth-vision/) contains models, image I/O and datasets. Its Python

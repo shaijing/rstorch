@@ -39,7 +39,7 @@ pub use schedule::{
 
 /// Current progress and base rates for a schedule. Cloning captures an in-memory
 /// checkpoint. On resume, restore the optimizer and call [Self::apply].
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub struct LrScheduler {
     schedule: Schedule,
     groups: Vec<usize>,
@@ -252,6 +252,45 @@ fn write_schedule(
                 None => update,
             });
         }
+    }
+    Ok(())
+}
+
+impl crate::checkpoint::CheckpointScheduler for LrScheduler {
+    fn prepare_restore(&self, mut saved: Self, groups: &[usize]) -> Result<Self> {
+        check_group_ids(&saved.groups, groups)?;
+        saved.schedule.rebind_callbacks(Some(&self.schedule))?;
+        saved.schedule.validate()?;
+        saved.schedule.validate_groups(&saved.groups)?;
+        let len = saved.groups.len();
+        if saved.base_lrs.len() != len
+            || saved.last_lrs.len() != len
+            || saved.last_momenta.len() != len
+        {
+            return Err(error("invalid learning-rate scheduler checkpoint state"));
+        }
+        for &rate in saved.base_lrs.iter().chain(&saved.last_lrs) {
+            nonnegative("saved learning rate", rate)?;
+        }
+        for (&group, &momentum) in saved.groups.iter().zip(&saved.last_momenta) {
+            if saved.schedule.uses_momentum(group) != momentum.is_some() {
+                return Err(error("saved scheduler momentum does not match its schedule"));
+            }
+            if let Some(momentum) = momentum {
+                nonnegative("saved momentum", momentum)?;
+            }
+        }
+        Ok(saved)
+    }
+}
+
+fn check_group_ids(saved: &[usize], groups: &[usize]) -> Result<()> {
+    let mut saved = saved.to_vec();
+    let mut actual = groups.to_vec();
+    saved.sort_unstable();
+    actual.sort_unstable();
+    if saved.is_empty() || saved != actual || saved.windows(2).any(|pair| pair[0] == pair[1]) {
+        return Err(error("scheduler checkpoint parameter groups differ"));
     }
     Ok(())
 }

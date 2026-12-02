@@ -3,14 +3,42 @@ use crate::Result;
 use std::collections::BTreeMap;
 use std::{f64::consts::PI, fmt, sync::Arc};
 
+type RateCallback = dyn Fn(usize, u64) -> f64 + Send + Sync;
+
 /// A custom factor evaluated with the parameter group ID and the step index.
 /// The function should return the same factor for the same inputs.
 #[derive(Clone)]
-pub struct LrFunction(Arc<dyn Fn(usize, u64) -> f64 + Send + Sync>);
+pub struct LrFunction(Option<Arc<RateCallback>>);
 
 impl LrFunction {
     pub fn new(function: impl Fn(usize, u64) -> f64 + Send + Sync + 'static) -> Self {
-        Self(Arc::new(function))
+        Self(Some(Arc::new(function)))
+    }
+}
+
+impl LrFunction {
+    fn evaluate(&self, group: usize, step: u64) -> Result<f64> {
+        let callback = self
+            .0
+            .as_ref()
+            .ok_or_else(|| error("checkpoint callback needs a configured scheduler"))?;
+        Ok(callback(group, step))
+    }
+}
+
+impl serde::Serialize for LrFunction {
+    fn serialize<S: serde::Serializer>(&self, s: S) -> std::result::Result<S::Ok, S::Error> {
+        if self.0.is_none() {
+            return Err(serde::ser::Error::custom("learning-rate callback is missing"));
+        }
+        s.serialize_unit()
+    }
+}
+
+impl<'de> serde::Deserialize<'de> for LrFunction {
+    fn deserialize<D: serde::Deserializer<'de>>(d: D) -> std::result::Result<Self, D::Error> {
+        <() as serde::Deserialize>::deserialize(d)?;
+        Ok(Self(None))
     }
 }
 
@@ -20,7 +48,7 @@ impl fmt::Debug for LrFunction {
     }
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub enum Annealing {
     #[default]
     Cosine,
@@ -37,7 +65,7 @@ impl Annealing {
 }
 
 /// Momentum is highest at the start of a cycle and lowest at its LR peak.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct MomentumBounds {
     pub base: f64,
     pub max: f64,
@@ -49,14 +77,14 @@ impl Default for MomentumBounds {
     }
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub enum CyclicMode {
     Triangular,
     Triangular2,
     ExponentialRange { gamma: f64 },
 }
 
-#[derive(Debug, Clone, Copy, Default)]
+#[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
 pub enum Cooldown {
     Cosine,
     Linear,
@@ -67,7 +95,7 @@ pub enum Cooldown {
 
 /// One-cycle learning-rate settings. The initial rate is `max_lr / div_factor`
 /// and the final rate is the initial rate divided by `final_div_factor`.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct OneCycleConfig {
     pub max_lr: f64,
     pub total_steps: u64,
@@ -119,7 +147,7 @@ impl OneCycleConfig {
 }
 
 /// Step-based learning-rate policies. Each step or epoch is indexed from zero.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, serde::Serialize, serde::Deserialize)]
 pub enum Schedule {
     /// Multiply each group's initial rate by a custom factor.
     Lambda(LrFunction),
@@ -221,6 +249,47 @@ impl Schedule {
             Self::PerGroup(policies) => policies[&group].starts_from_current(group),
             _ => false,
         }
+    }
+
+    pub(super) fn rebind_callbacks(&mut self, template: Option<&Self>) -> Result<()> {
+        let template =
+            template.filter(|value| std::mem::discriminant(self) == std::mem::discriminant(*value));
+        match self {
+            Self::Lambda(callback) | Self::Multiplicative(callback) => {
+                let original = match template {
+                    Some(Self::Lambda(original) | Self::Multiplicative(original)) => original,
+                    _ => return Err(error(
+                        "configure a matching scheduler callback before restoring the checkpoint",
+                    )),
+                };
+                if original.0.is_none() {
+                    return Err(error("checkpoint requires the original learning-rate callback"));
+                }
+                *callback = original.clone();
+            }
+            Self::Sequential { schedules, .. } | Self::Chained(schedules) => {
+                let children = match template {
+                    Some(Self::Sequential { schedules, .. } | Self::Chained(schedules)) => {
+                        Some(schedules)
+                    }
+                    _ => None,
+                };
+                for (i, schedule) in schedules.iter_mut().enumerate() {
+                    schedule.rebind_callbacks(children.and_then(|children| children.get(i)))?;
+                }
+            }
+            Self::PerGroup(policies) => {
+                let children = match template {
+                    Some(Self::PerGroup(policies)) => Some(policies),
+                    _ => None,
+                };
+                for (id, policy) in policies {
+                    policy.rebind_callbacks(children.and_then(|children| children.get(id)))?;
+                }
+            }
+            _ => {}
+        }
+        Ok(())
     }
 
     pub(super) fn validate_groups(&self, groups: &[usize]) -> Result<()> {
@@ -399,7 +468,7 @@ impl Schedule {
         absolute: bool,
     ) -> Result<f64> {
         let rate = match self {
-            Self::Lambda(function) => base * (function.0)(group, step),
+            Self::Lambda(function) => base * function.evaluate(group, step)?,
             Self::Multiplicative(function) => {
                 if absolute && step != 0 {
                     return Err(error("cannot seek a multiplicative schedule"));
@@ -411,7 +480,7 @@ impl Schedule {
                         current
                     }
                 } else {
-                    current * (function.0)(group, step)
+                    current * function.evaluate(group, step)?
                 }
             }
             Self::Step { step_size, gamma } => {

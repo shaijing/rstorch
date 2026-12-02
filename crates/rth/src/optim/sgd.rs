@@ -5,7 +5,7 @@ use super::{OptimizerConfig, OptimizerExecution, OptimizerParameter, OptimizerPa
 use crate::{Result, Tensor};
 
 /// Parameters for the SGD optimizer.
-#[derive(Debug, Copy, Clone)]
+#[derive(Debug, Copy, Clone, serde::Serialize, serde::Deserialize)]
 pub struct Sgd {
     pub momentum: f64,
     pub dampening: f64,
@@ -25,8 +25,9 @@ pub fn sgd(momentum: f64, dampening: f64, wd: f64, nesterov: bool) -> Sgd {
 }
 
 /// Per-parameter SGD state.
-#[derive(Debug, Default)]
+#[derive(Debug, Default, serde::Serialize, serde::Deserialize)]
 pub struct SgdState {
+    #[serde(with = "crate::checkpoint::tensor::optional")]
     momentum: Option<Tensor>,
 }
 

@@ -8,12 +8,12 @@ use super::tensor_ops::real_view;
 use super::{OptimizerClosureStep, OptimizerState, ParameterGroups};
 use crate::{nn, with_grad, Kind, Result, Tensor};
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LineSearch {
     StrongWolfe,
 }
 
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct LbfgsConfig {
     pub lr: f64,
     pub max_iter: usize,
@@ -57,21 +57,27 @@ impl LbfgsConfig {
     }
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct Previous {
+    #[serde(with = "crate::checkpoint::tensor")]
     gradient: Tensor,
+    #[serde(with = "crate::checkpoint::tensor")]
     direction: Tensor,
+    #[serde(with = "crate::checkpoint::tensor::float")]
     step_size: f64,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 struct Curvature {
+    #[serde(with = "crate::checkpoint::tensor")]
     gradient_change: Tensor,
+    #[serde(with = "crate::checkpoint::tensor")]
     displacement: Tensor,
+    #[serde(with = "crate::checkpoint::tensor::float")]
     reciprocal: f64,
 }
 
-#[derive(Debug)]
+#[derive(Debug, serde::Serialize, serde::Deserialize)]
 pub struct LbfgsState {
     pub config: LbfgsConfig,
     pub iterations: u64,
@@ -79,6 +85,7 @@ pub struct LbfgsState {
     parameters: Vec<(Vec<i64>, Kind)>,
     previous: Option<Previous>,
     history: VecDeque<Curvature>,
+    #[serde(with = "crate::checkpoint::tensor::float")]
     hessian_scale: f64,
 }
 

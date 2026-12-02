@@ -5,7 +5,7 @@ use crate::{Result, Tensor};
 use super::adaptive::{betas, decay, moving_square, nonnegative, zeros, Algorithm, ParameterState};
 
 /// Configuration for the NAdam optimizer.
-#[derive(Debug, Clone, Copy)]
+#[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
 pub struct NAdam {
     pub betas: (f64, f64),
     pub eps: f64,
