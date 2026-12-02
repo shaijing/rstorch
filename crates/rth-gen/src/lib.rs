@@ -5,6 +5,7 @@ mod args;
 mod model;
 mod plan;
 mod schema;
+mod schema_ast;
 
 use args::rust_name;
 use model::{Function, ReturnItem, Returns};
