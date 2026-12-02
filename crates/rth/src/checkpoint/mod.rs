@@ -4,6 +4,8 @@
 //! the same group IDs and parameter order. Optimizer execution mode is selected
 //! by the destination. Use `()` in place of a scheduler when training without one.
 //! Save at an iteration boundary and coordinate concurrent writes to model tensors.
+//! Use [save_model], [save_optimizer] or [save_scheduler] when you need a
+//! standalone checkpoint for a single component.
 //!
 //! A scheduler using a Lambda or Multiplicative callback stores its position in
 //! the schedule. Configure the same callback in the destination before loading.
@@ -25,7 +27,13 @@
 //! # }
 //! ```
 
+mod component;
 pub mod tensor;
+
+pub use component::{
+    load_model, load_optimizer, load_optimizer_on_device, load_scheduler, save_model,
+    save_optimizer, save_scheduler,
+};
 
 use crate::{
     nn::VarStore,
@@ -101,13 +109,16 @@ where
         model_state.tensors.into_values().enumerate().map(|(i, t)| (format!("model_{i}"), t)),
     );
     archive.extend(states.into_iter().enumerate().map(|(i, t)| (format!("state_{i}"), t)));
+    write_archive(path.as_ref(), &archive)
+}
+
+fn write_archive(path: &Path, archive: &[(String, Tensor)]) -> Result<()> {
     if archive.len() > i32::MAX as usize {
         return Err(format_error("too many checkpoint tensors"));
     }
 
-    let path = path.as_ref();
     let (temp, file) = TemporaryFile::create(path)?;
-    Tensor::save_multi_to_stream(&archive, file.try_clone()?)?;
+    Tensor::save_multi_to_stream(archive, file.try_clone()?)?;
     file.sync_all()?;
     drop(file);
     fs::rename(&temp.0, path)?;
@@ -158,22 +169,7 @@ where
     O::State: DeserializeOwned,
     S: CheckpointScheduler,
 {
-    let archive = match device {
-        Some(device) => Tensor::load_multi_from_stream_with_device(File::open(path)?, device)?,
-        None => Tensor::load_multi_from_stream(File::open(path)?)?,
-    };
-    let mut tensors = BTreeMap::new();
-    for (name, t) in archive {
-        if tensors.insert(name, t).is_some() {
-            return Err(format_error("duplicate tensor name in checkpoint"));
-        }
-    }
-    let bytes =
-        tensors.remove(MANIFEST).ok_or_else(|| format_error("missing checkpoint manifest"))?;
-    if bytes.kind() != Kind::Uint8 || bytes.dim() != 1 {
-        return Err(format_error("invalid checkpoint manifest tensor"));
-    }
-    let bytes = Vec::<u8>::try_from(&bytes.f_to_device(Device::Cpu)?)?;
+    let (bytes, mut tensors) = read_archive(path, device)?;
     let states = take_numbered(&mut tensors, "state_")?;
     let manifest: Manifest<O::State, S> = tensor::decode(&bytes, states, device)?;
     if manifest.version != FORMAT_VERSION {
@@ -231,6 +227,29 @@ where
     }
     *scheduler = scheduler_state;
     Ok(())
+}
+
+fn read_archive(
+    path: &Path,
+    device: Option<Device>,
+) -> Result<(Vec<u8>, BTreeMap<String, Tensor>)> {
+    let archive = match device {
+        Some(device) => Tensor::load_multi_from_stream_with_device(File::open(path)?, device)?,
+        None => Tensor::load_multi_from_stream(File::open(path)?)?,
+    };
+    let mut tensors = BTreeMap::new();
+    for (name, t) in archive {
+        if tensors.insert(name, t).is_some() {
+            return Err(format_error("duplicate tensor name in checkpoint"));
+        }
+    }
+    let bytes =
+        tensors.remove(MANIFEST).ok_or_else(|| format_error("missing checkpoint manifest"))?;
+    if bytes.kind() != Kind::Uint8 || bytes.dim() != 1 {
+        return Err(format_error("invalid checkpoint manifest tensor"));
+    }
+    let bytes = Vec::<u8>::try_from(&bytes.f_to_device(Device::Cpu)?)?;
+    Ok((bytes, tensors))
 }
 
 fn with_rollback(original: RthError, rollback: Result<()>) -> RthError {

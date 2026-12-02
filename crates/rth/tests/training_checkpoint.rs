@@ -219,3 +219,39 @@ fn cuda_checkpoint_maps_model_and_optimizer_tensors_to_cpu() -> Result<()> {
     assert!(restored_weight.allclose(&weight.to_device(Device::Cpu), 1e-10, 1e-10, false));
     Ok(())
 }
+
+#[test]
+fn components_save_and_restore_independently() -> Result<()> {
+    let model_path = CheckpointFile::new();
+    let optimizer_path = CheckpointFile::new();
+    let scheduler_path = CheckpointFile::new();
+    let (source, weight, _) = model(Device::Cpu);
+    let mut optimizer = Adam::default().build(&source, 0.1)?;
+    let mut scheduler =
+        LrScheduler::new(&mut optimizer, Schedule::Step { step_size: 1, gamma: 0.5 })?;
+    step(&mut optimizer, &weight, 0.)?;
+    scheduler.step(&mut optimizer)?;
+    checkpoint::save_model(&model_path.0, &source)?;
+    checkpoint::save_optimizer(&optimizer_path.0, &mut optimizer)?;
+    checkpoint::save_scheduler(&scheduler_path.0, &scheduler)?;
+
+    let (destination, restored_weight, _) = model(Device::Cpu);
+    let mut restored = Adam::default().build(&destination, 0.2)?;
+    let mut restored_scheduler =
+        LrScheduler::new(&mut restored, Schedule::Step { step_size: 2, gamma: 0.9 })?;
+    checkpoint::load_scheduler(&scheduler_path.0, &mut restored_scheduler, &[7])?;
+    assert_eq!(restored.group_lr(7)?, 0.2);
+    assert_eq!(restored_scheduler.step_index(), 1);
+    assert!(checkpoint::load_optimizer(&model_path.0, &mut restored).is_err());
+    checkpoint::load_optimizer(&optimizer_path.0, &mut restored)?;
+    assert_eq!(restored.group_lr(7)?, 0.05);
+    assert!(restored_weight.equal(&Tensor::ones_like(&restored_weight)));
+    checkpoint::load_model(&model_path.0, &destination)?;
+    assert!(restored_weight.equal(&weight));
+
+    step(&mut optimizer, &weight, 0.4)?;
+    step(&mut restored, &restored_weight, 0.4)?;
+    assert!(restored_weight.equal(&weight));
+    assert_eq!(scheduler.step(&mut optimizer)?, restored_scheduler.step(&mut restored)?);
+    Ok(())
+}
