@@ -63,6 +63,14 @@ Set `LIBTORCH` to select a standalone installation, or set
 `LIBTORCH_USE_PYTORCH=1` to explicitly select PyTorch, using Python from `PATH`
 if neither virtual environment is available.
 
+### CUDA runtime
+
+CUDA graphs, allocator statistics and CUDA device properties use CUDA LibTorch
+and compatible CUDA headers. The build looks for headers alongside the Python
+wheel and in the CUDA toolkit. Set `RTH_CUDA_INCLUDE_DIR` to a platform-separated
+list of include paths to override detection. Use
+`rth::Cuda::runtime_is_available()` to check availability at runtime.
+
 ### C++ compilation database
 
 Set `RTH_COMPILE_COMMANDS` to an absolute output path to record the C++

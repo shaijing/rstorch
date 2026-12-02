@@ -1,7 +1,11 @@
 use cc::compile_commands::{json_compilation_database, CompileCommandCollector};
-use std::{env, fs, path::PathBuf, sync::Arc};
-use rth_gen_declarations::LIBTORCH;
+use rth_gen_declarations::{LibTorchInstallation, LIBTORCH};
 use rth_sys_build::{cpp_build, has_library, link, Builder};
+use std::{
+    env, fs,
+    path::{Path, PathBuf},
+    sync::Arc,
+};
 
 const CPP_SOURCES: &[&str] = &[
     "cpp/torch/amp/autocast.cpp",
@@ -12,6 +16,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/autograd/transforms.cpp",
     "cpp/torch/backends/context.cpp",
     "cpp/torch/cuda/context.cpp",
+    "cpp/torch/cuda/runtime.cpp",
     "cpp/torch/cuda/event.cpp",
     "cpp/torch/cuda/stream.cpp",
     "cpp/torch/device.cpp",
@@ -71,6 +76,16 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         .include("cpp/third_party")
         .files(CPP_SOURCES)
         .files(rth_gen::cpp_sources(&out_dir));
+    let cuda_runtime =
+        if has_library(installation, "torch_cuda") && has_library(installation, "c10_cuda") {
+            let headers = cuda_headers(installation)?;
+            if let Some(headers) = &headers {
+                build.includes(headers).define("RTH_CUDA_RUNTIME", None);
+            }
+            headers.is_some()
+        } else {
+            false
+        };
     if python_extension {
         build.file("cpp/torch/python/torch_python.cpp");
     }
@@ -90,6 +105,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         if has_library(installation, name) {
             link(installation, name);
         }
+    }
+    if cuda_runtime {
+        link(installation, "c10_cuda");
     }
     if python_extension {
         link(installation, "torch_python");
@@ -111,4 +129,71 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         println!("cargo:rustc-link-lib=gomp");
     }
     Ok(())
+}
+
+fn cuda_headers(installation: &LibTorchInstallation) -> std::io::Result<Option<Vec<PathBuf>>> {
+    for key in ["RTH_CUDA_INCLUDE_DIR", "CUDA_HOME", "CUDA_PATH"] {
+        println!("cargo:rerun-if-env-changed={key}");
+    }
+    let complete = |paths: &[PathBuf]| {
+        [
+            "cuda_runtime_api.h",
+            "crt/host_config.h",
+            "nv/target",
+            "cusparse.h",
+            "cublas_v2.h",
+            "cublasLt.h",
+            "cusolverDn.h",
+        ]
+        .iter()
+        .all(|file| paths.iter().any(|path| path.join(file).is_file()))
+    };
+    if let Some(paths) = env::var_os("RTH_CUDA_INCLUDE_DIR") {
+        let mut paths: Vec<_> = env::split_paths(&paths).collect();
+        let cccl: Vec<_> = paths.iter().map(|path| path.join("cccl")).collect();
+        paths.extend(cccl);
+        return if complete(&paths) {
+            Ok(Some(paths))
+        } else {
+            Err(std::io::Error::new(
+                std::io::ErrorKind::NotFound,
+                "RTH_CUDA_INCLUDE_DIR does not contain the complete CUDA headers",
+            ))
+        };
+    }
+    if complete(&installation.libtorch_include_dirs) {
+        return Ok(Some(installation.libtorch_include_dirs.clone()));
+    }
+    let mut includes = Vec::new();
+    let packaged = installation.libtorch_lib_dir.ancestors().nth(2);
+    if let Some(packaged) = packaged {
+        if let Ok(entries) = fs::read_dir(packaged.join("nvidia")) {
+            includes.extend(
+                entries
+                    .filter_map(|entry| entry.ok())
+                    .map(|entry| entry.path().join("include"))
+                    .filter(|path| path.is_dir()),
+            );
+            includes.sort_by_key(|path| (!path.join("cuda_runtime_api.h").is_file(), path.clone()));
+        }
+        includes.push(packaged.join("triton/backends/nvidia/include"));
+        if complete(&includes) {
+            return Ok(Some(includes));
+        }
+    }
+    for root in ["CUDA_HOME", "CUDA_PATH"]
+        .into_iter()
+        .filter_map(env::var_os)
+        .map(PathBuf::from)
+        .chain([Path::new("/usr/local/cuda").to_owned()])
+    {
+        let include = root.join("include");
+        let mut paths = includes.clone();
+        paths.extend([include.join("cccl"), include.clone()]);
+        if complete(&paths) {
+            return Ok(Some(paths));
+        }
+    }
+    println!("cargo:warning=CUDA headers unavailable; graph, allocator statistics and device properties are disabled");
+    Ok(None)
 }

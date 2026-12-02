@@ -1,9 +1,13 @@
-//! CUDA devices, streams, and events.
+//! CUDA devices, streams, events, graphs and allocator controls.
 
 use crate::{Result, RthError};
 
+mod graph;
+mod runtime;
 mod streams;
 
+pub use graph::{CudaCaptureMode, CudaGraph};
+pub use runtime::{CudaDeviceProperties, CudaMemoryStats, CudaStat, CudaStatPools};
 pub use streams::{CudaEvent, CudaStream};
 
 /// Cuda related helper functions.

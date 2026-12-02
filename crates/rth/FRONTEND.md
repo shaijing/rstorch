@@ -13,7 +13,7 @@ operator. Run `just gen` from the workspace root to inspect the generated
 | `torch.optim` | [optim/](src/optim/) | All 15 optimizer algorithms exported by PyTorch 2.13 have Rust implementations. SGD, Adam, AdamW, Adagrad and RMSprop support foreach. SGD, Adam, AdamW and Adagrad support fused CPU and CUDA updates. Other algorithms use eager ATen operations. `Optimizer<A>` supports explicit parameter groups, `VarStore` tracking and in-memory checkpoints. LBFGS uses a loss closure and one parameter group. Optimizer configurations are also available through `rth::nn`. |
 | `torch.autograd` | [autograd/](src/autograd/) | Backward calls are on `Tensor`. Gradient tracking controls are exposed by `rth::autograd` and at the crate root. |
 | `torch.amp` | [amp/](src/amp/) | `rth::amp::autocast` and lower-level unscale operations. The high-level `GradScaler` is a coverage gap. |
-| `torch.cuda` | [cuda/](src/cuda/) | CUDA availability, stream and event handles. `Device` also represents CPU, CUDA, MPS and Vulkan devices. |
+| `torch.cuda` | [cuda/](src/cuda/) | CUDA availability, stream and event handles, graph capture/replay, device properties, allocator statistics and cache controls. Runtime bindings use CUDA LibTorch and compatible toolkit headers. |
 | `torch.random` | [random.rs](src/random.rs) | `Generator` and global seeding. Sampling operators are on `Tensor`. |
 | `torch.jit` | [jit/](src/jit/) | `CModule`, `TrainableCModule` and `IValue`. |
 | `torch.serialization`, `torch.storage` | [serialization/](src/serialization/), [storage.rs](src/storage.rs) | Tensor and archive I/O, NumPy and safetensors formats, and a storage handle. Serialization entry points remain on types such as `Tensor`, `VarStore` and `CModule`. |
