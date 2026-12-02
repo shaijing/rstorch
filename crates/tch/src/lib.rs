@@ -10,6 +10,7 @@ pub mod cuda;
 mod device;
 mod error;
 pub mod fft;
+pub mod func;
 #[cfg(feature = "image")]
 mod image_conversion;
 pub mod jit;

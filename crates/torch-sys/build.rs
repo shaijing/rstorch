@@ -9,6 +9,7 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/autograd/grad.cpp",
     "cpp/torch/autograd/function.cpp",
     "cpp/torch/autograd/saved_hooks.cpp",
+    "cpp/torch/autograd/transforms.cpp",
     "cpp/torch/backends/context.cpp",
     "cpp/torch/cuda/context.cpp",
     "cpp/torch/cuda/event.cpp",
@@ -63,7 +64,12 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let installation = libtorch.installation.as_ref().ok_or("missing LibTorch installation")?;
     println!("cargo:rerun-if-changed=cpp");
     let mut build = cpp_build(installation);
-    build.include("cpp").files(CPP_SOURCES).files(tch_gen::cpp_sources(&out_dir));
+    // PyTorch's functorch headers depend on nlohmann/json, which the wheel omits.
+    build
+        .include("cpp")
+        .include("cpp/third_party")
+        .files(CPP_SOURCES)
+        .files(tch_gen::cpp_sources(&out_dir));
     if python_extension {
         build.file("cpp/torch/python/torch_python.cpp");
     }

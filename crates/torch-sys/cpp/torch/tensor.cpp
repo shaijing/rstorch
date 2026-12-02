@@ -1,5 +1,6 @@
 #include "torch_api.h"
 
+#include <ATen/EmptyTensor.h>
 #include <algorithm>
 #include <cstring>
 
@@ -74,13 +75,13 @@ tensor at_tensor_of_blob(void *data, int64_t *dims, size_t ndims,
 tensor at_tensor_of_data(void *vs, int64_t *dims, size_t ndims,
                          size_t element_size_in_bytes, int type) {
   PROTECT(
-      torch::Tensor tensor = torch::zeros(torch::IntArrayRef(dims, ndims),
-                                          torch::ScalarType(type));
+      auto tensor = at::detail::empty_cpu(
+          torch::IntArrayRef(dims, ndims), at::TensorOptions().dtype(torch::ScalarType(type)));
       if ((int64_t)element_size_in_bytes != tensor.element_size()) throw std::
           invalid_argument("incoherent element sizes in bytes");
       void *tensor_data = tensor.data_ptr();
       memcpy(tensor_data, vs, tensor.numel() * element_size_in_bytes);
-      return new torch::Tensor(tensor);)
+      return new torch::Tensor(std::move(tensor));)
   return nullptr;
 }
 
@@ -246,7 +247,8 @@ tensor at_tensor_from_bytes(const uint8_t *data, size_t data_len,
         TORCH_CHECK(data[i] <= 1, "boolean tensor bytes must be zero or one");
       }
     }
-    auto result = at::empty(shape, at::TensorOptions().device(at::kCPU).dtype(dtype));
+    // Raw copying needs real storage even inside a functorch transform.
+    auto result = at::detail::empty_cpu(shape, at::TensorOptions().dtype(dtype));
     if (bytes) std::memcpy(result.data_ptr(), data, bytes);
     return new torch::Tensor(std::move(result));
   )
