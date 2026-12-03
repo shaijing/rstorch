@@ -141,10 +141,6 @@ void at_save(tensor, char *filename);
 void at_save_to_stream(tensor t, void *stream_ptr);
 tensor at_load(char *filename);
 tensor at_load_from_stream(void *stream_ptr);
-tensor at_load_image(char *filename);
-tensor at_load_image_from_memory(unsigned char *img_data, size_t img_size);
-int at_save_image(tensor, char *filename);
-tensor at_resize_image(tensor, int w, int h);
 
 void at_save_multi(tensor *tensors, char **tensor_names, int ntensors, char *filename);
 void at_save_multi_to_stream(tensor *tensors, char **tensor_names, int ntensors, void *stream_ptr);

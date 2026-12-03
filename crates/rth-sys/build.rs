@@ -37,7 +37,6 @@ const CPP_SOURCES: &[&str] = &[
     "cpp/torch/serialize/archive.cpp",
     "cpp/torch/storage.cpp",
     "cpp/torch/tensor.cpp",
-    "cpp/vision/image.cpp",
 ];
 const STATIC_DEPENDENCIES: &[&str] = &[
     "asmjit",

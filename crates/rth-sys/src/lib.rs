@@ -26,7 +26,6 @@ pub mod serialization;
 pub mod storage;
 pub mod tensor;
 mod traits;
-pub mod vision;
 
 pub use amp::{autocast::*, grad_scaling::*};
 pub use autograd::*;
@@ -43,4 +42,3 @@ pub use serialization::{archive::*, stream as io};
 pub use storage::*;
 pub use tensor::{core::*, generated as c_generated};
 pub use traits::{DoubleList, IntList, IntListOption};
-pub use vision::*;
