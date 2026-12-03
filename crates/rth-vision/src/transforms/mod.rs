@@ -5,8 +5,16 @@
 //! [functional::pil] before conversion to tensors.
 
 pub mod functional;
+pub mod presets;
 mod transforms;
 pub mod v2;
 
-pub use functional::{InterpolationMode, PaddingMode, Size};
+pub use functional::{InterpolationMode, PaddingMode, PilImageMode, Size};
 pub use transforms::*;
+
+pub use v2::{
+    AugMix, AutoAugment, AutoAugmentPolicy, RandAugment, RandomAdjustSharpness, RandomAutocontrast,
+    RandomChoice, RandomEqualize, RandomInvert, RandomOrder, RandomPosterize, RandomSolarize,
+    TrivialAugmentWide,
+};
+pub use v2::{ToPILImage, ToPilImage};

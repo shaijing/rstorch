@@ -42,3 +42,44 @@ impl Transform for ToDtype {
         f::to_dtype(img, self.dtype, self.scale)
     }
 }
+
+/// Converts a single image tensor to an owned decoded image.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct ToPilImage {
+    pub mode: Option<f::PilImageMode>,
+}
+
+impl ToPilImage {
+    pub const fn new(mode: f::PilImageMode) -> Self {
+        Self { mode: Some(mode) }
+    }
+}
+
+impl Transform<Tensor, DynamicImage> for ToPilImage {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<DynamicImage> {
+        f::to_pil_image(img, self.mode)
+    }
+}
+
+pub use ToPilImage as ToPILImage;
+
+/// Converts an image to RGB, retaining the sample dtype and removing alpha.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Rgb;
+
+impl Transform for Rgb {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+        f::rgb(img)
+    }
+}
+
+impl Transform<DynamicImage> for Rgb {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+        Ok(f::pil::rgb(img))
+    }
+}
+
+pub use Rgb as RGB;
+
+mod typed;
+pub use typed::{to_typed_image, ToPureTensor, ToTypedImage};

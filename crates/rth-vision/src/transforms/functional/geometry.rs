@@ -190,7 +190,7 @@ pub fn crop(img: &Tensor, top: i64, left: i64, height: i64, width: i64) -> Resul
 
 // Python round() applies ties-to-even to positive half-pixel offsets.
 // Oversized center crops first pad the smaller image on both sides.
-pub(super) fn center_offset(input: i64, output: i64) -> i64 {
+pub(crate) fn center_offset(input: i64, output: i64) -> i64 {
     let diff = input - output;
     if diff < 0 {
         diff / 2

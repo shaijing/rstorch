@@ -26,6 +26,7 @@ pub fn affine(
     mode: InterpolationMode,
     fill: Option<&[f64]>,
 ) -> Result<Tensor> {
+    validate_warp_mode(mode)?;
     let [_, h, w] = dimensions(img)?;
     let matrix = inverse_matrix(params, h, w)?;
     warp(img, matrix, [h, w], mode, fill)
@@ -40,7 +41,18 @@ pub fn rotate(
     center: Option<[f64; 2]>,
     fill: Option<&[f64]>,
 ) -> Result<Tensor> {
+    validate_warp_mode(mode)?;
     let [_, h, w] = dimensions(img)?;
+    let (matrix, output) = rotation_parameters(angle, expand, center, [h, w])?;
+    warp(img, matrix, output, mode, fill)
+}
+
+pub(crate) fn rotation_parameters(
+    angle: f64,
+    expand: bool,
+    center: Option<[f64; 2]>,
+    [h, w]: [i64; 2],
+) -> Result<([[f64; 3]; 2], [i64; 2])> {
     let matrix = inverse_matrix(Affine { angle: -angle, center, ..Affine::default() }, h, w)?;
     let size = if expand {
         let bounds = |row: [f64; 3], original: i64| {
@@ -53,10 +65,10 @@ pub fn rotate(
     } else {
         [h, w]
     };
-    warp(img, matrix, size, mode, fill)
+    Ok((matrix, size))
 }
 
-fn inverse_matrix(params: Affine, h: i64, w: i64) -> Result<[[f64; 3]; 2]> {
+pub(crate) fn inverse_matrix(params: Affine, h: i64, w: i64) -> Result<[[f64; 3]; 2]> {
     let center = params.center.unwrap_or([w as f64 / 2.0, h as f64 / 2.0]);
     if !params.scale.is_finite()
         || params.scale <= 0.0
@@ -86,7 +98,7 @@ fn inverse_matrix(params: Affine, h: i64, w: i64) -> Result<[[f64; 3]; 2]> {
     Ok(matrix)
 }
 
-fn warp(
+pub(crate) fn warp(
     img: &Tensor,
     matrix: [[f64; 3]; 2],
     output: [i64; 2],
@@ -121,7 +133,16 @@ pub fn perspective(
     mode: InterpolationMode,
     fill: Option<&[f64]>,
 ) -> Result<Tensor> {
+    validate_warp_mode(mode)?;
     let [_, h, w] = dimensions(img)?;
+    let coeffs = perspective_coefficients(start, end)?;
+    perspective_warp(img, coeffs, [h, w], mode, fill)
+}
+
+pub(crate) fn perspective_coefficients(
+    start: [[f64; 2]; 4],
+    end: [[f64; 2]; 4],
+) -> Result<[f32; 8]> {
     if start.iter().chain(&end).flatten().any(|x| !x.is_finite()) {
         return Err(invalid("perspective points must be finite"));
     }
@@ -133,9 +154,18 @@ pub fn perspective(
     let system = Tensor::f_from_slice(&system)?.f_view([8, 8])?;
     let target = Tensor::f_from_slice(start.as_flattened())?;
     let coeffs = Tensor::f_linalg_solve(&system, &target, true)?.f_to_kind(Kind::Float)?;
-    let [a, b, c, d, e, f, g, i]: [f32; 8] = Vec::<f32>::try_from(coeffs)?
+    Vec::<f32>::try_from(coeffs)?
         .try_into()
-        .map_err(|_| invalid("expected eight perspective coefficients"))?;
+        .map_err(|_| invalid("expected eight perspective coefficients"))
+}
+
+pub(crate) fn perspective_warp(
+    img: &Tensor,
+    [a, b, c, d, e, f, g, i]: [f32; 8],
+    [h, w]: [i64; 2],
+    mode: InterpolationMode,
+    fill: Option<&[f64]>,
+) -> Result<Tensor> {
     let opts = grid_options(img)?;
     let x = Tensor::f_arange(w, opts)?.f_add_scalar(0.5)?.f_view([1, w])?.f_expand([h, w], true)?;
     let y = Tensor::f_arange(h, opts)?.f_add_scalar(0.5)?.f_view([h, 1])?.f_expand([h, w], true)?;
@@ -156,12 +186,21 @@ pub fn perspective(
     sample_grid(img, grid, mode, fill)
 }
 
+fn validate_warp_mode(mode: InterpolationMode) -> Result<()> {
+    if !matches!(mode, InterpolationMode::Nearest | InterpolationMode::Bilinear) {
+        return Err(invalid(
+            "affine, rotation and perspective on tensors support nearest and bilinear",
+        ));
+    }
+    Ok(())
+}
+
 fn grid_options(img: &Tensor) -> Result<(Kind, rth::Device)> {
     let kind = if img.f_kind()? == Kind::Double { Kind::Double } else { Kind::Float };
     Ok((kind, img.device()))
 }
 
-fn sample_grid(
+pub(crate) fn sample_grid(
     img: &Tensor,
     grid: Tensor,
     mode: InterpolationMode,
@@ -174,7 +213,8 @@ fn sample_grid(
     let mode = match mode {
         InterpolationMode::Bilinear => 0,
         InterpolationMode::Nearest => 1,
-        _ => return Err(invalid("geometric warps on tensors support nearest and bilinear")),
+        InterpolationMode::Bicubic => 2,
+        _ => return Err(invalid("unsupported tensor grid sampler interpolation")),
     };
     if fill.is_some_and(|fill| fill.len() != 1 && fill.len() != c as usize) {
         return Err(invalid("fill must have one value or one value per channel"));
@@ -203,6 +243,7 @@ fn sample_grid(
         input.f_grid_sampler(&grid, mode, 0, false)?
     };
     let out = if float_kind(kind) { out } else { out.f_round()? };
+    let out = if mode == 2 && kind == Kind::Uint8 { out.f_clamp(0, 255)? } else { out };
     let mut shape = img.size();
     let rank = shape.len();
     shape[rank - 2..].copy_from_slice(&output);

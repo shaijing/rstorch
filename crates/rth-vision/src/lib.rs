@@ -4,3 +4,4 @@ pub mod datasets;
 pub mod io;
 pub mod models;
 pub mod transforms;
+pub mod tv_tensors;

@@ -281,7 +281,7 @@ impl RandomCrop {
 }
 
 impl RandomCrop {
-    fn pad_needed(&self, height: i64, width: i64) -> Result<[i64; 4]> {
+    pub(super) fn pad_needed(&self, height: i64, width: i64) -> Result<[i64; 4]> {
         if self.height <= 0 || self.width <= 0 {
             return Err(f::invalid("crop dimensions must be positive"));
         }
@@ -290,7 +290,7 @@ impl RandomCrop {
         Ok([x, y, x, y])
     }
 
-    fn origin(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 2]> {
+    pub(super) fn origin(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 2]> {
         if h < self.height || w < self.width {
             return Err(f::invalid("random crop is larger than the input image"));
         }
@@ -344,7 +344,7 @@ impl RandomResizedCrop {
         }
     }
 
-    fn region(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 4]> {
+    pub(super) fn region(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 4]> {
         if !matches!(self.size, Size::Exact { .. })
             || h <= 0
             || w <= 0
@@ -446,17 +446,23 @@ pub struct ColorJitter {
     pub hue: Option<[f64; 2]>,
 }
 
-impl Transform for ColorJitter {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
-        type Adjustment = fn(&Tensor, f64) -> Result<Tensor>;
-        let mut ops: [(_, Adjustment, _, _); 4] = [
-            (self.brightness, f::adjust_brightness, 0.0, f64::MAX),
-            (self.contrast, f::adjust_contrast, 0.0, f64::MAX),
-            (self.saturation, f::adjust_saturation, 0.0, f64::MAX),
-            (self.hue, f::adjust_hue, -0.5, 0.5),
+type ColorAdjustment<T> = fn(&T, f64) -> Result<T>;
+
+impl ColorJitter {
+    fn adjust<T: ImageClone>(
+        &self,
+        img: &T,
+        rng: &mut dyn RngCore,
+        [brightness, contrast, saturation, hue]: [ColorAdjustment<T>; 4],
+    ) -> Result<T> {
+        let mut ops = [
+            (self.brightness, brightness, 0.0, f64::MAX),
+            (self.contrast, contrast, 0.0, f64::MAX),
+            (self.saturation, saturation, 0.0, f64::MAX),
+            (self.hue, hue, -0.5, 0.5),
         ];
         ops.shuffle(rng);
-        let mut out = img.shallow_clone();
+        let mut out = img.clone_image();
         for (range, adjust, min, max) in ops {
             if let Some(range) = range {
                 if !valid_range(range, min, max) {
@@ -466,6 +472,31 @@ impl Transform for ColorJitter {
             }
         }
         Ok(out)
+    }
+}
+
+impl Transform for ColorJitter {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+        self.adjust(
+            img,
+            rng,
+            [f::adjust_brightness, f::adjust_contrast, f::adjust_saturation, f::adjust_hue],
+        )
+    }
+}
+
+impl Transform<DynamicImage> for ColorJitter {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        self.adjust(
+            img,
+            rng,
+            [
+                f::pil::adjust_brightness,
+                f::pil::adjust_contrast,
+                f::pil::adjust_saturation,
+                f::pil::adjust_hue,
+            ],
+        )
     }
 }
 
@@ -520,14 +551,20 @@ impl RandomRotation {
     }
 }
 
-impl Transform for RandomRotation {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+impl RandomRotation {
+    pub(super) fn angle(&self, rng: &mut dyn RngCore) -> Result<f64> {
         if !valid_range(self.degrees, -f64::MAX, f64::MAX) {
             return Err(f::invalid("invalid rotation angle range"));
         }
+        Ok(sample(self.degrees, rng))
+    }
+}
+
+impl Transform for RandomRotation {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
         f::rotate(
             img,
-            sample(self.degrees, rng),
+            self.angle(rng)?,
             self.interpolation,
             self.expand,
             self.center,
@@ -562,8 +599,8 @@ impl RandomAffine {
     }
 }
 
-impl Transform for RandomAffine {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+impl RandomAffine {
+    pub(crate) fn parameters(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<f::Affine> {
         if !valid_range(self.degrees, -f64::MAX, f64::MAX)
             || !valid_range(self.scale, f64::MIN_POSITIVE, f64::MAX)
             || self.shear.iter().any(|&r| !valid_range(r, -f64::MAX, f64::MAX))
@@ -571,11 +608,10 @@ impl Transform for RandomAffine {
         {
             return Err(f::invalid("invalid random affine parameter range"));
         }
-        let [_, h, w] = f::dimensions(img)?;
         let angle = sample(self.degrees, rng);
         let dx = self.translate[0] * w as f64;
         let dy = self.translate[1] * h as f64;
-        let params = f::Affine {
+        Ok(f::Affine {
             angle,
             translate: [
                 sample([-dx, dx], rng).round_ties_even(),
@@ -584,8 +620,21 @@ impl Transform for RandomAffine {
             scale: sample(self.scale, rng),
             shear: self.shear.map(|range| sample(range, rng)),
             center: self.center,
-        };
-        f::affine(img, params, self.interpolation, self.fill.as_deref())
+        })
+    }
+}
+
+impl Transform for RandomAffine {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+        let [_, h, w] = f::dimensions(img)?;
+        f::affine(img, self.parameters(h, w, rng)?, self.interpolation, self.fill.as_deref())
+    }
+}
+
+impl Transform<DynamicImage> for RandomAffine {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        let params = self.parameters(i64::from(img.height()), i64::from(img.width()), rng)?;
+        f::pil::affine(img, params, self.interpolation, self.fill.as_deref())
     }
 }
 
@@ -712,14 +761,20 @@ impl Default for RandomPerspective {
     }
 }
 
-impl Transform for RandomPerspective {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+type PerspectiveCorners = ([[f64; 2]; 4], [[f64; 2]; 4]);
+
+impl RandomPerspective {
+    pub(crate) fn parameters(
+        &self,
+        h: i64,
+        w: i64,
+        rng: &mut dyn RngCore,
+    ) -> Result<Option<PerspectiveCorners>> {
         if !(0.0..=1.0).contains(&self.distortion_scale) {
             return Err(f::invalid("perspective distortion scale must be in [0, 1]"));
         }
-        let [_, h, w] = f::dimensions(img)?;
         if !probability(self.p, rng)? || h < 2 || w < 2 || self.distortion_scale == 0.0 {
-            return Ok(img.shallow_clone());
+            return Ok(None);
         }
         let dx = (self.distortion_scale * (w / 2) as f64) as i64;
         let dy = (self.distortion_scale * (h / 2) as f64) as i64;
@@ -736,9 +791,89 @@ impl Transform for RandomPerspective {
                 > i128::from(b[1] - a[1]) * i128::from(c[0] - b[0])
         });
         if !convex {
-            return Ok(img.shallow_clone());
+            return Ok(None);
         }
         let points = |points: [[i64; 2]; 4]| points.map(|p| p.map(|n| n as f64));
-        f::perspective(img, points(start), points(end), self.interpolation, self.fill.as_deref())
+        Ok(Some((points(start), points(end))))
+    }
+}
+
+impl Transform for RandomPerspective {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+        let [_, h, w] = f::dimensions(img)?;
+        match self.parameters(h, w, rng)? {
+            Some((start, end)) => {
+                f::perspective(img, start, end, self.interpolation, self.fill.as_deref())
+            }
+            None => Ok(img.shallow_clone()),
+        }
+    }
+}
+
+impl Transform<DynamicImage> for RandomPerspective {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        match self.parameters(i64::from(img.height()), i64::from(img.width()), rng)? {
+            Some((start, end)) => {
+                f::pil::perspective(img, start, end, self.interpolation, self.fill.as_deref())
+            }
+            None => Ok(img.clone()),
+        }
+    }
+}
+
+impl Transform<DynamicImage> for Grayscale {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+        f::pil::rgb_to_grayscale(img, self.0)
+    }
+}
+
+impl Transform<DynamicImage> for RandomGrayscale {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        if probability(self.p, rng)? {
+            f::pil::rgb_to_grayscale(img, i64::from(img.color().channel_count()))
+        } else {
+            Ok(img.clone())
+        }
+    }
+}
+
+impl Transform<DynamicImage> for GaussianBlur {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        if !valid_range(self.sigma, f64::MIN_POSITIVE, f64::MAX) {
+            return Err(f::invalid("invalid Gaussian blur sigma range"));
+        }
+        f::pil::gaussian_blur(img, self.kernel_size, [sample(self.sigma, rng); 2])
+    }
+}
+
+impl Transform<DynamicImage> for RandomRotation {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+        if !valid_range(self.degrees, -f64::MAX, f64::MAX) {
+            return Err(f::invalid("invalid rotation angle range"));
+        }
+        f::pil::rotate(
+            img,
+            sample(self.degrees, rng),
+            self.interpolation,
+            self.expand,
+            self.center,
+            self.fill.as_deref(),
+        )
+    }
+}
+
+impl Transform<DynamicImage, [DynamicImage; 5]> for FiveCrop {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<[DynamicImage; 5]> {
+        f::pil::five_crop(img, self.0, self.1)
+    }
+}
+
+impl Transform<DynamicImage, [DynamicImage; 10]> for TenCrop {
+    fn apply_with_rng(
+        &self,
+        img: &DynamicImage,
+        _: &mut dyn RngCore,
+    ) -> Result<[DynamicImage; 10]> {
+        f::pil::ten_crop(img, self.height, self.width, self.vertical_flip)
     }
 }

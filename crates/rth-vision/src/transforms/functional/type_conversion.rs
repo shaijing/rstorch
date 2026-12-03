@@ -2,24 +2,182 @@ use rth::{Kind, Result, Tensor};
 
 use super::{dimensions, float_kind, invalid};
 
-/// Converts an 8-bit decoded image to CHW, retaining the original channels.
+/// Converts a decoded image to CHW without scaling its samples.
+///
+/// The unsigned 16-bit modes use an Int32 tensor to retain the full 0–65535
+/// range. Float RGB and RGBA images retain their original Float samples.
 pub fn pil_to_tensor(img: &image::DynamicImage) -> Result<Tensor> {
-    let (height, width) = (i64::from(img.height()), i64::from(img.width()));
-    if img.color().bytes_per_pixel() != img.color().channel_count() {
-        return Err(invalid("pil_to_tensor requires an 8-bit image"));
-    }
-    Tensor::f_from_slice(img.as_bytes())?
-        .f_view([height, width, i64::from(img.color().channel_count())])?
+    use image::DynamicImage::*;
+    let tensor = match img {
+        ImageLuma8(_) | ImageLumaA8(_) | ImageRgb8(_) | ImageRgba8(_) => {
+            Tensor::f_from_slice(img.as_bytes())?
+        }
+        ImageLuma16(v) => unsigned_samples(v.as_raw())?,
+        ImageLumaA16(v) => unsigned_samples(v.as_raw())?,
+        ImageRgb16(v) => unsigned_samples(v.as_raw())?,
+        ImageRgba16(v) => unsigned_samples(v.as_raw())?,
+        ImageRgb32F(v) => Tensor::f_from_slice(v.as_raw())?,
+        ImageRgba32F(v) => Tensor::f_from_slice(v.as_raw())?,
+        _ => return Err(invalid("unsupported decoded image type")),
+    };
+    tensor
+        .f_view([
+            i64::from(img.height()),
+            i64::from(img.width()),
+            i64::from(img.color().channel_count()),
+        ])?
         .f_permute([2, 0, 1])
 }
 
-/// Converts an 8-bit decoded image to a float CHW tensor in `[0, 1]`.
+fn unsigned_samples(values: &[u16]) -> Result<Tensor> {
+    Tensor::f_from_slice(&values.iter().copied().map(i32::from).collect::<Vec<_>>())
+}
+
+/// Converts decoded images to contiguous CHW tensors. Byte images are scaled
+/// to Float in `[0, 1]`. A 16-bit grayscale image uses signed Int16 for
+/// compatibility with the legacy Pillow `I;16` conversion.
 pub fn to_tensor(img: &image::DynamicImage) -> Result<Tensor> {
-    to_dtype(&pil_to_tensor(img)?.f_contiguous()?, Kind::Float, true)
+    let tensor = pil_to_tensor(img)?.f_contiguous()?;
+    match img {
+        image::DynamicImage::ImageLuma16(_) => tensor.f_to_kind(Kind::Int16),
+        _ if tensor.f_kind()? == Kind::Uint8 => to_dtype(&tensor, Kind::Float, true),
+        _ => Ok(tensor),
+    }
+}
+
+/// Color and sample modes represented by `image::DynamicImage`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PilImageMode {
+    L,
+    La,
+    Rgb,
+    Rgba,
+    L16,
+    La16,
+    Rgb16,
+    Rgba16,
+    Rgb32F,
+    Rgba32F,
+}
+
+/// Converts a single HW or CHW tensor to an owned decoded image.
+///
+/// By default byte and floating-point inputs produce 8-bit images; floating
+/// samples are multiplied by 255 before casting, as in Torchvision.
+/// Int16 values retain their original 16 bits. A nonnegative Int32 tensor
+/// can represent unsigned 16-bit samples without wrapping.
+pub fn to_pil_image(img: &Tensor, mode: Option<PilImageMode>) -> Result<image::DynamicImage> {
+    use image::DynamicImage;
+    use PilImageMode::*;
+    let (channels, height, width) = match img.size().as_slice() {
+        [h, w] => (1, *h, *w),
+        [c, h, w] => (*c, *h, *w),
+        _ => return Err(invalid("expected a single HW or CHW tensor")),
+    };
+    let width = u32::try_from(width).map_err(|_| invalid("image width exceeds u32"))?;
+    let height = u32::try_from(height).map_err(|_| invalid("image height exceeds u32"))?;
+    if width == 0 || height == 0 || !(1..=4).contains(&channels) {
+        return Err(invalid("expected a nonempty image with one to four channels"));
+    }
+    let kind = img.f_kind()?;
+    let pixels = img
+        .f_reshape([channels, i64::from(height), i64::from(width)])?
+        .f_permute([1, 2, 0])?
+        .f_to_device(rth::Device::Cpu)?
+        .f_reshape([-1])?;
+    let mode = mode.unwrap_or_else(|| {
+        let modes = if matches!(kind, Kind::Int16 | Kind::Int) {
+            [L16, La16, Rgb16, Rgba16]
+        } else {
+            [L, La, Rgb, Rgba]
+        };
+        modes[channels as usize - 1]
+    });
+    let expected_channels = match mode {
+        L | L16 => 1,
+        La | La16 => 2,
+        Rgb | Rgb16 | Rgb32F => 3,
+        Rgba | Rgba16 | Rgba32F => 4,
+    };
+    if channels != expected_channels {
+        return Err(invalid("decoded image mode does not match tensor channels"));
+    }
+    let image = match mode {
+        L | La | Rgb | Rgba => {
+            let pixels = if float_kind(kind) {
+                pixels.f_mul_scalar(255.0)?.f_to_kind(Kind::Uint8)?
+            } else if kind == Kind::Uint8 {
+                pixels
+            } else {
+                return Err(invalid("8-bit decoded images require byte or floating-point samples"));
+            };
+            return super::pil::from_raw(
+                width,
+                height,
+                channels as usize,
+                Vec::<u8>::try_from(&pixels)?,
+            );
+        }
+        L16 | La16 | Rgb16 | Rgba16 => {
+            let pixels: Vec<u16> = match kind {
+                Kind::Int16 => {
+                    Vec::<i16>::try_from(&pixels)?.into_iter().map(|n| n as u16).collect()
+                }
+                Kind::Int => Vec::<i32>::try_from(&pixels)?
+                    .into_iter()
+                    .map(|n| {
+                        u16::try_from(n).map_err(|_| invalid("16-bit pixel value outside 0–65535"))
+                    })
+                    .collect::<Result<_>>()?,
+                _ => return Err(invalid("16-bit decoded images require Int16 or Int32 samples")),
+            };
+            match mode {
+                L16 => image::ImageBuffer::from_raw(width, height, pixels)
+                    .map(DynamicImage::ImageLuma16),
+                La16 => image::ImageBuffer::from_raw(width, height, pixels)
+                    .map(DynamicImage::ImageLumaA16),
+                Rgb16 => image::ImageBuffer::from_raw(width, height, pixels)
+                    .map(DynamicImage::ImageRgb16),
+                Rgba16 => image::ImageBuffer::from_raw(width, height, pixels)
+                    .map(DynamicImage::ImageRgba16),
+                _ => unreachable!(),
+            }
+        }
+        Rgb32F | Rgba32F => {
+            if !float_kind(kind) {
+                return Err(invalid(
+                    "floating-point decoded images require floating-point samples",
+                ));
+            }
+            let pixels = Vec::<f32>::try_from(&pixels.f_to_kind(Kind::Float)?)?;
+            if mode == Rgb32F {
+                image::Rgb32FImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgb32F)
+            } else {
+                image::Rgba32FImage::from_raw(width, height, pixels).map(DynamicImage::ImageRgba32F)
+            }
+        }
+    };
+    image.ok_or_else(|| invalid("invalid decoded image storage"))
+}
+
+/// Converts grayscale and grayscale-alpha tensors to RGB and removes RGBA alpha.
+pub fn rgb(img: &Tensor) -> Result<Tensor> {
+    let [channels, _, _] = dimensions(img)?;
+    match channels {
+        1 | 2 => {
+            let gray = img.f_narrow(-3, 0, 1)?;
+            Tensor::f_cat(&[&gray, &gray, &gray], -3)
+        }
+        3 => Ok(img.shallow_clone()),
+        4 => img.f_narrow(-3, 0, 3),
+        _ => Err(invalid("RGB conversion expects one to four channels")),
+    }
 }
 
 /// Casts an image, optionally scaling between integer and floating-point ranges.
 /// Supports unsigned 8-bit, signed integer, and floating-point image types.
+/// Scaling uses the tensor dtype's range. To normalize unsigned 16-bit pixels
+/// widened to Int32 by `pil_to_tensor`, cast to Float and divide by 65535.
 pub fn to_dtype(img: &Tensor, dtype: Kind, scale: bool) -> Result<Tensor> {
     let input = img.f_kind()?;
     if input == dtype || !scale {

@@ -4,8 +4,26 @@ use image::DynamicImage;
 use rth::Result;
 
 use super::{center_offset, crop_axis, invalid, InterpolationMode, Size};
+mod color;
+mod warp;
+pub use color::*;
+pub use warp::*;
 
 pub fn resize(img: &DynamicImage, size: Size, mode: InterpolationMode) -> Result<DynamicImage> {
+    if !byte_image(img) {
+        use image::imageops::FilterType;
+        let [height, width] = size.output(i64::from(img.height()), i64::from(img.width()))?;
+        let width = u32::try_from(width).map_err(|_| invalid("resize width exceeds u32"))?;
+        let height = u32::try_from(height).map_err(|_| invalid("resize height exceeds u32"))?;
+        let filter = match mode {
+            InterpolationMode::Nearest | InterpolationMode::NearestExact => FilterType::Nearest,
+            InterpolationMode::Bilinear => FilterType::Triangle,
+            InterpolationMode::Bicubic => FilterType::CatmullRom,
+            InterpolationMode::Lanczos => FilterType::Lanczos3,
+            _ => return Err(invalid("this filter requires an 8-bit decoded image")),
+        };
+        return Ok(img.resize_exact(width, height, filter));
+    }
     let (w, h, channels) = layout(img)?;
     let [out_h, out_w] = size.output(h as i64, w as i64)?;
     let ow = u32::try_from(out_w).map_err(|_| invalid("resize width exceeds u32"))? as usize;
@@ -30,12 +48,7 @@ pub fn resize(img: &DynamicImage, size: Size, mode: InterpolationMode) -> Result
         let mut premultiplied;
         let source = if alpha {
             premultiplied = img.as_bytes().to_vec();
-            for pixel in premultiplied.chunks_exact_mut(channels) {
-                let a = u16::from(pixel[channels - 1]);
-                for c in &mut pixel[..channels - 1] {
-                    *c = ((u16::from(*c) * a + 127) / 255) as u8;
-                }
-            }
+            premultiply(&mut premultiplied, channels);
             &premultiplied[..]
         } else {
             img.as_bytes()
@@ -68,14 +81,7 @@ pub fn resize(img: &DynamicImage, size: Size, mode: InterpolationMode) -> Result
             }
         }
         if alpha {
-            for pixel in output.chunks_exact_mut(channels) {
-                let a = u16::from(pixel[channels - 1]);
-                if a != 0 && a != 255 {
-                    for c in &mut pixel[..channels - 1] {
-                        *c = (u16::from(*c) * 255 / a).min(255) as u8;
-                    }
-                }
-            }
+            unpremultiply(&mut output, channels);
         }
     }
     from_raw(ow as u32, oh as u32, channels, output)
@@ -88,6 +94,10 @@ pub fn crop(
     height: i64,
     width: i64,
 ) -> Result<DynamicImage> {
+    if !byte_image(img) {
+        let input = super::pil_to_tensor(img)?;
+        return restore_tensor(img, &super::crop(&input, top, left, height, width)?);
+    }
     let (w, h, channels) = layout(img)?;
     let (x, dx, pad_left, _) = crop_axis(left, width, w as i64)?;
     let (y, dy, pad_top, _) = crop_axis(top, height, h as i64)?;
@@ -118,6 +128,32 @@ pub fn center_crop(img: &DynamicImage, height: i64, width: i64) -> Result<Dynami
     )
 }
 
+pub fn five_crop(img: &DynamicImage, height: i64, width: i64) -> Result<[DynamicImage; 5]> {
+    let (h, w) = (i64::from(img.height()), i64::from(img.width()));
+    if height <= 0 || width <= 0 || height > h || width > w {
+        return Err(invalid("crop dimensions must fit the input image"));
+    }
+    Ok([
+        crop(img, 0, 0, height, width)?,
+        crop(img, 0, w - width, height, width)?,
+        crop(img, h - height, 0, height, width)?,
+        crop(img, h - height, w - width, height, width)?,
+        center_crop(img, height, width)?,
+    ])
+}
+
+pub fn ten_crop(
+    img: &DynamicImage,
+    height: i64,
+    width: i64,
+    vertical_flip: bool,
+) -> Result<[DynamicImage; 10]> {
+    let [a, b, c, d, e] = five_crop(img, height, width)?;
+    let flipped = if vertical_flip { vflip(img) } else { hflip(img) };
+    let [f, g, h, i, j] = five_crop(&flipped, height, width)?;
+    Ok([a, b, c, d, e, f, g, h, i, j])
+}
+
 pub fn hflip(img: &DynamicImage) -> DynamicImage {
     img.fliph()
 }
@@ -126,9 +162,35 @@ pub fn vflip(img: &DynamicImage) -> DynamicImage {
     img.flipv()
 }
 
+fn premultiply(bytes: &mut [u8], channels: usize) {
+    for pixel in bytes.chunks_exact_mut(channels) {
+        let (colors, alpha) = pixel.split_at_mut(channels - 1);
+        let alpha = u16::from(alpha[0]);
+        for value in colors {
+            *value = ((u16::from(*value) * alpha + 127) / 255) as u8;
+        }
+    }
+}
+
+fn unpremultiply(bytes: &mut [u8], channels: usize) {
+    for pixel in bytes.chunks_exact_mut(channels) {
+        let (colors, alpha) = pixel.split_at_mut(channels - 1);
+        let alpha = u16::from(alpha[0]);
+        if alpha != 0 && alpha != 255 {
+            for value in colors {
+                *value = (u16::from(*value) * 255 / alpha).min(255) as u8;
+            }
+        }
+    }
+}
+
+fn byte_image(img: &DynamicImage) -> bool {
+    img.color().bytes_per_pixel() == img.color().channel_count()
+}
+
 fn layout(img: &DynamicImage) -> Result<(usize, usize, usize)> {
     let channels = img.color().channel_count();
-    if img.color().bytes_per_pixel() != channels || img.width() == 0 || img.height() == 0 {
+    if !byte_image(img) || img.width() == 0 || img.height() == 0 {
         return Err(invalid("expected a nonempty 8-bit image"));
     }
     Ok((img.width() as usize, img.height() as usize, channels as usize))
@@ -249,6 +311,10 @@ pub fn pad(
     mode: super::PaddingMode,
 ) -> Result<DynamicImage> {
     use super::{padding_axis, PaddingMode::*};
+    if !byte_image(img) {
+        let input = super::pil_to_tensor(img)?;
+        return restore_tensor(img, &super::pad(&input, padding, mode)?);
+    }
     let (input_w, input_h, channels) = layout(img)?;
     if padding == [0; 4] {
         return Ok(img.clone());
@@ -291,4 +357,14 @@ pub fn pad(
         }
     }
     from_raw(ow, oh, channels, output)
+}
+
+fn restore_tensor(original: &DynamicImage, tensor: &rth::Tensor) -> Result<DynamicImage> {
+    use crate::transforms::functional::{to_pil_image, PilImageMode};
+    let mode = match original {
+        DynamicImage::ImageRgb32F(_) => Some(PilImageMode::Rgb32F),
+        DynamicImage::ImageRgba32F(_) => Some(PilImageMode::Rgba32F),
+        _ => None,
+    };
+    to_pil_image(tensor, mode)
 }
