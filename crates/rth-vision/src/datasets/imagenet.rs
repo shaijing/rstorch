@@ -1,10 +1,13 @@
 //! Helper functions for ImageNet like datasets.
+use super::folder::{
+    class_directories, collect_files, has_extension, FolderSample, ImageFolder, IMAGE_EXTENSIONS,
+};
 use super::vision::Dataset;
 use crate::io::image;
+use rth::{kind, Device, Kind, RthError, Tensor};
 use std::io;
 use std::path::Path;
 use std::sync::Mutex;
-use rth::{kind, Device, Kind, RthError, Tensor};
 
 lazy_static::lazy_static! {
     static ref IMAGENET_MEAN: Mutex<Tensor> =
@@ -70,7 +73,62 @@ pub fn load_image_and_resize_from_memory(
     normalize(&image::load_and_resize_from_memory(img_data, w, h)?)
 }
 
-fn has_image_suffix<T: AsRef<Path>>(path: T) -> bool {
+/// Split in an extracted ImageNet classification directory.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ImageNetSplit {
+    Train,
+    Val,
+}
+
+impl ImageNetSplit {
+    fn directory(self) -> &'static str {
+        match self {
+            Self::Train => "train",
+            Self::Val => "val",
+        }
+    }
+}
+
+/// Opens an extracted ImageNet split as a lazy class-folder dataset.
+///
+/// Each split must contain one subdirectory per synset. When both splits are
+/// present, both are indexed using their shared sorted set of synset names.
+pub fn open(root: impl AsRef<Path>, split: ImageNetSplit) -> Result<ImageFolder, RthError> {
+    let root = root.as_ref();
+    let split_root = root.join(split.directory());
+    let other = root.join(match split {
+        ImageNetSplit::Train => "val",
+        ImageNetSplit::Val => "train",
+    });
+    let mut classes: Vec<_> =
+        class_directories(&split_root)?.into_iter().map(|(name, _)| name).collect();
+    if other.is_dir() {
+        classes.extend(class_directories(&other)?.into_iter().map(|(name, _)| name));
+        classes.sort_unstable();
+        classes.dedup();
+    }
+    let mut samples = Vec::new();
+    for (target, name) in classes.iter().enumerate() {
+        let directory = split_root.join(name);
+        if directory.is_dir() {
+            samples.extend(
+                collect_files(&directory, &|path| has_extension(path, IMAGE_EXTENSIONS))?
+                    .into_iter()
+                    .map(|path| FolderSample { path, target: target as i64 }),
+            );
+        }
+    }
+    if samples.is_empty() {
+        return Err(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("no ImageNet samples in {}", split_root.display()),
+        )
+        .into());
+    }
+    ImageFolder::from_samples(classes, samples)
+}
+
+fn has_legacy_image_suffix<T: AsRef<Path>>(path: T) -> bool {
     match path.as_ref().extension() {
         None => false,
         Some(extension) => match extension.to_str() {
@@ -89,7 +147,7 @@ fn load_images_from_dir(dir: std::path::PathBuf) -> Result<Tensor, RthError> {
             Err(_) => {}
             Ok(image) => {
                 let image = image.path();
-                if !has_image_suffix(&image) {
+                if !has_legacy_image_suffix(&image) {
                     continue;
                 }
                 match load_image_and_resize224(image) {
@@ -117,12 +175,12 @@ fn load_images_from_dir(dir: std::path::PathBuf) -> Result<Tensor, RthError> {
 pub fn load_from_dir<T: AsRef<Path>>(dir: T) -> Result<Dataset, RthError> {
     let train_path = dir.as_ref().join("train");
     let valid_path = dir.as_ref().join("val");
-    let classes = std::fs::read_dir(&valid_path)?
+    let mut classes = std::fs::read_dir(&valid_path)?
         .filter_map(|d| d.ok().map(|d| d.path()))
         .filter(|d| d.is_dir())
         .filter_map(|d| d.file_name().map(|d| d.to_os_string()))
         .collect::<Vec<_>>();
-    println!("classes: {classes:?}");
+    classes.sort_unstable();
     let mut train_images: Vec<Tensor> = vec![];
     let mut train_labels: Vec<Tensor> = vec![];
     let mut test_images: Vec<Tensor> = vec![];

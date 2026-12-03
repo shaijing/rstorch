@@ -92,7 +92,7 @@ impl Dataset for TensorDataset {
     }
 }
 
-fn invalid_index(index: usize) -> rth::RthError {
+pub(super) fn invalid_index(index: usize) -> rth::RthError {
     io::Error::new(io::ErrorKind::InvalidInput, format!("dataset index {index} is out of bounds"))
         .into()
 }
@@ -112,3 +112,50 @@ pub fn collate_tensor_pair(samples: Vec<(Tensor, Tensor)>) -> Result<(Tensor, Te
     let (inputs, targets): (Vec<_>, Vec<_>) = samples.into_iter().unzip();
     Ok((collate_tensor(inputs)?, collate_tensor(targets)?))
 }
+
+/// A dataset that applies a fallible transformation when reading each sample.
+pub struct MapDataset<D, F> {
+    dataset: D,
+    transform: F,
+}
+
+impl<D, F, S> Dataset for MapDataset<D, F>
+where
+    D: Dataset,
+    F: Fn(D::Sample) -> Result<S>,
+{
+    type Sample = S;
+
+    fn len(&self) -> usize {
+        self.dataset.len()
+    }
+
+    fn get(&self, index: usize) -> Result<Self::Sample> {
+        (self.transform)(self.dataset.get(index)?)
+    }
+}
+
+/// Composes sample and target transformations with any indexed dataset.
+pub trait DatasetExt: Dataset + Sized {
+    fn map<F, S>(self, transform: F) -> MapDataset<Self, F>
+    where
+        F: Fn(Self::Sample) -> Result<S>,
+    {
+        MapDataset { dataset: self, transform }
+    }
+
+    fn map_pair<X, Y, A, B, F, G>(
+        self,
+        transform: F,
+        target_transform: G,
+    ) -> MapDataset<Self, impl Fn((X, Y)) -> Result<(A, B)>>
+    where
+        Self: Dataset<Sample = (X, Y)>,
+        F: Fn(X) -> Result<A>,
+        G: Fn(Y) -> Result<B>,
+    {
+        self.map(move |(sample, target)| Ok((transform(sample)?, target_transform(target)?)))
+    }
+}
+
+impl<D: Dataset> DatasetExt for D {}

@@ -1,5 +1,9 @@
 //! Index samplers for vision data loaders.
 
+mod clip_sampler;
+
+pub use clip_sampler::{DistributedClipSampler, RandomClipSampler, UniformClipSampler};
+
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::SeedableRng;

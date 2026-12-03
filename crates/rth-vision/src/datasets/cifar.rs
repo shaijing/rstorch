@@ -4,9 +4,9 @@
 //! <https://www.cs.toronto.edu/~kriz/cifar.html>
 //! The binary version of the dataset is used.
 use super::vision::Dataset;
+use rth::{kind, IndexOp, Kind, Tensor};
 use std::fs::File;
 use std::io::{BufReader, Read, Result};
-use rth::{kind, IndexOp, Kind, Tensor};
 
 const W: i64 = 32;
 const H: i64 = 32;
@@ -61,4 +61,96 @@ pub fn load_dir<T: AsRef<std::path::Path>>(dir: T) -> Result<Dataset> {
         test_labels,
         labels: 10,
     })
+}
+
+/// Which of the two original labels a CIFAR-100 sample returns.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Cifar100Target {
+    Fine,
+    Coarse,
+}
+
+/// Lazily reads records from the official binary CIFAR-100 archive.
+///
+/// Pixels are returned as CHW bytes. The existing CIFAR-10 loader continues
+/// to return its eagerly stacked float tensors.
+pub struct Cifar100 {
+    file: std::path::PathBuf,
+    classes: Vec<String>,
+    len: usize,
+    target: Cifar100Target,
+}
+
+impl Cifar100 {
+    const IMAGE_SIZE: usize = (C * H * W) as usize;
+    const RECORD_SIZE: usize = Self::IMAGE_SIZE + 2;
+
+    /// The directory can be the extracted archive itself or its parent.
+    pub fn open(
+        root: impl AsRef<std::path::Path>,
+        split: super::classification::TrainTest,
+        target: Cifar100Target,
+    ) -> rth::Result<Self> {
+        use super::classification::TrainTest;
+        use std::fs;
+        use std::io::{Error, ErrorKind};
+        let root = root.as_ref();
+        let extracted = root.join("cifar-100-binary");
+        let root = if extracted.is_dir() { extracted.as_path() } else { root };
+        let file = root.join(match split {
+            TrainTest::Train => "train.bin",
+            TrainTest::Test => "test.bin",
+        });
+        let bytes = fs::metadata(&file)?.len();
+        let size = Self::RECORD_SIZE as u64;
+        if bytes % size != 0 {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid CIFAR-100 record count").into());
+        }
+        let len = usize::try_from(bytes / size)
+            .map_err(|_| Error::new(ErrorKind::InvalidData, "CIFAR-100 record count overflow"))?;
+        let (classes_file, class_count) = match target {
+            Cifar100Target::Fine => ("fine_label_names.txt", 100),
+            Cifar100Target::Coarse => ("coarse_label_names.txt", 20),
+        };
+        let classes: Vec<_> = fs::read_to_string(root.join(classes_file))?
+            .lines()
+            .map(str::trim)
+            .map(str::to_owned)
+            .collect();
+        if classes.len() != class_count || classes.iter().any(String::is_empty) {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid CIFAR-100 class names").into());
+        }
+        Ok(Self { file, classes, len, target })
+    }
+
+    pub fn classes(&self) -> &[String] {
+        &self.classes
+    }
+}
+
+impl super::data::Dataset for Cifar100 {
+    type Sample = (Tensor, i64);
+
+    fn len(&self) -> usize {
+        self.len
+    }
+
+    fn get(&self, index: usize) -> rth::Result<Self::Sample> {
+        use std::io::{Error, ErrorKind, Seek, SeekFrom};
+        if index >= self.len {
+            return Err(Error::new(ErrorKind::InvalidInput, "CIFAR-100 index out of bounds").into());
+        }
+        let mut file = File::open(&self.file)?;
+        file.seek(SeekFrom::Start(index as u64 * Self::RECORD_SIZE as u64))?;
+        let mut record = [0; Self::RECORD_SIZE];
+        file.read_exact(&mut record)?;
+        let target = match self.target {
+            Cifar100Target::Fine => record[1],
+            Cifar100Target::Coarse => record[0],
+        };
+        if target as usize >= self.classes.len() {
+            return Err(Error::new(ErrorKind::InvalidData, "invalid CIFAR-100 target").into());
+        }
+        Ok((Tensor::f_from_slice(&record[2..])?.f_reshape([C, H, W])?, i64::from(target)))
+    }
 }

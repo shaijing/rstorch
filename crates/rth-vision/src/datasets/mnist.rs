@@ -3,9 +3,9 @@
 //! The files can be obtained from the following link:
 //! <http://yann.lecun.com/exdb/mnist/>
 use super::vision::Dataset;
+use rth::{Kind, Tensor};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Result};
-use rth::{Kind, Tensor};
 
 fn read_u32<T: Read>(reader: &mut T) -> Result<u32> {
     let mut b = vec![0u8; 4];
@@ -66,4 +66,16 @@ pub fn load_dir<T: AsRef<std::path::Path>>(dir: T) -> Result<Dataset> {
     let test_images = read_images(&dir.join("t10k-images-idx3-ubyte"))?;
     let test_labels = read_labels(&dir.join("t10k-labels-idx1-ubyte"))?;
     Ok(Dataset { train_images, train_labels, test_images, test_labels, labels: 10 })
+}
+
+/// Opens an indexed MNIST split and yields CHW byte images and integer labels.
+///
+/// Unlike [load_dir], this accepts a torchvision-style root and can fetch
+/// missing resources. It can be used directly with the generic data loader.
+pub fn load_split(
+    root: impl AsRef<std::path::Path>,
+    split: super::digits::Split,
+    download: bool,
+) -> rth::Result<super::digits::DigitDataset> {
+    super::digits::DigitDataset::mnist(root, super::digits::MnistVariant::Mnist, split, download)
 }

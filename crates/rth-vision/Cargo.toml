@@ -16,9 +16,11 @@ exclude = ["examples/stable-diffusion/media/*"]
 features = ["doc-only"]
 
 [features]
+datasets-hdf5 = ["dep:hdf5-pure"]
 doc-only = ["rth/doc-only"]
 download-libtorch = ["rth/download-libtorch"]
 image = ["rth/image"]
+lsun = ["dep:lmdb"]
 regex = []
 
 [[example]]
@@ -26,12 +28,28 @@ name = "stable-diffusion"
 required-features = ["regex"]
 
 [dependencies]
-lazy_static = "1.3.0"
+bzip2 = "0.4.4"
+csv = "1"
+flate2 = "1.0.33"
+hdf5-pure = { version = "0.48.0", optional = true }
 image = { version = "0.24.9", default-features = false, features = ["bmp", "gif", "hdr", "jpeg", "png", "pnm", "tga"] }
+lazy_static = "1.3.0"
+lmdb = { version = "0.8.0", optional = true }
+md5 = "0.7"
+png = "0.17"
+quick-xml = { version = "0.38", features = ["serialize"] }
 rand = "0.8"
 rth = { path = "../rth", version = "0.26.0" }
 # Provides DEP_RTH_LIBTORCH_LIB to build.rs.
 rth-sys = { path = "../rth-sys", version = "0.26.0" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10.8"
+tar = "0.4.46"
+tempfile = "3.23.0"
+ureq = "2.10.1"
+xz2 = "0.1.7"
+zip = { version = "0.6.6", default-features = false, features = ["deflate"] }
 
 [dev-dependencies]
 anyhow = "^1.0.60"
