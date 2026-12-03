@@ -4,7 +4,8 @@
    This is mostly a rust port of https://github.com/karpathy/minGPT
 */
 
-use anyhow::{bail, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth::data::TextData;
 use rth::nn::{ModuleT, OptimizerConfig};
 use rth::{nn, Device, IndexOp, Kind, Tensor};
@@ -153,20 +154,31 @@ fn sample(data: &TextData, gpt: &impl ModuleT, input: Tensor) -> String {
     result
 }
 
-pub fn main() -> Result<()> {
-    enum Command<'a> {
-        Train,
-        Predict { weights: &'a str, seqstart: &'a str },
-    }
+#[derive(Parser)]
+struct Args {
+    #[command(subcommand)]
+    command: Command,
+}
 
-    let args: Vec<_> = std::env::args().skip(1).collect();
-    let args: Vec<_> = args.iter().map(String::as_str).collect();
-    let (command, use_sdpa) = match args.as_slice() {
-        ["train"] => (Command::Train, false),
-        ["train", "--sdpa"] => (Command::Train, true),
-        ["predict", weights, seqstart] => (Command::Predict { weights, seqstart }, false),
-        ["predict", weights, seqstart, "--sdpa"] => (Command::Predict { weights, seqstart }, true),
-        _ => bail!("usage: min-gpt train [--sdpa] | predict weights.ot seqstart [--sdpa]"),
+#[derive(clap::Subcommand)]
+enum Command {
+    Train {
+        #[arg(long)]
+        sdpa: bool,
+    },
+    Predict {
+        weights: std::path::PathBuf,
+        #[arg(allow_hyphen_values = true)]
+        seqstart: String,
+        #[arg(long)]
+        sdpa: bool,
+    },
+}
+
+pub fn main() -> Result<()> {
+    let args = Args::parse();
+    let use_sdpa = match &args.command {
+        Command::Train { sdpa } | Command::Predict { sdpa, .. } => *sdpa,
     };
 
     let device = Device::cuda_if_available();
@@ -186,8 +198,8 @@ pub fn main() -> Result<()> {
         use_sdpa,
     };
     let gpt = gpt(vs.root() / "gpt", cfg);
-    match command {
-        Command::Train => {
+    match args.command {
+        Command::Train { .. } => {
             let mut opt = nn::AdamW::default().build(&vs, LEARNING_RATE)?;
             opt.set_weight_decay_group(NO_WEIGHT_DECAY_GROUP, 0.0);
             opt.set_weight_decay_group(WEIGHT_DECAY_GROUP, 0.1);
@@ -219,7 +231,7 @@ pub fn main() -> Result<()> {
                 }
             }
         }
-        Command::Predict { weights, seqstart } => {
+        Command::Predict { weights, seqstart, .. } => {
             vs.load(weights)?;
             let input = Tensor::zeros([1, BLOCK_SIZE], (Kind::Int64, device));
             for (idx, c) in seqstart.chars().rev().enumerate() {

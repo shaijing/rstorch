@@ -2,7 +2,8 @@
 //   https://pytorch.org/tutorials/advanced/neural_style_tutorial.html
 // The pre-trained weights for the VGG16 model can be downloaded from:
 //   https://github.com/LaurentMazare/tch-rs/releases/download/mw/vgg16.ot
-use anyhow::{bail, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth::{nn, nn::OptimizerConfig, Device, Tensor};
 use rth_vision::{datasets::imagenet, models::vgg};
 
@@ -23,13 +24,16 @@ fn style_loss(m1: &Tensor, m2: &Tensor) -> Tensor {
     gram_matrix(m1).mse_loss(&gram_matrix(m2), rth::Reduction::Mean)
 }
 
+#[derive(Parser)]
+struct Args {
+    style_img: String,
+    content_img: String,
+    weights: String,
+}
+
 pub fn main() -> Result<()> {
     let device = Device::cuda_if_available();
-    let args: Vec<_> = std::env::args().collect();
-    let (style_img, content_img, weights) = match args.as_slice() {
-        [_, s, c, w] => (s.to_owned(), c.to_owned(), w.to_owned()),
-        _ => bail!("usage: main style.jpg content.jpg vgg16.ot"),
-    };
+    let Args { style_img, content_img, weights } = Args::parse();
 
     let mut net_vs = rth::nn::VarStore::new(device);
     let net = vgg::vgg16(&net_vs.root(), imagenet::CLASS_COUNT);

@@ -2,7 +2,8 @@
 // https://github.com/AlexiaJM/RelativisticGAN
 //
 // TODO: override the initializations if this does not converge well.
-use anyhow::{bail, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth::{kind, nn, nn::OptimizerConfig, Device, Kind, Tensor};
 
 const IMG_SIZE: i64 = 64;
@@ -74,13 +75,14 @@ fn image_matrix(imgs: &Tensor, sz: i64) -> Result<Tensor> {
     Ok(Tensor::cat(&ys, 3).squeeze_dim(0))
 }
 
+#[derive(Parser)]
+struct Args {
+    image_dir: std::path::PathBuf,
+}
+
 pub fn main() -> Result<()> {
     let device = Device::cuda_if_available();
-    let args: Vec<_> = std::env::args().collect();
-    let image_dir = match args.as_slice() {
-        [_, d] => d.to_owned(),
-        _ => bail!("usage: main image-dataset-dir"),
-    };
+    let Args { image_dir } = Args::parse();
     let images = rth_vision::io::image::load_dir(image_dir, IMG_SIZE, IMG_SIZE)?;
     println!("loaded dataset: {images:?}");
     let train_size = images.size()[0];

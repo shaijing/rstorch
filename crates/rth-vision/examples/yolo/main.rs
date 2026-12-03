@@ -23,7 +23,8 @@
 mod coco_classes;
 mod darknet;
 
-use anyhow::{ensure, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth::nn::ModuleT;
 use rth::Tensor;
 use rth_vision::io::image;
@@ -127,17 +128,23 @@ pub fn report(pred: &Tensor, img: &Tensor, w: i64, h: i64) -> Result<Tensor> {
     Ok((img * 255.).to_kind(rth::Kind::Uint8))
 }
 
+#[derive(Parser)]
+struct Args {
+    weights: std::path::PathBuf,
+    #[arg(required = true)]
+    images: Vec<std::path::PathBuf>,
+}
+
 pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    ensure!(args.len() >= 3, "usage: main yolo-v3.ot img.jpg ...");
+    let Args { weights, images } = Args::parse();
 
     // Create the model and load the weights from the file.
     let mut vs = rth::nn::VarStore::new(rth::Device::Cpu);
     let darknet = darknet::parse_config(CONFIG_NAME)?;
     let model = darknet.build_model(&vs.root())?;
-    vs.load(&args[1])?;
+    vs.load(weights)?;
 
-    for (index, image) in args.iter().skip(2).enumerate() {
+    for (index, image) in images.iter().enumerate() {
         // Load the image file and resize it.
         let original_image = image::load(image)?;
         let net_width = darknet.width()?;

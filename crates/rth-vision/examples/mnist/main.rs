@@ -8,18 +8,24 @@
 */
 
 use anyhow::Result;
+use clap::Parser;
 
 mod mnist_conv;
 mod mnist_linear;
 mod mnist_nn;
 
+#[derive(Parser)]
+struct Args {
+    /// Select the linear, convolutional (conv), or default neural network.
+    #[arg(default_value = "nn")]
+    model: String,
+}
+
 fn main() -> Result<()> {
-    let args: Vec<String> = std::env::args().collect();
-    let model = if args.len() < 2 { None } else { Some(args[1].as_str()) };
-    match model {
-        None => mnist_nn::run(),
-        Some("linear") => mnist_linear::run(),
-        Some("conv") => mnist_conv::run(),
-        Some(_) => mnist_nn::run(),
+    let args = Args::parse();
+    match args.model.as_str() {
+        "linear" => mnist_linear::run(),
+        "conv" => mnist_conv::run(),
+        _ => mnist_nn::run(),
     }
 }

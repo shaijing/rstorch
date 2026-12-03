@@ -1,15 +1,18 @@
 // This example illustrates how to use a PyTorch model trained and exported using the
 // Python JIT API.
 // See https://pytorch.org/tutorials/advanced/cpp_export.html for more details.
-use anyhow::{bail, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth_vision::datasets::imagenet;
 
+#[derive(Parser)]
+struct Args {
+    model_file: std::path::PathBuf,
+    image_file: std::path::PathBuf,
+}
+
 pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    let (model_file, image_file) = match args.as_slice() {
-        [_, m, i] => (m.to_owned(), i.to_owned()),
-        _ => bail!("usage: main model.pt image.jpg"),
-    };
+    let Args { model_file, image_file } = Args::parse();
     // Load the image file and resize it to the usual imagenet dimension of 224x224.
     let image = imagenet::load_image_and_resize224(image_file)?;
 

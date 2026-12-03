@@ -8,14 +8,28 @@
 //   Or the other way around.
 //     tensor-tools cp src.ot dst.npz
 
-use anyhow::{bail, ensure, Result};
+use anyhow::{bail, Result};
+use clap::Parser;
+
+#[derive(Parser)]
+struct Args {
+    #[command(subcommand)]
+    command: Command,
+}
+
+#[derive(clap::Subcommand)]
+enum Command {
+    /// List the tensors stored in the given files.
+    Ls { filenames: Vec<String> },
+    /// Convert a tensor file to another format.
+    Cp { src_filename: String, dst_filename: String },
+}
 
 pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    ensure!(args.len() >= 2, "usage: {} (ls|cp) ...", args[0]);
-    match args[1].as_str() {
-        "ls" => {
-            for filename in args.iter().skip(2) {
+    let args = Args::parse();
+    match args.command {
+        Command::Ls { filenames } => {
+            for filename in &filenames {
                 if filename.ends_with(".npy") {
                     let tensor = rth::Tensor::read_npy(filename)?;
                     println!("{filename}: {tensor:?}");
@@ -44,18 +58,15 @@ pub fn main() -> Result<()> {
                 }
             }
         }
-        "cp" => {
-            ensure!(args.len() == 4, "usage: {} cp src.ot dst.npz", args[0]);
-            let src_filename = &args[2];
-            let dst_filename = &args[3];
+        Command::Cp { src_filename, dst_filename } => {
             let tensors = if src_filename.ends_with(".npz") {
-                rth::Tensor::read_npz(src_filename)?
+                rth::Tensor::read_npz(&src_filename)?
             } else if src_filename.ends_with(".safetensors") {
-                rth::Tensor::read_safetensors(src_filename)?
+                rth::Tensor::read_safetensors(&src_filename)?
             } else if src_filename.ends_with(".ot") {
-                rth::Tensor::load_multi(src_filename)?
+                rth::Tensor::load_multi(&src_filename)?
             } else if src_filename.ends_with(".bin") || src_filename.ends_with(".zip") {
-                rth::Tensor::loadz_multi(src_filename)?
+                rth::Tensor::loadz_multi(&src_filename)?
             } else {
                 bail!("unhandled file {}", src_filename)
             };
@@ -72,7 +83,6 @@ pub fn main() -> Result<()> {
                 bail!("unhandled file {}", dst_filename)
             };
         }
-        _ => bail!("usage: {} (ls|cp) ...", args[0]),
     }
 
     Ok(())

@@ -2,29 +2,33 @@
 // exported using the Python JIT API.
 // See https://pytorch.org/tutorials/advanced/cpp_export.html and
 // https://pytorch.org/docs/stable/quantization.html for more details.
-use anyhow::{bail, Result};
-use std::time::SystemTime;
+use anyhow::Result;
+use clap::Parser;
 use rth_vision::datasets::imagenet;
+use std::time::SystemTime;
 
 const NRUNS: i32 = 10;
 
-pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    let (model_file, image_file, qengine) = match args.as_slice() {
-        [_, m, i, q] => (m.to_owned(), i.to_owned(), Some(q.to_owned())),
-        [_, m, i] => (m.to_owned(), i.to_owned(), None),
-        _ => bail!("usage: main model.pt image.jpg [fbgemm | qnnpack]"),
-    };
+#[derive(Clone, clap::ValueEnum)]
+enum QuantizationEngine {
+    Fbgemm,
+    Qnnpack,
+}
 
-    // Set quantization engine
+#[derive(Parser)]
+struct Args {
+    model_file: std::path::PathBuf,
+    image_file: std::path::PathBuf,
+    qengine: Option<QuantizationEngine>,
+}
+
+pub fn main() -> Result<()> {
+    let Args { model_file, image_file, qengine } = Args::parse();
     match qengine {
+        Some(QuantizationEngine::Fbgemm) => rth::QEngine::FBGEMM.set()?,
+        Some(QuantizationEngine::Qnnpack) => rth::QEngine::QNNPACK.set()?,
         None => (),
-        Some(qengine) => match qengine.as_str() {
-            "fbgemm" => rth::QEngine::FBGEMM.set()?,
-            "qnnpack" => rth::QEngine::QNNPACK.set()?,
-            _ => bail!("qengine should be one of 'fbgemm' or 'qnnpack' or ommitted"),
-        },
-    };
+    }
 
     // Load the image file and resize it to the usual imagenet dimension of 224x224.
     let image = imagenet::load_image_and_resize224(image_file)?;

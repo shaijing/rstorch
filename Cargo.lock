@@ -1373,6 +1373,7 @@ dependencies = [
  "ab_glyph",
  "anyhow",
  "bzip2",
+ "clap",
  "csv",
  "flate2",
  "font8x8",

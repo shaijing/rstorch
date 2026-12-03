@@ -3,16 +3,19 @@
 //
 // The pre-trained weight files containing the pre-trained weights can be found here:
 // https://github.com/LaurentMazare/tch-rs/releases/download/untagged-eb220e5c19f9bb250bd1/resnet18.ot
-use anyhow::{bail, Result};
+use anyhow::Result;
+use clap::Parser;
 use rth::nn::{self, OptimizerConfig};
 use rth_vision::{datasets::imagenet, models::resnet};
 
+#[derive(Parser)]
+struct Args {
+    weights: std::path::PathBuf,
+    dataset_dir: std::path::PathBuf,
+}
+
 pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    let (weights, dataset_dir) = match args.as_slice() {
-        [_, w, d] => (std::path::Path::new(w), d.to_owned()),
-        _ => bail!("usage: main resnet18.ot dataset-path"),
-    };
+    let Args { weights, dataset_dir } = Args::parse();
     // Load the dataset and resize it to the usual imagenet dimension of 224x224.
     let dataset = imagenet::load_from_dir(dataset_dir)?;
     println!("{dataset:?}");

@@ -38,9 +38,10 @@
 //   cargo run --release --example tensor-tools cp ./data/unet.npz ./data/unet.ot
 // TODO: fix tensor_tools so that it works properly there.
 // TODO: Split this file, probably in a way similar to huggingface/diffusers.
+use clap::Parser;
+use rth::{kind, nn, nn::Module, Device, Kind, Tensor};
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
-use rth::{kind, nn, nn::Module, Device, Kind, Tensor};
 
 // The config details can be found in the "text_config" section of this json file:
 // https://huggingface.co/openai/clip-vit-large-patch14/blob/main/config.json
@@ -2447,24 +2448,34 @@ impl DDIMScheduler {
     }
 }
 
+#[derive(Parser)]
+struct Args {
+    /// Text prompt. The positional argument "cpu" also selects CPU mode.
+    prompt: Vec<String>,
+    /// Run inference on the CPU.
+    #[arg(long)]
+    cpu: bool,
+}
+
 fn main() -> anyhow::Result<()> {
+    let args = Args::parse();
     println!("Cuda available: {}", rth::Cuda::is_available());
     println!("Cudnn available: {}", rth::Cuda::cudnn_is_available());
-    // TODO: Switch to using claps to allow more flags?
-    let mut prompt = "A rusty robot holding a fire torch in its hand".to_string();
-    let mut device = Device::cuda_if_available();
-    for arg in std::env::args().skip(1) {
-        if arg.as_str() == "cpu" {
-            device = Device::Cpu;
+    let mut prompt = "A rusty robot holding a fire torch in its hand";
+    let mut cpu = args.cpu;
+    for arg in &args.prompt {
+        if arg == "cpu" {
+            cpu = true;
         } else {
             prompt = arg;
         }
     }
+    let device = if cpu { Device::Cpu } else { Device::cuda_if_available() };
     let n_steps = 30;
     let scheduler = DDIMScheduler::new(n_steps, 1000, Default::default());
 
     let tokenizer = Tokenizer::create("data/bpe_simple_vocab_16e6.txt")?;
-    let tokens = tokenizer.encode(&prompt, Some(MAX_POSITION_EMBEDDINGS))?;
+    let tokens = tokenizer.encode(prompt, Some(MAX_POSITION_EMBEDDINGS))?;
     let str = tokenizer.decode(&tokens);
     println!("Str: {str}");
     let tokens: Vec<i64> = tokens.iter().map(|x| *x as i64).collect();

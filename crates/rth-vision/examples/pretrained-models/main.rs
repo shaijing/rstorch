@@ -23,19 +23,22 @@
 // In order to obtain the dinov2 weights, e.g. dinov2_vits14.safetensors, run the
 // crates/rth-vision/src/models/export_dinov2.py
 use anyhow::{bail, Context, Result};
+use clap::Parser;
 use rth::nn::ModuleT;
 use rth_vision::datasets::imagenet;
 use rth_vision::models::{
-    alexnet, convmixer, densenet, dinov2, efficientnet, inception, mobilenet, resnet,
-    squeezenet, vgg,
+    alexnet, convmixer, densenet, dinov2, efficientnet, inception, mobilenet, resnet, squeezenet,
+    vgg,
 };
 
+#[derive(Parser)]
+struct Args {
+    weights: std::path::PathBuf,
+    image: std::path::PathBuf,
+}
+
 pub fn main() -> Result<()> {
-    let args: Vec<_> = std::env::args().collect();
-    let (weights, image) = match args.as_slice() {
-        [_, w, i] => (std::path::Path::new(w), i.to_owned()),
-        _ => bail!("usage: main resnet18.ot image.jpg"),
-    };
+    let Args { weights, image } = Args::parse();
     // Load the image file and resize it to the usual imagenet dimension of 224x224.
     let image = imagenet::load_image_and_resize224(image)?;
 
