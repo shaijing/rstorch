@@ -6,7 +6,7 @@ use crate::codegen::model::{
 };
 use crate::codegen::rules::{self, Binding, Candidate, RulePipeline};
 use crate::codegen::schema::{self, Access, Declaration, MethodOf};
-use std::collections::{btree_map::Entry, BTreeMap};
+use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
 const EXCLUDED_FUNCTIONS: &[&str] = &[
@@ -54,6 +54,7 @@ const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
 struct Operator {
     name: String,
     overload: String,
+    dispatcher: (String, String),
     function: Function,
 }
 
@@ -120,6 +121,13 @@ fn variants(
                 expanded.unwrap_or("base")
             );
             match &result {
+                Ok(_)
+                    if !pipeline
+                        .includes(&declaration.operator_name, &declaration.overload_name) =>
+                {
+                    writeln!(report, "{identity}\tfiltered\t\t\toperator selection manifest")
+                        .unwrap();
+                }
                 Ok(operator) => {
                     writeln!(
                         report,
@@ -303,7 +311,7 @@ fn lower(
                 return Err(format!(
                     "unsupported required argument {}: {}",
                     arg.name, arg.dynamic_type
-                ))
+                ));
             }
         };
         let name = match (arg.name.as_str(), ty) {
@@ -357,7 +365,12 @@ fn lower(
         returns,
         call,
     };
-    Ok(Operator { name, overload, function })
+    Ok(Operator {
+        name,
+        overload,
+        dispatcher: (declaration.operator_name, declaration.overload_name),
+        function,
+    })
 }
 
 fn methods() -> impl Iterator<Item = Operator> {
@@ -372,6 +385,7 @@ fn methods() -> impl Iterator<Item = Operator> {
     .map(|(name, arg)| Operator {
         name: name.to_ascii_lowercase(),
         overload: "".into(),
+        dispatcher: (name.to_ascii_lowercase(), String::new()),
         function: Function {
             name: name.into(),
             arguments: std::iter::once(("self", Tensor))
@@ -410,21 +424,43 @@ pub(crate) fn functions_with_rules(
             variant: None,
             function: &mut op.function,
         })?;
-        groups.entry(op.name).or_default().push((op.overload, op.function));
+        if pipeline.selection.is_some()
+            && let Some(report) = report.as_deref_mut()
+        {
+            if pipeline.includes(&op.dispatcher.0, &op.dispatcher.1) {
+                writeln!(
+                    report,
+                    "{}\t\tbase\tselected\t\t\t{}",
+                    op.name,
+                    op.function.cpp_overload()
+                )?;
+            } else {
+                writeln!(report, "{}\t\tbase\tfiltered\t\t\toperator selection manifest", op.name)?;
+            }
+        }
+        groups.entry(op.name.clone()).or_default().push(op);
     }
     for declaration in declarations {
         for op in variants(declaration, pipeline, &mut report)? {
-            groups.entry(op.name).or_default().push((op.overload, op.function));
+            groups.entry(op.name.clone()).or_default().push(op);
         }
+    }
+
+    if let Some(selection) = &pipeline.selection {
+        let available: BTreeSet<_> =
+            groups.values().flatten().map(|op| op.dispatcher.clone()).collect();
+        selection.verify_available(&available)?;
     }
 
     let mut functions = BTreeMap::new();
     for (operator, mut group) in groups {
         let single = group.len() == 1;
-        let has_base = group.iter().any(|(overload, _)| overload.is_empty());
+        let has_base = group.iter().any(|op| op.overload.is_empty());
         // The stable sort preserves declaration order for equally ranked overloads.
-        group.sort_by_key(|(_, f)| (f.name.len(), f.args().count()));
-        for (index, (overload, function)) in group.into_iter().enumerate() {
+        group.sort_by_key(|op| (op.function.name.len(), op.function.args().count()));
+        for (index, Operator { overload, dispatcher, function, .. }) in
+            group.into_iter().enumerate()
+        {
             let name = if single || overload.is_empty() || (index == 0 && !has_base) {
                 operator.clone()
             } else if operator.ends_with('_') {
@@ -432,12 +468,15 @@ pub(crate) fn functions_with_rules(
             } else {
                 format!("{operator}_{overload}")
             };
+            if !pipeline.includes(&dispatcher.0, &dispatcher.1) {
+                continue;
+            }
             match functions.entry(name) {
                 Entry::Vacant(entry) => {
                     entry.insert(function);
                 }
                 Entry::Occupied(entry) => {
-                    return Err(format!("duplicate operator name: {}", entry.key()).into())
+                    return Err(format!("duplicate operator name: {}", entry.key()).into());
                 }
             }
         }
@@ -447,7 +486,7 @@ pub(crate) fn functions_with_rules(
 
 #[cfg(test)]
 mod tests {
-    use super::{functions, ArgumentPassing, ReturnItem, ReturnTransport};
+    use super::{ArgumentPassing, ReturnItem, ReturnTransport, functions};
     use crate::codegen::schema::ReturnAlias;
 
     #[test]
@@ -550,8 +589,11 @@ mod tests {
         let mut report = String::new();
         super::functions_with_rules(yaml, &super::RulePipeline::default(), Some(&mut report))
             .unwrap();
-        assert!(report
-            .contains("example\tDemo\tbase\tdefault\tsetting\tUnknown\tunsupported argument type"));
+        assert!(
+            report.contains(
+                "example\tDemo\tbase\tdefault\tsetting\tUnknown\tunsupported argument type"
+            )
+        );
         assert!(report.contains(
             "example\tRequired\tbase\tskipped\t\t\tunsupported required argument setting: Unknown"
         ));

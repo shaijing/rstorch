@@ -9,6 +9,9 @@ mod rules;
 pub use rules::{Binding, Candidate, Rule, RulePipeline};
 mod schema;
 mod schema_ast;
+mod selection;
+
+pub use selection::OperatorSelection;
 
 use args::rust_name;
 use model::{Function, ReturnItem, ReturnPlan, ReturnTransport, RustReturn, ScalarReturn};
@@ -170,11 +173,27 @@ impl RulePipeline {
         declarations: &str,
         out: &Path,
     ) -> std::result::Result<String, Box<dyn std::error::Error>> {
+        let (functions, report) = self.plan_with_report(declarations)?;
+        generate_bindings(&functions, out)?;
+        Ok(report)
+    }
+
+    /// Validates lowering and returns the selection report without writing bindings.
+    pub fn analyze(
+        &self,
+        declarations: &str,
+    ) -> std::result::Result<String, Box<dyn std::error::Error>> {
+        self.plan_with_report(declarations).map(|(_, report)| report)
+    }
+
+    fn plan_with_report(
+        &self,
+        declarations: &str,
+    ) -> std::result::Result<(Functions, String), Box<dyn std::error::Error>> {
         let mut report =
             String::from("operator\toverload\tvariant\tstatus\tparameter\ttype\treason\n");
         let functions = plan::functions_with_rules(declarations, self, Some(&mut report))?;
-        generate_bindings(&functions, out)?;
-        Ok(report)
+        Ok((functions, report))
     }
 
     /// Generate the C++ bridge and Rust FFI with this rule pipeline.
@@ -240,11 +259,7 @@ impl ReturnPlan {
             }
             (_, ReturnTransport::Direct(scalar)) => scalar.rust().into(),
         };
-        if fallible {
-            format!(" -> Result<{ty}, RthError>")
-        } else {
-            format!(" -> {ty}")
-        }
+        if fallible { format!(" -> Result<{ty}, RthError>") } else { format!(" -> {ty}") }
     }
 }
 
@@ -649,7 +664,9 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
         }
         ReturnTransport::Direct(scalar) => {
             let result = match (&f.returns.rust, scalar) {
-                (RustReturn::CheckedUsize, _) => "usize::try_from(return_).map_err(|_| RthError::Convert(format!(\"{return_} does not fit in usize\")))",
+                (RustReturn::CheckedUsize, _) => {
+                    "usize::try_from(return_).map_err(|_| RthError::Convert(format!(\"{return_} does not fit in usize\")))"
+                }
                 (_, ScalarReturn::Bool) => "Ok(return_ != 0)",
                 (_, ScalarReturn::Kind) => "Kind::from_c_int(return_)",
                 (_, ScalarReturn::QScheme) => "crate::QScheme::from_c_int(return_)",
@@ -662,7 +679,7 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
 
 #[cfg(test)]
 mod regression {
-    use super::{abi, plan, ReturnItem, ReturnTransport};
+    use super::{ReturnItem, ReturnTransport, abi, plan};
     use crate::LIBTORCH_RELEASES;
 
     #[test]
@@ -726,9 +743,9 @@ mod regression {
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));
             let add = &bindings["add_out"];
             assert!(add.rust_decl(add.receiver()).contains("out: &mut Tensor"));
-            assert!(bindings["add_tensor_with_alpha"]
-                .args()
-                .any(|argument| argument.name == "alpha"));
+            assert!(
+                bindings["add_tensor_with_alpha"].args().any(|argument| argument.name == "alpha")
+            );
 
             let foreach = &bindings["_foreach_add_list_out"];
             assert!(foreach.rust_decl(None).contains("out: &mut [M]"));
@@ -741,9 +758,11 @@ mod regression {
                 &mixed.returns.transport,
                 ReturnTransport::Tuple(fields) if matches!(fields.last(), Some(ReturnItem::OwnedTensorList))
             ));
-            assert!(abi::Signature::lower(mixed)
-                .rust("_cudnn_rnn_backward")
-                .contains("out_3: *mut *mut *mut CTensor"));
+            assert!(
+                abi::Signature::lower(mixed)
+                    .rust("_cudnn_rnn_backward")
+                    .contains("out_3: *mut *mut *mut CTensor")
+            );
             assert!(matches!(bindings["item"].returns.transport, ReturnTransport::OwnedScalar));
         }
     }

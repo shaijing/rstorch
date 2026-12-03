@@ -53,6 +53,25 @@ To generate from another snapshot, pass its path and an output directory:
 just DECLARATIONS=crates/rth-gen/declarations/Declarations-v2.12.0.yaml GEN_DIR=target/rth-generated-2.12 gen
 ```
 
+For a standalone subset of generated bindings, pass `--operator-selection` to
+`rth-gen` with a YAML manifest:
+
+```yaml
+operators:
+  aten::add.Tensor: {}
+  aten::relu:
+    include_all_overloads: false
+```
+
+`aten::add.Tensor` selects that dispatcher overload and its expanded Rust
+variants. A base name includes all overloads by default. Selected bindings keep
+their full-build symbols. Use `--check` in place of the output directory to
+verify lowering and print the selection report without creating files.
+
+```sh
+cargo run --locked -p rth-gen -- crates/rth-gen/declarations/Declarations-v2.13.0.yaml --check --operator-selection operators.yaml
+```
+
 ## Getting Started
 
 This crate requires the C++ PyTorch library (libtorch) in version *v2.13.0* to be available on

@@ -1,5 +1,6 @@
 //! Ordered rewrite rules for the binding IR.
 
+use super::selection::OperatorSelection;
 use crate::codegen::model::{Function, RustReturn};
 use crate::codegen::schema::{self, Declaration};
 
@@ -66,15 +67,27 @@ pub trait Rule {
 /// The default rules followed by any caller-supplied rules in registration order.
 pub struct RulePipeline {
     rules: Vec<Box<dyn Rule>>,
+    pub(crate) selection: Option<OperatorSelection>,
 }
 
 impl Default for RulePipeline {
     fn default() -> Self {
-        Self { rules: vec![Box::new(TensorMetadata)] }
+        Self { rules: vec![Box::new(TensorMetadata)], selection: None }
     }
 }
 
 impl RulePipeline {
+    /// Retains bindings for the selected dispatcher names. Exported symbols
+    /// keep the same names as they have with the full rule pipeline.
+    pub fn with_operator_selection(mut self, selection: OperatorSelection) -> Self {
+        self.selection = Some(selection);
+        self
+    }
+
+    pub(crate) fn includes(&self, operator: &str, overload: &str) -> bool {
+        self.selection.as_ref().is_none_or(|selection| selection.includes(operator, overload))
+    }
+
     pub fn add(&mut self, rule: impl Rule + 'static) {
         self.rules.push(Box::new(rule));
     }

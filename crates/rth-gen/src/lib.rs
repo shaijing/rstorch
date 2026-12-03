@@ -7,13 +7,13 @@ mod codegen;
 
 #[cfg(feature = "codegen")]
 pub use codegen::{
-    cpp_sources, generate, generate_rth, generate_sys, generate_with_report, Binding, Candidate,
-    Rule, RulePipeline,
+    Binding, Candidate, OperatorSelection, Rule, RulePipeline, cpp_sources, generate, generate_rth,
+    generate_sys, generate_with_report,
 };
 
 pub use libtorch::{
-    LibTorch, LibTorchBuild, LibTorchInstallation, LibTorchOs, LibTorchTarget, LibTorchVersion,
-    LIBTORCH_RELEASES,
+    LIBTORCH_RELEASES, LibTorch, LibTorchBuild, LibTorchInstallation, LibTorchOs, LibTorchTarget,
+    LibTorchVersion,
 };
 
 /// The LibTorch release targeted by this workspace.
