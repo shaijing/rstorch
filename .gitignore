@@ -17,3 +17,6 @@ __pycache__
 *.so
 *.dylib
 llama-tokenizer.json
+
+# Agents
+.agents/
