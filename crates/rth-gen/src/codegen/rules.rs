@@ -47,6 +47,24 @@ pub struct Candidate<'a> {
     pub variant: Option<&'a str>,
 }
 
+/// A C++ parameter with a default value and its declaration context.
+pub struct DefaultArgument<'a> {
+    pub name: &'a str,
+    pub dynamic_type: &'a str,
+    pub has_tensor_self: bool,
+}
+
+/// Controls whether a defaulted argument appears in the generated signature.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DefaultArgumentPolicy {
+    /// Keep the preceding decision or use the generic lowering policy.
+    Inherit,
+    /// Let C++ supply the default. The parameter must be in the omitted suffix.
+    Omit,
+    /// Pass the argument explicitly through the bridge.
+    Expose,
+}
+
 /// A selection policy, an IR rewrite, or both.
 pub trait Rule {
     fn name(&self) -> &'static str;
@@ -59,6 +77,20 @@ pub trait Rule {
     /// Requires a defaulted schema parameter to be exposed in the bridge signature.
     fn expose_default_argument(&self, _candidate: &Candidate<'_>, _parameter: &str) -> bool {
         false
+    }
+
+    /// Overrides the default-argument policy before lowering. Later rules may
+    /// replace an earlier decision. `Inherit` leaves it in effect.
+    fn default_argument_policy(
+        &self,
+        candidate: &Candidate<'_>,
+        argument: &DefaultArgument<'_>,
+    ) -> DefaultArgumentPolicy {
+        if self.expose_default_argument(candidate, argument.name) {
+            DefaultArgumentPolicy::Expose
+        } else {
+            DefaultArgumentPolicy::Inherit
+        }
     }
 
     fn matches(&self, _binding: &Binding<'_>) -> bool {
@@ -79,7 +111,12 @@ pub struct RulePipeline {
 impl Default for RulePipeline {
     fn default() -> Self {
         Self {
-            rules: vec![Box::new(TensorMetadata), Box::new(CopyBindings), Box::new(OutArguments)],
+            rules: vec![
+                Box::new(TensorMetadata),
+                Box::new(CopyBindings),
+                Box::new(LikeTensorOptions),
+                Box::new(OutArguments),
+            ],
             selection: None,
         }
     }
@@ -105,12 +142,17 @@ impl RulePipeline {
         self.rules.iter().fold(selected, |selected, rule| rule.select(candidate, selected))
     }
 
-    pub(crate) fn expose_default_argument(
+    pub(crate) fn default_argument_policy(
         &self,
         candidate: &Candidate<'_>,
-        parameter: &str,
-    ) -> bool {
-        self.rules.iter().any(|rule| rule.expose_default_argument(candidate, parameter))
+        argument: &DefaultArgument<'_>,
+    ) -> DefaultArgumentPolicy {
+        self.rules.iter().fold(DefaultArgumentPolicy::Inherit, |policy, rule| {
+            match rule.default_argument_policy(candidate, argument) {
+                DefaultArgumentPolicy::Inherit => policy,
+                decision => decision,
+            }
+        })
     }
 
     pub(crate) fn run(&self, mut binding: Binding<'_>) -> Result<(), String> {
@@ -214,6 +256,29 @@ impl Rule for CopyBindings {
         // The existing clone symbol is assigned to clone.out.
         *binding.generated_name = "clone_tensor".into();
         Ok(())
+    }
+}
+
+struct LikeTensorOptions;
+
+impl Rule for LikeTensorOptions {
+    fn name(&self) -> &'static str {
+        "like-tensor-options"
+    }
+
+    fn default_argument_policy(
+        &self,
+        candidate: &Candidate<'_>,
+        argument: &DefaultArgument<'_>,
+    ) -> DefaultArgumentPolicy {
+        if candidate.operator.ends_with("_like")
+            && argument.has_tensor_self
+            && argument.dynamic_type == "at::TensorOptions"
+        {
+            DefaultArgumentPolicy::Omit
+        } else {
+            DefaultArgumentPolicy::Inherit
+        }
     }
 }
 
@@ -323,6 +388,56 @@ mod tests {
         let bindings = functions_with_rules(crate::DECLARATIONS, &pipeline, None).unwrap();
         assert!(!bindings.contains_key("is_contiguous"));
         assert!(bindings.contains_key("is_contiguous_with_memory_format"));
+    }
+
+    #[test]
+    fn like_factory_defaults_require_a_tensor_self_and_defaulted_options() {
+        let yaml = |name: &str, self_arg: &str, options: &str| {
+            format!(
+                r#"
+- name: {name}
+  operator_name: {name}
+  overload_name: ""
+  deprecated: false
+  method_of: [namespace]
+  arguments:
+{self_arg}  - {{name: options, dynamic_type: "at::TensorOptions"{options}}}
+  returns:
+  - {{dynamic_type: "at::Tensor"}}
+"#
+            )
+        };
+        let tensor_self = "  - {name: self, dynamic_type: \"at::Tensor\"}\n";
+        let defaults = ", default: '{}'";
+        let declarations = [
+            yaml("future_like", tensor_self, defaults),
+            yaml("new_future", tensor_self, defaults),
+            yaml("factory_like", "", defaults),
+            yaml("required_like", tensor_self, ""),
+        ]
+        .concat();
+
+        let mut pipeline = RulePipeline::default();
+        let bindings = functions_with_rules(&declarations, &pipeline, None).unwrap();
+        assert_eq!(bindings["future_like"].cpp_call(), "torch::future_like(*self)");
+        for name in ["new_future", "factory_like", "required_like"] {
+            assert!(bindings[name].args().any(|arg| arg.name == "options"), "{name}");
+        }
+
+        struct ExposeOptions;
+        impl Rule for ExposeOptions {
+            fn name(&self) -> &'static str {
+                "expose-options"
+            }
+
+            fn expose_default_argument(&self, candidate: &Candidate<'_>, parameter: &str) -> bool {
+                candidate.operator == "future_like" && parameter == "options"
+            }
+        }
+
+        pipeline.add(ExposeOptions);
+        let bindings = functions_with_rules(&declarations, &pipeline, None).unwrap();
+        assert!(bindings["future_like"].args().any(|arg| arg.name == "options"));
     }
 
     struct InvalidReturn;

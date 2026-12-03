@@ -4,20 +4,12 @@ use crate::codegen::model::{
     Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
     ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
 };
-use crate::codegen::rules::{self, Binding, Candidate, RulePipeline};
+use crate::codegen::rules::{
+    self, Binding, Candidate, DefaultArgument, DefaultArgumentPolicy, RulePipeline,
+};
 use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
-
-const NO_TENSOR_OPTIONS: &[&str] = &[
-    "zeros_like",
-    "empty_like",
-    "full_like",
-    "ones_like",
-    "rand_like",
-    "randint_like",
-    "randn_like",
-];
 
 const PREFIXED_FUNCTIONS: &[&str] =
     &["add", "add_", "div", "div_", "mul", "mul_", "sub", "sub_", "nll_loss", "to_mkldnn"];
@@ -222,27 +214,41 @@ fn lower(
             "linalg__powsum" | "gradient" | "_sparse_semi_structured_addmm"
         )
         || matches!(expanded, Some("params" | "generator" | "alpha" | "value"));
+    let has_tensor_self = declaration
+        .arguments
+        .iter()
+        .any(|arg| arg.name == "self" && arg.dynamic_type == "at::Tensor" && !arg.is_nullable);
     let mut arguments = Vec::new();
     for arg in declaration.arguments {
-        let default = arg.has_default && !pipeline.expose_default_argument(&candidate, &arg.name);
+        let policy = if arg.has_default {
+            pipeline.default_argument_policy(
+                &candidate,
+                &DefaultArgument {
+                    name: &arg.name,
+                    dynamic_type: &arg.dynamic_type,
+                    has_tensor_self,
+                },
+            )
+        } else {
+            DefaultArgumentPolicy::Inherit
+        };
+        let default = arg.has_default && policy != DefaultArgumentPolicy::Expose;
         let cpp_type = arg.cpp_type.unwrap_or_else(|| arg.dynamic_type.clone());
         let ty = match BindingType::parse(&arg.dynamic_type, arg.is_nullable) {
             Some(ty)
                 if default
-                    && match ty {
-                        BindingType::Scalar => !arg.is_nullable && !explicit_scalars,
-                        BindingType::TensorOptions => {
-                            NO_TENSOR_OPTIONS.contains(&declaration.name.as_str())
-                        }
-                        BindingType::MemoryFormat | BindingType::RequiredMemoryFormat => {
-                            expanded != Some("memory_format")
-                        }
-                        BindingType::Generator => {
-                            expanded != Some("generator")
-                                && !matches!(declaration.name.as_str(), "normal" | "normal_out")
-                        }
-                        _ => false,
-                    } =>
+                    && (policy == DefaultArgumentPolicy::Omit
+                        || match ty {
+                            BindingType::Scalar => !arg.is_nullable && !explicit_scalars,
+                            BindingType::MemoryFormat | BindingType::RequiredMemoryFormat => {
+                                expanded != Some("memory_format")
+                            }
+                            BindingType::Generator => {
+                                expanded != Some("generator")
+                                    && !matches!(declaration.name.as_str(), "normal" | "normal_out")
+                            }
+                            _ => false,
+                        }) =>
             {
                 arguments.push(ArgumentPlan {
                     cpp_type,

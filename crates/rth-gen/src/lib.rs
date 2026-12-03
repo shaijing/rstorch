@@ -7,8 +7,8 @@ mod codegen;
 
 #[cfg(feature = "codegen")]
 pub use codegen::{
-    Binding, Candidate, OperatorSelection, Rule, RulePipeline, cpp_sources, generate, generate_rth,
-    generate_sys, generate_with_report,
+    Binding, Candidate, DefaultArgument, DefaultArgumentPolicy, OperatorSelection, Rule,
+    RulePipeline, cpp_sources, generate, generate_rth, generate_sys, generate_with_report,
 };
 
 pub use libtorch::{

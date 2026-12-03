@@ -6,7 +6,7 @@ mod model;
 mod plan;
 mod rules;
 
-pub use rules::{Binding, Candidate, Rule, RulePipeline};
+pub use rules::{Binding, Candidate, DefaultArgument, DefaultArgumentPolicy, Rule, RulePipeline};
 mod schema;
 mod schema_ast;
 mod selection;
