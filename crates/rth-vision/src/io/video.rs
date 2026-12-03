@@ -4,12 +4,13 @@
 //! frame index across reads. RGB frames retain the stored width and height.
 
 use std::fs;
-use std::io;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use rth::{Kind, Result, RthError, Tensor};
 use serde::Deserialize;
+
+use crate::error::{external_error, with_path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum VideoLayout {
@@ -98,12 +99,15 @@ pub struct VideoReader {
 
 impl VideoReader {
     pub fn open(path: impl AsRef<Path>) -> Result<Self> {
-        let path = fs::canonicalize(path)?;
-        if !path.is_file() {
-            return Err(format_error("video source must be a local file"));
-        }
-        let metadata = probe(&path)?;
-        Ok(Self { path, metadata })
+        let path = path.as_ref();
+        with_path("open video", path, || {
+            let path = fs::canonicalize(path)?;
+            if !fs::metadata(&path)?.is_file() {
+                return Err(format_error("video source must be a local file"));
+            }
+            let metadata = probe(&path)?;
+            Ok(Self { path, metadata })
+        })
     }
 
     pub fn path(&self) -> &Path {
@@ -219,7 +223,7 @@ fn probe(path: &Path) -> Result<VideoMetadata> {
         ])
         .arg(path);
     let streams: Probe = serde_json::from_slice(&process(&mut command, path)?.stdout)
-        .map_err(|error| format_error(error.to_string()))?;
+        .map_err(|error| external_error("parse ffprobe stream metadata", error))?;
     let video = streams
         .streams
         .iter()
@@ -248,7 +252,7 @@ fn probe(path: &Path) -> Result<VideoMetadata> {
         "-of", "json", "-i",
     ]).arg(path);
     let decoded: Frames = serde_json::from_slice(&process(&mut command, path)?.stdout)
-        .map_err(|error| format_error(error.to_string()))?;
+        .map_err(|error| external_error("parse ffprobe frame metadata", error))?;
     let mut timestamps: Vec<VideoTimestamp> = Vec::with_capacity(decoded.frames.len());
     for frame in decoded.frames {
         let pts = frame.best_effort_timestamp;
@@ -287,16 +291,17 @@ fn seconds_from_str(value: Option<&str>) -> Option<f64> {
 
 fn process(command: &mut Command, path: &Path) -> Result<Output> {
     let output = command.output().map_err(|e| {
-        io::Error::new(
-            e.kind(),
-            format!("could not start {}: {e}", command.get_program().to_string_lossy()),
+        external_error(
+            format!("start {} for {}", command.get_program().to_string_lossy(), path.display()),
+            e,
         )
     })?;
     if !output.status.success() {
         return Err(format_error(format!(
-            "{} failed for {}: {}",
+            "{} failed for {} with {}: {}",
             command.get_program().to_string_lossy(),
             path.display(),
+            output.status,
             String::from_utf8_lossy(&output.stderr).trim(),
         )));
     }

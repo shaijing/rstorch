@@ -10,12 +10,13 @@ use std::path::Path;
 
 use rth::{Device, Kind, RthError, Tensor};
 
+use crate::error::{external_error, with_path};
 use crate::transforms::functional::{pil, pil_to_tensor, InterpolationMode, Size};
 
 fn codec_error(error: ::image::ImageError) -> RthError {
     match error {
         ::image::ImageError::IoError(error) => error.into(),
-        error => RthError::FileFormat(error.to_string()),
+        error => external_error("image codec error", error),
     }
 }
 
@@ -59,7 +60,8 @@ fn as_image(t: &Tensor) -> rth::Result<::image::DynamicImage> {
 
 /// Loads an image from a file as a CHW RGB byte tensor.
 pub fn load<T: AsRef<Path>>(path: T) -> rth::Result<Tensor> {
-    decoded_rgb(decode(path.as_ref())?)
+    let path = path.as_ref();
+    with_path("load image from", path, || decoded_rgb(decode(path)?))
 }
 
 /// Loads an image from memory as a CHW RGB byte tensor.
@@ -70,6 +72,10 @@ pub fn load_from_memory(img_data: &[u8]) -> rth::Result<Tensor> {
 /// Saves a CHW image or a singleton NCHW batch as an 8-bit image.
 pub fn save<T: AsRef<Path>>(t: &Tensor, path: T) -> rth::Result<()> {
     let path = path.as_ref();
+    with_path("save image to", path, || save_image(t, path))
+}
+
+fn save_image(t: &Tensor, path: &Path) -> rth::Result<()> {
     let tensor = if matches!(t.size().as_slice(), [1, _, _, _]) {
         t.f_squeeze_dim(0)?
     } else {
@@ -123,8 +129,11 @@ pub fn resize_preserve_aspect_ratio(t: &Tensor, out_w: i64, out_h: i64) -> rth::
 
 /// Loads an RGB image, resizes it and takes a center crop.
 pub fn load_and_resize<T: AsRef<Path>>(path: T, out_w: i64, out_h: i64) -> rth::Result<Tensor> {
-    let img = ::image::DynamicImage::ImageRgb8(decode(path.as_ref())?.into_rgb8());
-    cover(&img, out_w, out_h)
+    let path = path.as_ref();
+    with_path("load and resize image from", path, || {
+        let img = ::image::DynamicImage::ImageRgb8(decode(path)?.into_rgb8());
+        cover(&img, out_w, out_h)
+    })
 }
 
 /// Decodes an RGB image from memory, resizes it and takes a center crop.
@@ -134,38 +143,46 @@ pub fn load_and_resize_from_memory(img_data: &[u8], out_w: i64, out_h: i64) -> r
 }
 
 fn visit_dirs(dir: &Path, files: &mut Vec<std::fs::DirEntry>) -> Result<(), RthError> {
-    if dir.is_dir() {
-        for entry in std::fs::read_dir(dir)? {
-            let entry = entry?;
+    for entry in std::fs::read_dir(dir)? {
+        let entry = entry?;
+        if entry.file_type()?.is_dir() {
             let path = entry.path();
-            if path.is_dir() {
-                visit_dirs(&path, files)?;
-            } else if entry
-                .file_name()
-                .to_str()
-                .is_some_and(|s| s.ends_with(".png") || s.ends_with(".jpg"))
-            {
-                files.push(entry);
-            }
+            with_path("scan image directory", &path, || visit_dirs(&path, files))?;
+        } else if entry
+            .file_name()
+            .to_str()
+            .is_some_and(|s| s.ends_with(".png") || s.ends_with(".jpg"))
+        {
+            files.push(entry);
         }
     }
     Ok(())
 }
 
-/// Loads all the images in a directory.
+/// Loads decodable images in a directory and its real subdirectories.
+/// Individual image errors are skipped if at least one image loads successfully.
 pub fn load_dir<T: AsRef<Path>>(path: T, out_w: i64, out_h: i64) -> Result<Tensor, RthError> {
     let mut files: Vec<std::fs::DirEntry> = vec![];
-    visit_dirs(path.as_ref(), &mut files)?;
+    let path = path.as_ref();
+    with_path("scan image directory", path, || visit_dirs(path, &mut files))?;
     if files.is_empty() {
         return Err(RthError::Io(io::Error::new(
             io::ErrorKind::NotFound,
-            format!("no image found in {:?}", path.as_ref(),),
+            format!("no image found in {path:?}"),
         )));
     }
-    let v: Vec<_> = files
-        .iter()
-        // Silently discard image errors.
-        .filter_map(|x| load_and_resize(x.path(), out_w, out_h).ok())
-        .collect();
-    Tensor::f_stack(&v, 0)
+    let mut images = Vec::new();
+    let mut first_error = None;
+    for file in files {
+        match load_and_resize(file.path(), out_w, out_h) {
+            Ok(image) => images.push(image),
+            Err(err) => {
+                first_error.get_or_insert(err);
+            }
+        }
+    }
+    if let Some(err) = first_error.filter(|_| images.is_empty()) {
+        return Err(err.context(format!("no image could be loaded from {}", path.display())));
+    }
+    with_path("stack images from", path, || Tensor::f_stack(&images, 0))
 }

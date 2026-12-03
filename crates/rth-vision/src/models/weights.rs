@@ -330,10 +330,7 @@ pub(super) fn read_state_dict(path: &Path) -> Result<Vec<(String, Tensor)>> {
     match path.extension().and_then(|extension| extension.to_str()) {
         Some("safetensors") => Tensor::read_safetensors(path),
         Some("pth" | "pt" | "bin") => Tensor::loadz_multi_with_device(path, Device::Cpu).map_err(|error| {
-            RthError::FileFormat(format!(
-                "{}: {error}. Tensor-only Python checkpoints can be converted with export_torchvision.py state-dict.",
-                path.display()
-            ))
+            error.context("load TorchVision state dict (tensor-only Python checkpoints can be converted with export_torchvision.py state-dict)")
         }),
         _ => Tensor::load_multi_with_device(path, Device::Cpu),
     }
@@ -383,7 +380,7 @@ pub fn load_named_tensors(
                 target.size()
             )));
         }
-        copies.push((target.shallow_clone(), value));
+        copies.push((name, target.shallow_clone(), value));
     }
     report.missing = destination.keys().filter(|name| !seen.contains(*name)).cloned().collect();
     report.missing.sort_unstable();
@@ -394,13 +391,15 @@ pub fn load_named_tensors(
     let _guard = rth::no_grad_guard();
     let copies = copies
         .into_iter()
-        .map(|(target, value)| {
-            let value = value.f_to_device(target.device())?.f_to_kind(target.f_kind()?)?;
-            Ok((target, value))
+        .map(|(name, target, value)| {
+            let convert = || value.f_to_device(target.f_device()?)?.f_to_kind(target.f_kind()?);
+            let value =
+                convert().map_err(|err| err.context(format!("prepare model weight {name:?}")))?;
+            Ok((name, target, value))
         })
         .collect::<Result<Vec<_>>>()?;
-    for (mut target, value) in copies {
-        target.f_copy_(&value)?;
+    for (name, mut target, value) in copies {
+        target.f_copy_(&value).map_err(|err| err.context(format!("copy model weight {name:?}")))?;
         report.loaded += 1;
     }
     Ok(report)

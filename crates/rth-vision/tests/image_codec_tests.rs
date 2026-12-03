@@ -210,3 +210,26 @@ fn heic_decodes_rgb_and_alpha_without_a_system_codec() -> Result<()> {
     assert!(codec::decode_avif(&encoded, Mode::Rgb).is_err());
     Ok(())
 }
+
+#[test]
+fn image_errors_keep_paths_and_native_causes() -> anyhow::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let corrupt = directory.path().join("broken.png");
+    std::fs::write(&corrupt, b"invalid image")?;
+    let err = anyhow::Error::new(codec::load_dir(directory.path(), 2, 2).unwrap_err());
+    assert!(format!("{err:#}").contains("broken.png"));
+    assert!(err.chain().any(|cause| cause.is::<image::ImageError>()));
+
+    let missing = directory.path().join("missing.png");
+    let err = anyhow::Error::new(read_image(&missing, Mode::Rgb, false).unwrap_err());
+    assert!(format!("{err:#}").contains("missing.png"));
+    assert!(err
+        .chain()
+        .filter_map(|cause| cause.downcast_ref::<std::io::Error>())
+        .any(|cause| cause.kind() == std::io::ErrorKind::NotFound));
+
+    let good = directory.path().join("good.png");
+    codec::save(&Tensor::zeros([3, 2, 2], (Kind::Uint8, Device::Cpu)), &good)?;
+    assert_eq!(codec::load_dir(directory.path(), 2, 2)?.size(), [1, 3, 2, 2]);
+    Ok(())
+}

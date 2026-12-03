@@ -95,3 +95,36 @@ fn tensor_pairs_are_stacked_by_field() -> rth::Result<()> {
     assert!(batches.next().is_none());
     Ok(())
 }
+
+#[test]
+fn collation_errors_keep_context_in_both_loader_modes() -> anyhow::Result<()> {
+    for workers in [0, 2] {
+        let loader = DataLoader::new(vec![1], 1, |_| -> rth::Result<()> {
+            Err(rth::RthError::Shape("incompatible sample sizes".into()))
+        })?
+        .num_workers(workers);
+        let err = anyhow::Error::new(loader.iter()?.next().unwrap().unwrap_err());
+        assert!(err.to_string().contains("collate dataset batch"));
+        assert!(err.chain().any(|cause| matches!(
+            cause.downcast_ref::<rth::RthError>(),
+            Some(rth::RthError::Shape(_))
+        )));
+    }
+    Ok(())
+}
+
+#[test]
+fn fallible_augmentation_rejects_invalid_inputs() -> rth::Result<()> {
+    use rth_vision::datasets::vision::{
+        try_augmentation, try_random_crop, try_random_cutout, try_random_flip,
+    };
+
+    assert!(try_random_flip(&Tensor::from(0)).is_err());
+    let images = Tensor::ones([2, 1, 3, 4], rth::kind::FLOAT_CPU);
+    assert!(try_random_crop(&images, 3).is_err());
+    assert!(try_random_cutout(&images, -1).is_err());
+    assert!(try_augmentation(&images, false, -1, 0).is_err());
+    assert!(try_random_crop(&images, 0)?.equal(&images));
+    assert_eq!(try_augmentation(&images, true, 1, 2)?.size(), images.size());
+    Ok(())
+}

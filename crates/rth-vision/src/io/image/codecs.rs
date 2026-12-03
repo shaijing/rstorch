@@ -8,6 +8,7 @@ use ::image::{
 use rth::{Device, Kind, Result, RthError, Tensor};
 
 use super::{as_image, codec_error, heif, orientation};
+use crate::error::{external_error, with_path};
 use crate::transforms::functional::pil_to_tensor;
 
 /// Channel layout requested from the decoder. Bit depth is independent of mode.
@@ -29,13 +30,17 @@ impl ImageReadMode {
 
 /// Reads a file as a one-dimensional CPU byte tensor.
 pub fn read_file(path: impl AsRef<Path>) -> Result<Tensor> {
-    Tensor::f_from_slice(&fs::read(path)?)
+    let path = path.as_ref();
+    with_path("read bytes from", path, || Tensor::f_from_slice(&fs::read(path)?))
 }
 
 /// Writes a one-dimensional CPU byte tensor to a file.
 pub fn write_file(path: impl AsRef<Path>, bytes: &Tensor) -> Result<()> {
-    fs::write(path, cpu_bytes(bytes)?)?;
-    Ok(())
+    let path = path.as_ref();
+    with_path("write bytes to", path, || {
+        fs::write(path, cpu_bytes(bytes)?)?;
+        Ok(())
+    })
 }
 
 /// Reads and decodes an image, preserving unsigned 16-bit samples as Int32.
@@ -45,7 +50,10 @@ pub fn read_image(
     mode: ImageReadMode,
     apply_exif_orientation: bool,
 ) -> Result<Tensor> {
-    decode_image_bytes(&fs::read(path)?, mode, apply_exif_orientation)
+    let path = path.as_ref();
+    with_path("read image from", path, || {
+        decode_image_bytes(&fs::read(path)?, mode, apply_exif_orientation)
+    })
 }
 
 /// Decodes a one-dimensional CPU byte tensor. Images are CHW (animated GIFs
@@ -304,7 +312,7 @@ pub fn encode_png(input: &Tensor, compression_level: i64) -> Result<Tensor> {
         } else {
             png18::DeflateCompression::Level(compression_level as u8)
         });
-        let error = |error: png18::EncodingError| RthError::FileFormat(error.to_string());
+        let error = |error| external_error("encode PNG", error);
         encoder.write_header().map_err(error)?.write_image_data(&pixels).map_err(error)?;
     }
     Tensor::f_from_slice(&output)

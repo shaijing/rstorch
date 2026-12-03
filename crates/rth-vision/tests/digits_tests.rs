@@ -250,3 +250,21 @@ fn extracts_zip_and_tar_archives() -> Result<()> {
     }
     Ok(())
 }
+
+#[test]
+fn legacy_mnist_reports_overflow_and_truncated_payload() -> anyhow::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let images = directory.path().join("train-images-idx3-ubyte");
+    for (dimensions, expected) in [
+        ([u32::MAX, u32::MAX, u32::MAX], std::io::ErrorKind::InvalidData),
+        ([1, 2, 2], std::io::ErrorKind::UnexpectedEof),
+    ] {
+        let bytes: Vec<_> =
+            [2051].into_iter().chain(dimensions).flat_map(u32::to_be_bytes).collect();
+        std::fs::write(&images, bytes)?;
+        let err = rth_vision::datasets::mnist::load_dir(directory.path()).unwrap_err();
+        assert_eq!(err.kind(), expected);
+        assert!(err.to_string().contains("train-images-idx3-ubyte"));
+    }
+    Ok(())
+}

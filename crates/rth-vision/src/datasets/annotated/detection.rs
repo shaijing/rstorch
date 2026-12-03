@@ -7,6 +7,8 @@ use rth::Result;
 use serde::Deserialize;
 use serde_json::Value;
 
+use crate::error::{external_error, with_path};
+
 use super::{checked_path, entries, fields, has_extension, invalid, number, numbers, ImageTargets};
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -194,8 +196,10 @@ pub fn voc_detection(
     split: &str,
 ) -> Result<ImageTargets<PathBuf, VocAnnotation>> {
     Ok(ImageTargets::new(voc_paths(root.as_ref(), year, split, true)?, |path| {
-        quick_xml::de::from_reader(BufReader::new(File::open(path)?))
-            .map_err(|error| invalid(format!("invalid VOC annotation {}: {error}", path.display())))
+        with_path("read VOC annotation from", path, || {
+            quick_xml::de::from_reader(BufReader::new(File::open(path)?))
+                .map_err(|error| external_error("parse VOC XML annotation", error))
+        })
     }))
 }
 

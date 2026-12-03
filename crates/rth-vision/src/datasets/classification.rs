@@ -7,6 +7,8 @@ use std::path::{Component, Path, PathBuf};
 
 use rth::{Result, RthError, Tensor};
 
+use crate::error::{external_error, with_path};
+
 use super::data::Dataset;
 use super::folder::{
     class_directories, collect_files, has_extension, FolderSample, ImageFolder, IMAGE_EXTENSIONS,
@@ -64,16 +66,16 @@ fn safe_relative(value: &str) -> Result<&Path> {
 }
 
 fn json<T: serde::de::DeserializeOwned>(path: &Path) -> Result<T> {
-    serde_json::from_reader(io::BufReader::new(File::open(path)?))
-        .map_err(|error| invalid(format!("{}: {error}", path.display())))
+    with_path("read JSON annotation from", path, || {
+        serde_json::from_reader(io::BufReader::new(File::open(path)?))
+            .map_err(|error| external_error("parse JSON annotation", error))
+    })
 }
 
 fn delimited(path: &Path, delimiter: u8) -> Result<csv::Reader<File>> {
-    csv::ReaderBuilder::new()
-        .delimiter(delimiter)
-        .trim(csv::Trim::All)
-        .from_path(path)
-        .map_err(|error| invalid(format!("{}: {error}", path.display())))
+    csv::ReaderBuilder::new().delimiter(delimiter).trim(csv::Trim::All).from_path(path).map_err(
+        |error| external_error(format!("open delimited annotation {}", path.display()), error),
+    )
 }
 
 fn field<'a>(row: &'a csv::StringRecord, column: usize) -> Result<&'a str> {

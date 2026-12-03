@@ -4,7 +4,7 @@ use std::num::NonZeroUsize;
 use std::sync::{mpsc, Arc};
 use std::thread::{self, JoinHandle};
 
-use rth::Result;
+use rth::{Result, RthError};
 
 use super::{invalid_index, Dataset};
 use crate::datasets::samplers::{Sampler, SequentialSampler};
@@ -92,10 +92,10 @@ where
                     if index >= dataset_len {
                         return Err(invalid_index(index));
                     }
-                    dataset.get(index)
+                    dataset.get(index).map_err(|err| err.context(format!("load sample {index}")))
                 })
                 .collect::<Result<Vec<_>>>()?;
-            collate(samples)
+            collate(samples).map_err(|err| err.context("collate dataset batch"))
         };
         if self.num_workers == 0 {
             return Ok(DataLoaderIter {
@@ -109,7 +109,8 @@ where
         for batch in batches.by_ref().take(self.num_workers) {
             let dataset = Arc::clone(&self.dataset);
             let collate = Arc::clone(&self.collate);
-            let worker = Worker::spawn(move |batch| load(&dataset, &collate, batch))?;
+            let worker = Worker::spawn(move |batch| load(&dataset, &collate, batch))
+                .map_err(|err| RthError::from(err).context("start data loader worker"))?;
             worker.submit(batch);
             workers.push_back(worker);
         }

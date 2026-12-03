@@ -60,8 +60,7 @@ pub(super) fn format(bytes: &[u8]) -> Option<Format> {
 }
 
 pub(super) fn decode(bytes: &[u8]) -> Result<DynamicImage> {
-    let error =
-        |err: heifer::Error| RthError::FileFormat(format!("HEIF/AVIF decoding failed: {err}"));
+    let error = |err| crate::error::external_error("decode HEIF/AVIF image", err);
     let info = heifer::read_info(bytes).map_err(error)?;
     let options = heifer::Options::new().with_max_pixels(64 * 1024 * 1024).with_max_threads(1);
     let result = if info.bit_depth <= 8 {

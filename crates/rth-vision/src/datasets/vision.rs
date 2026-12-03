@@ -1,7 +1,7 @@
 //! A simple dataset structure shared by various computer vision datasets.
 use rand::Rng;
 use rth::data::Iter2;
-use rth::{IndexOp, Tensor};
+use rth::{IndexOp, Result, RthError, Tensor};
 
 #[derive(Debug)]
 pub struct Dataset {
@@ -42,70 +42,96 @@ impl Dataset {
 /// This expects a 4 dimension NCHW tensor and returns a tensor with
 /// an identical shape.
 pub fn random_flip(t: &Tensor) -> Tensor {
-    let size = t.size();
-    if size.len() != 4 {
-        panic!("unexpected shape for tensor {t:?}")
-    }
-    let output = t.zeros_like();
-    for batch_index in 0..size[0] {
-        let mut output_view = output.i(batch_index);
-        let t_view = t.i(batch_index);
-        let src = if rand::random() { t_view } else { t_view.flip([2]) };
-        output_view.copy_(&src)
-    }
-    output
+    try_random_flip(t).unwrap()
 }
 
-/// Pad the image using reflections and take some random crops.
-/// This expects a 4 dimension NCHW tensor and returns a tensor with
-/// an identical shape.
+/// Fallible version of [random_flip].
+pub fn try_random_flip(t: &Tensor) -> Result<Tensor> {
+    let (batch, _, _, _) = t.size4().map_err(|err| err.context("flip NCHW images"))?;
+    let output = t.f_zeros_like()?;
+    for index in 0..batch {
+        let mut output_view = output.f_i(index)?;
+        let input = t.f_i(index)?;
+        let src = if rand::random() { input } else { input.f_flip([2])? };
+        output_view.f_copy_(&src)?;
+    }
+    Ok(output)
+}
+
+/// Pads NCHW images using reflections, then takes random crops.
 pub fn random_crop(t: &Tensor, pad: i64) -> Tensor {
-    let size = t.size();
-    if size.len() != 4 {
-        panic!("unexpected shape for tensor {t:?}")
-    }
-    let sz_h = size[2];
-    let sz_w = size[3];
-    let padded = t.reflection_pad2d([pad, pad, pad, pad]);
-    let output = t.zeros_like();
-    for bindex in 0..size[0] {
-        let mut output_view = output.i(bindex);
-        let start_w = rand::thread_rng().gen_range(0..2 * pad);
-        let start_h = rand::thread_rng().gen_range(0..2 * pad);
-        let src = padded.i((bindex, .., start_h..start_h + sz_h, start_w..start_w + sz_w));
-        output_view.copy_(&src)
-    }
-    output
+    try_random_crop(t, pad).unwrap()
 }
 
-/// Applies cutout: randomly remove some square areas in the original images.
-/// <https://arxiv.org/abs/1708.04552>
+/// Fallible version of [random_crop]. A zero padding size leaves the image unchanged.
+pub fn try_random_crop(t: &Tensor, pad: i64) -> Result<Tensor> {
+    let (batch, _, height, width) = t.size4().map_err(|err| err.context("crop NCHW images"))?;
+    if pad == 0 {
+        return Ok(t.shallow_clone());
+    }
+    if pad < 0 || pad >= height || pad >= width {
+        return Err(RthError::Shape(format!(
+            "reflection padding {pad} must be nonnegative and smaller than {height}×{width}"
+        )));
+    }
+    let span =
+        pad.checked_mul(2).ok_or_else(|| RthError::Shape("crop padding is too large".into()))?;
+    let padded = t.f_reflection_pad2d([pad, pad, pad, pad])?;
+    let output = t.f_zeros_like()?;
+    let mut rng = rand::thread_rng();
+    for index in 0..batch {
+        let start_w = rng.gen_range(0..span);
+        let start_h = rng.gen_range(0..span);
+        let src = padded.f_i((index, .., start_h..start_h + height, start_w..start_w + width))?;
+        output.f_i(index)?.f_copy_(&src)?;
+    }
+    Ok(output)
+}
+
+/// Applies cutout by filling a random square in each NCHW image with zero.
 pub fn random_cutout(t: &Tensor, sz: i64) -> Tensor {
-    let size = t.size();
-    if size.len() != 4 || sz > size[2] || sz > size[3] {
-        panic!("unexpected shape for tensor {t:?} {sz}")
+    try_random_cutout(t, sz).unwrap()
+}
+
+/// Fallible version of [random_cutout].
+pub fn try_random_cutout(t: &Tensor, sz: i64) -> Result<Tensor> {
+    let (batch, _, height, width) = t.size4().map_err(|err| err.context("cut out NCHW images"))?;
+    if sz < 0 || sz > height || sz > width {
+        return Err(RthError::Shape(format!("cutout size {sz} does not fit {height}×{width}")));
     }
-    let mut output = t.zeros_like();
-    output.copy_(t);
-    for bindex in 0..size[0] {
-        let start_h = rand::thread_rng().gen_range(0..size[2] - sz + 1);
-        let start_w = rand::thread_rng().gen_range(0..size[3] - sz + 1);
-        let _output =
-            output.i((bindex, .., start_h..start_h + sz, start_w..start_w + sz)).fill_(0.0);
+    let mut output = t.f_zeros_like()?;
+    output.f_copy_(t)?;
+    if sz > 0 {
+        let mut rng = rand::thread_rng();
+        for index in 0..batch {
+            let start_h = rng.gen_range(0..=height - sz);
+            let start_w = rng.gen_range(0..=width - sz);
+            let _ = output
+                .f_i((index, .., start_h..start_h + sz, start_w..start_w + sz))?
+                .f_fill_(0.0)?;
+        }
     }
-    output
+    Ok(output)
 }
 
 pub fn augmentation(t: &Tensor, flip: bool, crop: i64, cutout: i64) -> Tensor {
+    try_augmentation(t, flip, crop.max(0), cutout.max(0)).unwrap()
+}
+
+/// Fallible version of [augmentation].
+pub fn try_augmentation(t: &Tensor, flip: bool, crop: i64, cutout: i64) -> Result<Tensor> {
+    if crop < 0 || cutout < 0 {
+        return Err(RthError::Shape("crop and cutout sizes must be nonnegative".into()));
+    }
     let mut t = t.shallow_clone();
     if flip {
-        t = random_flip(&t);
+        t = try_random_flip(&t)?;
     }
     if crop > 0 {
-        t = random_crop(&t, crop);
+        t = try_random_crop(&t, crop)?;
     }
     if cutout > 0 {
-        t = random_cutout(&t, cutout);
+        t = try_random_cutout(&t, cutout)?;
     }
-    t
+    Ok(t)
 }
