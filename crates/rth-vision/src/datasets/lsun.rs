@@ -29,6 +29,41 @@ pub enum LsunSplit {
     Test,
 }
 
+fn validate_class(class: &str) -> Result<()> {
+    let valid = class == "test"
+        || class.rsplit_once('_').is_some_and(|(category, split)| {
+            CATEGORIES.contains(&category) && matches!(split, "train" | "val")
+        });
+    if !valid {
+        return Err(io::Error::new(
+            io::ErrorKind::InvalidInput,
+            format!("unknown LSUN class {class:?}"),
+        )
+        .into());
+    }
+    Ok(())
+}
+
+/// Downloads and extracts official LSUN class archives, such as `bedroom_train`.
+pub fn download_classes(
+    root: impl AsRef<Path>,
+    classes: impl IntoIterator<Item = impl AsRef<str>>,
+) -> Result<()> {
+    let root = root.as_ref();
+    for class in classes {
+        let class = class.as_ref();
+        validate_class(class)?;
+        let filename = format!("{class}_lmdb.zip");
+        super::resources::download_and_extract_archive(
+            &format!("http://dl.yf.io/lsun/scenes/{filename}"),
+            root.join(".archives").join(filename),
+            root,
+            None,
+        )?;
+    }
+    Ok(())
+}
+
 /// A single LSUN class database. Values are decoded only when accessed.
 pub struct LsunClass {
     environment: Environment,

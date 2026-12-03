@@ -140,25 +140,30 @@ pub fn extract_archive(path: impl AsRef<Path>, directory: impl AsRef<Path>) -> R
         .iter()
         .any(|suffix| name.ends_with(suffix))
     {
-        let mut archive = tar::Archive::new(open_data(path)?);
-        for entry in archive.entries()? {
-            let mut entry = entry?;
-            let target = output_path(directory, &entry.path()?)?;
-            let kind = entry.header().entry_type();
-            if kind.is_dir() {
-                fs::create_dir_all(target)?;
-            } else if kind.is_file() {
-                write_output(&mut entry, &target)?;
-            } else {
-                return Err(invalid_archive("TAR entry is not a file or directory"));
-            }
-        }
+        extract_tar(open_data(path)?, directory)?;
     } else if let Some(name) =
         [".gz", ".bz2", ".xz"].iter().find_map(|suffix| name.strip_suffix(suffix))
     {
         write_output(&mut open_data(path)?, &output_path(directory, Path::new(name))?)?;
     } else {
         return Err(invalid_archive("unsupported archive extension"));
+    }
+    Ok(())
+}
+
+pub(super) fn extract_tar(reader: impl Read, directory: &Path) -> Result<()> {
+    let mut archive = tar::Archive::new(reader);
+    for entry in archive.entries()? {
+        let mut entry = entry?;
+        let target = output_path(directory, &entry.path()?)?;
+        let kind = entry.header().entry_type();
+        if kind.is_dir() {
+            fs::create_dir_all(target)?;
+        } else if kind.is_file() {
+            write_output(&mut entry, &target)?;
+        } else {
+            return Err(invalid_archive("TAR entry is not a file or directory"));
+        }
     }
     Ok(())
 }
@@ -204,7 +209,7 @@ fn invalid_archive(message: &str) -> rth::RthError {
     io::Error::new(io::ErrorKind::InvalidData, message).into()
 }
 
-fn write_output(source: &mut impl Read, path: &Path) -> Result<()> {
+pub(super) fn write_output(source: &mut impl Read, path: &Path) -> Result<()> {
     let dir = parent_dir(path);
     fs::create_dir_all(dir)?;
     let mut temp = NamedTempFile::new_in(dir)?;

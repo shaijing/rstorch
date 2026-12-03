@@ -872,9 +872,13 @@ pub struct Fer2013 {
 impl Fer2013 {
     pub fn open(root: impl AsRef<Path>, split: TrainTest) -> Result<Self> {
         let root = root.as_ref().join("fer2013");
-        let combined = [root.join("fer2013.csv"), root.join("icml_face_data.csv")]
-            .into_iter()
-            .find(|path| path.is_file());
+        let combined = [
+            root.join("fer2013.csv"),
+            root.join("fer2013/fer2013.csv"),
+            root.join("icml_face_data.csv"),
+        ]
+        .into_iter()
+        .find(|path| path.is_file());
         let mut table = delimited(
             &combined.clone().unwrap_or_else(|| root.join(format!("{}.csv", split.name()))),
             b',',

@@ -23,6 +23,17 @@ The original code generation rules for the C API on top of LibTorch come from
 - `crates/rth-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
 - `crates/rth-pyo3` contains the PyO3 integration.
 
+`rth_vision::datasets::official::OfficialDataset` downloads and extracts
+supported public releases into the layout used by the existing loaders.
+For example, `OfficialDataset::Cifar10Python.download(root)` prepares the
+dataset for `cifar::load_dir(root)`. Use `archive_filenames()` to list the
+input files for a release and `prepare(root, archives)` to extract local
+copies. CIFAR-100 supports both binary and Python archives, with
+`Cifar100::open_python` selecting the Python version explicitly.
+For ImageNet 2012, place the authorized archives in the dataset root and
+call `imagenet::open`, or use `imagenet::prepare_archives` with a separate
+archive directory. The validation split also uses the official Task 1 & 2 devkit.
+
 From the repository root, `cargo test` covers `rth` and `rth-vision` by default.
 Run the core example with `cargo run -p rth --example basics`. Cargo uses the
 Rust build dependency `crates/rth-gen` to generate the bindings in each crate's `OUT_DIR`. The build uses

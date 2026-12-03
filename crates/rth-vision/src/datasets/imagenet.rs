@@ -2,6 +2,7 @@
 use super::folder::{
     class_directories, collect_files, has_extension, FolderSample, ImageFolder, IMAGE_EXTENSIONS,
 };
+pub use super::imagenet_archives::prepare_archives;
 use super::vision::Dataset;
 use crate::io::image;
 use rth::{kind, Device, Kind, RthError, Tensor};
@@ -81,7 +82,7 @@ pub enum ImageNetSplit {
 }
 
 impl ImageNetSplit {
-    fn directory(self) -> &'static str {
+    pub(super) fn directory(self) -> &'static str {
         match self {
             Self::Train => "train",
             Self::Val => "val",
@@ -96,6 +97,10 @@ impl ImageNetSplit {
 pub fn open(root: impl AsRef<Path>, split: ImageNetSplit) -> Result<ImageFolder, RthError> {
     let root = root.as_ref();
     let split_root = root.join(split.directory());
+    let (archive, _) = super::imagenet_archives::image_archive(split);
+    if !split_root.is_dir() && root.join(archive).is_file() {
+        prepare_archives(root, root, split)?;
+    }
     let other = root.join(match split {
         ImageNetSplit::Train => "val",
         ImageNetSplit::Val => "train",

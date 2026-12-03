@@ -1,12 +1,14 @@
-//! The CIFAR-10 dataset.
+//! The CIFAR-10 and CIFAR-100 datasets.
 //!
 //! The files can be downloaded from the following page:
 //! <https://www.cs.toronto.edu/~kriz/cifar.html>
-//! The binary version of the dataset is used.
-use super::vision::Dataset;
+//! Supports the official binary and Python archives.
 use rth::{kind, IndexOp, Kind, Tensor};
 use std::fs::File;
-use std::io::{BufReader, Read, Result};
+use std::io::{self, BufReader, Read, Result};
+use std::path::{Path, PathBuf};
+
+use super::{cifar_pickle, vision::Dataset};
 
 const W: i64 = 32;
 const H: i64 = 32;
@@ -39,8 +41,19 @@ fn read_file(filename: &std::path::Path) -> Result<(Tensor, Tensor)> {
         .map_err(|err| std::io::Error::new(err.kind(), format!("{filename:?} {err}")))
 }
 
+/// Loads extracted CIFAR-10 batches, preferring the binary files if both formats exist.
 pub fn load_dir<T: AsRef<std::path::Path>>(dir: T) -> Result<Dataset> {
     let dir = dir.as_ref();
+    let binary = dir.join("cifar-10-batches-bin");
+    let dir = if binary.is_dir() {
+        binary.as_path()
+    } else if !dir.join("test_batch.bin").is_file()
+        && (dir.join("cifar-10-batches-py").is_dir() || dir.join("test_batch").is_file())
+    {
+        return load_python_dir(dir);
+    } else {
+        dir
+    };
     let (test_images, test_labels) = read_file(&dir.join("test_batch.bin"))?;
     let train_images_and_labels = [
         "data_batch_1.bin",
@@ -63,6 +76,38 @@ pub fn load_dir<T: AsRef<std::path::Path>>(dir: T) -> Result<Dataset> {
     })
 }
 
+/// Loads the official Python batches as normalized CIFAR-10 tensors.
+pub fn load_python_dir(root: impl AsRef<Path>) -> Result<Dataset> {
+    let root = root.as_ref();
+    let extracted = root.join("cifar-10-batches-py");
+    let root = if extracted.is_dir() { extracted.as_path() } else { root };
+    let read = |name: &str| {
+        let (pixels, labels) = cifar_pickle::batch(&root.join(name), "labels", 10)?;
+        let images = Tensor::f_from_slice(&pixels)
+            .and_then(|tensor| tensor.f_view([labels.len() as i64, C, H, W]))
+            .and_then(|tensor| tensor.f_to_kind(Kind::Float))
+            .and_then(|tensor| tensor.f_div_scalar(255.0))
+            .map_err(io::Error::other)?;
+        let labels = Tensor::f_from_slice(&labels)
+            .and_then(|tensor| tensor.f_to_kind(Kind::Int64))
+            .map_err(io::Error::other)?;
+        Ok::<_, io::Error>((images, labels))
+    };
+    let (test_images, test_labels) = read("test_batch")?;
+    let (train_images, train_labels): (Vec<_>, Vec<_>) = (1..=5)
+        .map(|index| read(&format!("data_batch_{index}")))
+        .collect::<Result<Vec<_>>>()?
+        .into_iter()
+        .unzip();
+    Ok(Dataset {
+        train_images: Tensor::f_cat(&train_images, 0).map_err(io::Error::other)?,
+        train_labels: Tensor::f_cat(&train_labels, 0).map_err(io::Error::other)?,
+        test_images,
+        test_labels,
+        labels: 10,
+    })
+}
+
 /// Which of the two original labels a CIFAR-100 sample returns.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum Cifar100Target {
@@ -70,12 +115,17 @@ pub enum Cifar100Target {
     Coarse,
 }
 
-/// Lazily reads records from the official binary CIFAR-100 archive.
+enum Cifar100Storage {
+    Binary(PathBuf),
+    Python { pixels: Vec<u8>, labels: Vec<u8> },
+}
+
+/// Reads the official binary or Python CIFAR-100 archive.
 ///
 /// Pixels are returned as CHW bytes. The existing CIFAR-10 loader continues
 /// to return its eagerly stacked float tensors.
 pub struct Cifar100 {
-    file: std::path::PathBuf,
+    storage: Cifar100Storage,
     classes: Vec<String>,
     len: usize,
     target: Cifar100Target,
@@ -96,11 +146,20 @@ impl Cifar100 {
         use std::io::{Error, ErrorKind};
         let root = root.as_ref();
         let extracted = root.join("cifar-100-binary");
-        let root = if extracted.is_dir() { extracted.as_path() } else { root };
-        let file = root.join(match split {
+        let filename = match split {
             TrainTest::Train => "train.bin",
             TrainTest::Test => "test.bin",
-        });
+        };
+        let root = if extracted.is_dir() {
+            extracted.as_path()
+        } else if !root.join(filename).is_file()
+            && (root.join("cifar-100-python").is_dir() || root.join("meta").is_file())
+        {
+            return Self::open_python(root, split, target);
+        } else {
+            root
+        };
+        let file = root.join(filename);
         let bytes = fs::metadata(&file)?.len();
         let size = Self::RECORD_SIZE as u64;
         if bytes % size != 0 {
@@ -120,7 +179,35 @@ impl Cifar100 {
         if classes.len() != class_count || classes.iter().any(String::is_empty) {
             return Err(Error::new(ErrorKind::InvalidData, "invalid CIFAR-100 class names").into());
         }
-        Ok(Self { file, classes, len, target })
+        Ok(Self { storage: Cifar100Storage::Binary(file), classes, len, target })
+    }
+
+    /// Opens the official Python archive directory or its parent.
+    pub fn open_python(
+        root: impl AsRef<Path>,
+        split: super::classification::TrainTest,
+        target: Cifar100Target,
+    ) -> rth::Result<Self> {
+        use super::classification::TrainTest;
+        let root = root.as_ref();
+        let extracted = root.join("cifar-100-python");
+        let root = if extracted.is_dir() { extracted.as_path() } else { root };
+        let (key, names, count) = match target {
+            Cifar100Target::Fine => ("fine_labels", "fine_label_names", 100),
+            Cifar100Target::Coarse => ("coarse_labels", "coarse_label_names", 20),
+        };
+        let classes = cifar_pickle::classes(&root.join("meta"), names, count)?;
+        let name = match split {
+            TrainTest::Train => "train",
+            TrainTest::Test => "test",
+        };
+        let (pixels, labels) = cifar_pickle::batch(&root.join(name), key, count)?;
+        Ok(Self {
+            len: labels.len(),
+            storage: Cifar100Storage::Python { pixels, labels },
+            classes,
+            target,
+        })
     }
 
     pub fn classes(&self) -> &[String] {
@@ -140,7 +227,15 @@ impl super::data::Dataset for Cifar100 {
         if index >= self.len {
             return Err(Error::new(ErrorKind::InvalidInput, "CIFAR-100 index out of bounds").into());
         }
-        let mut file = File::open(&self.file)?;
+        let path = match &self.storage {
+            Cifar100Storage::Binary(path) => path,
+            Cifar100Storage::Python { pixels, labels } => {
+                let start = index * Self::IMAGE_SIZE;
+                let image = Tensor::f_from_slice(&pixels[start..start + Self::IMAGE_SIZE])?;
+                return Ok((image.f_reshape([C, H, W])?, i64::from(labels[index])));
+            }
+        };
+        let mut file = File::open(path)?;
         file.seek(SeekFrom::Start(index as u64 * Self::RECORD_SIZE as u64))?;
         let mut record = [0; Self::RECORD_SIZE];
         file.read_exact(&mut record)?;
