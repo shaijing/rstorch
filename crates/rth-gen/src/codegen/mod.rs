@@ -421,17 +421,21 @@ unsafe fn take_tensor_list(list: *mut *mut CTensor) -> Vec<Tensor> {
 
 "#;
 
+fn rust_method_name(function: &Function, rust: &str, fallible: bool) -> String {
+    if fallible {
+        format!("f_{rust}")
+    } else if function.prefixed {
+        format!("g_{rust}")
+    } else {
+        rust.to_owned()
+    }
+}
+
 fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
     let mut out = format!("{RUST_HEADER}impl Tensor {{\n");
     for &(name, f) in functions {
         let rust = rust_name(name);
-        let public = if fallible {
-            format!("f_{rust}")
-        } else if f.prefixed {
-            format!("g_{rust}")
-        } else {
-            rust.clone()
-        };
+        let public = rust_method_name(f, &rust, fallible);
         let receiver = f.receiver();
         let args = f.rust_decl(receiver);
         let generics = f.generics();
@@ -463,7 +467,8 @@ fn wrappers(functions: &FunctionGroup<'_>, fallible: bool) -> String {
                 .map(|(_, a)| rust_name(&a.name))
                 .collect::<Vec<_>>()
                 .join(", ");
-            writeln!(out, "        {scope}f_{rust}({args}).unwrap()").unwrap();
+            let method = rust_method_name(f, &rust, true);
+            writeln!(out, "        {scope}{method}({args}).unwrap()").unwrap();
         }
         out.push_str("    }\n");
     }
@@ -559,13 +564,8 @@ fn write_namespaces<'a>(
         let rust = rust_name(name);
         let generics = function.generics();
         for fallible in [false, true] {
-            let (public, method) = if fallible {
-                (format!("f_{operator}"), format!("f_{rust}"))
-            } else if function.prefixed {
-                (operator.to_owned(), format!("g_{rust}"))
-            } else {
-                (operator.to_owned(), rust.clone())
-            };
+            let public = if fallible { format!("f_{operator}") } else { operator.clone() };
+            let method = rust_method_name(function, &rust, fallible);
             let returns = function.returns.rust(fallible);
             writeln!(out, "/// See [`Tensor::{method}`].").unwrap();
             writeln!(
@@ -679,7 +679,7 @@ fn fallible_body(out: &mut String, name: &str, f: &Function, receiver: Option<us
 
 #[cfg(test)]
 mod regression {
-    use super::{ReturnItem, ReturnTransport, abi, plan};
+    use super::{ReturnItem, ReturnTransport, abi, plan, rust_method_name};
     use crate::LIBTORCH_RELEASES;
 
     #[test]
@@ -770,6 +770,21 @@ mod regression {
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));
             let add = &bindings["add_out"];
             assert!(add.rust_decl(add.receiver()).contains("out: &mut Tensor"));
+            assert_eq!(rust_method_name(add, "add_out", false), "add_out");
+            for name in [
+                "add",
+                "add_",
+                "add_tensor_with_alpha",
+                "div",
+                "mul",
+                "sub",
+                "nll_loss",
+                "to_mkldnn",
+            ] {
+                let binding = &bindings[name];
+                assert_eq!(rust_method_name(binding, name, false), format!("g_{name}"));
+                assert_eq!(rust_method_name(binding, name, true), format!("f_{name}"));
+            }
             assert!(
                 bindings["add_tensor_with_alpha"].args().any(|argument| argument.name == "alpha")
             );

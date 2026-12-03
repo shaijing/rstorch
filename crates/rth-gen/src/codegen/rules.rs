@@ -114,6 +114,7 @@ impl Default for RulePipeline {
             rules: vec![
                 Box::new(TensorMetadata),
                 Box::new(CopyBindings),
+                Box::new(RustNameCompatibility),
                 Box::new(LikeTensorOptions),
                 Box::new(OutArguments),
             ],
@@ -255,6 +256,37 @@ impl Rule for CopyBindings {
     fn run(&self, binding: &mut Binding<'_>) -> Result<(), String> {
         // The existing clone symbol is assigned to clone.out.
         *binding.generated_name = "clone_tensor".into();
+        Ok(())
+    }
+}
+
+struct RustNameCompatibility;
+
+impl Rule for RustNameCompatibility {
+    fn name(&self) -> &'static str {
+        "rust-name-compatibility"
+    }
+
+    fn matches(&self, binding: &Binding<'_>) -> bool {
+        // The C++ declaration name distinguishes out overloads from the
+        // existing arithmetic trait and handwritten convenience methods.
+        matches!(
+            binding.function.name.as_str(),
+            "add"
+                | "add_"
+                | "div"
+                | "div_"
+                | "mul"
+                | "mul_"
+                | "sub"
+                | "sub_"
+                | "nll_loss"
+                | "to_mkldnn"
+        )
+    }
+
+    fn run(&self, binding: &mut Binding<'_>) -> Result<(), String> {
+        binding.function.prefixed = true;
         Ok(())
     }
 }

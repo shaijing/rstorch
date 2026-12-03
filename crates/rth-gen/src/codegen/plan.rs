@@ -11,9 +11,6 @@ use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
-const PREFIXED_FUNCTIONS: &[&str] =
-    &["add", "add_", "div", "div_", "mul", "mul_", "sub", "sub_", "nll_loss", "to_mkldnn"];
-
 const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm", "multi_margin_loss"];
 
 const EXCLUDED_PREFIXES: &[&str] = &["_thnn_", "_th_", "thnn_", "th_", "sym_", "fbgemm_"];
@@ -338,7 +335,7 @@ fn lower(
         (name, overload)
     };
     let function = Function {
-        prefixed: PREFIXED_FUNCTIONS.contains(&declaration.name.as_str()),
+        prefixed: false,
         rust_doc: None,
         name: declaration.name,
         arguments,
