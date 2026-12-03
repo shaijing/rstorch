@@ -11,8 +11,6 @@ use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
-const EXCLUDED_PREFIXES: &[&str] = &["_thnn_", "_th_", "thnn_", "th_", "sym_", "fbgemm_"];
-
 const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
 
 struct Operator {
@@ -122,16 +120,15 @@ fn lower(
     if declaration.deprecated {
         return Err("deprecated declaration".into());
     }
-    let excluded = EXCLUDED_PREFIXES.iter().any(|prefix| declaration.name.starts_with(prefix))
-        || (![
-            "_flash_attention_forward",
-            "_cudnn_attention_forward",
-            "_efficient_attention_forward",
-            "_jagged_to_padded_dense_forward",
-            "_padded_dense_to_jagged_forward",
-        ]
-        .contains(&declaration.name.as_str())
-            && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix)));
+    let excluded = ![
+        "_flash_attention_forward",
+        "_cudnn_attention_forward",
+        "_efficient_attention_forward",
+        "_jagged_to_padded_dense_forward",
+        "_padded_dense_to_jagged_forward",
+    ]
+    .contains(&declaration.name.as_str())
+        && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix));
     let candidate = Candidate {
         operator: &declaration.operator_name,
         overload: &declaration.overload_name,
@@ -554,8 +551,8 @@ mod tests {
   arguments:
   - {name: setting, dynamic_type: "Unknown"}
   returns: []
-- name: _th_example
-  operator_name: _th_example
+- name: _thnn_example
+  operator_name: _thnn_example
   overload_name: ""
   deprecated: false
   method_of: [Tensor]
@@ -575,7 +572,7 @@ mod tests {
         ));
         assert!(
             report.contains(
-                "_th_example\t\tbase\tskipped\t\t\texcluded by operator selection policy"
+                "_thnn_example\t\tbase\tskipped\t\t\texcluded by operator selection policy"
             )
         );
     }

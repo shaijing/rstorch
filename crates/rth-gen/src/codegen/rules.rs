@@ -112,6 +112,7 @@ impl Default for RulePipeline {
     fn default() -> Self {
         Self {
             rules: vec![
+                Box::new(OperatorFamilies),
                 Box::new(TensorMetadata),
                 Box::new(CopyBindings),
                 Box::new(RustNameCompatibility),
@@ -180,6 +181,23 @@ impl RulePipeline {
 pub(crate) fn verify(function: &Function) -> Result<(), String> {
     crate::codegen::abi::verify_call(function)?;
     function.returns.verify(&function.arguments).map_err(str::to_owned)
+}
+
+struct OperatorFamilies;
+
+impl Rule for OperatorFamilies {
+    fn name(&self) -> &'static str {
+        "operator-families"
+    }
+
+    fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        let operator = candidate.operator;
+        selected
+            && !(operator.starts_with("_thnn_")
+                || operator.starts_with("thnn_")
+                || operator.starts_with("sym_")
+                || operator.starts_with("fbgemm_"))
+    }
 }
 
 struct TensorMetadata;
