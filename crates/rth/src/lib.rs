@@ -26,6 +26,7 @@ mod memory_format;
 pub mod nested;
 pub mod nn;
 pub mod optim;
+pub mod profiler;
 pub mod quantization;
 pub mod random;
 mod scalar;

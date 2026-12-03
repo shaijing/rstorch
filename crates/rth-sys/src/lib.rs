@@ -18,6 +18,7 @@ pub mod interop;
 pub mod jit;
 pub mod nn;
 pub mod parallel;
+pub mod profiler;
 pub mod random;
 pub mod scalar;
 pub mod serialization;

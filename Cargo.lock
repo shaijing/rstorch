@@ -1325,6 +1325,7 @@ dependencies = [
  "safetensors",
  "serde",
  "serde_json",
+ "tempfile",
  "thiserror 1.0.69",
  "zip",
 ]
