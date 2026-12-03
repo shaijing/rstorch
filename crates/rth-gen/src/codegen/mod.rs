@@ -738,6 +738,33 @@ mod regression {
                 let format = &bindings["is_contiguous_with_memory_format"];
                 assert!(format.args().any(|arg| arg.name == "memory_format"));
             }
+            for (symbol, expected) in [
+                ("size_at", "torch::size(*self, dim)"),
+                ("stride_at", "torch::stride(*self, dim)"),
+                ("clone_tensor", "torch::clone(*self)"),
+                ("clone", "torch::clone_out(*out, *self)"),
+                ("arange_out", "torch::arange_out(*out, *end)"),
+                ("arange_start_out", "torch::arange_out(*out, *start, *end, *step)"),
+            ] {
+                assert_eq!(bindings[symbol].cpp_call(), expected, "PyTorch {}", release.number);
+            }
+            assert!(bindings["multi_margin_loss_out"].args().map(|arg| arg.name.as_str()).eq([
+                "out",
+                "self",
+                "target",
+                "p",
+                "margin",
+                "weight",
+                "reduction",
+            ]));
+            assert!(bindings["bernoulli_out"].args().map(|arg| arg.name.as_str()).eq([
+                "out",
+                "self",
+                "generator",
+            ]));
+            assert!(!bindings.contains_key("bernoulli_out_with_generator"));
+            assert!(!bindings.contains_key("size"));
+            assert!(!bindings.contains_key("stride"));
 
             let view = &bindings["view"];
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));

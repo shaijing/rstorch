@@ -9,6 +9,7 @@ pub struct Binding<'a> {
     pub(crate) operator: &'a str,
     pub(crate) overload: &'a str,
     pub(crate) variant: Option<&'a str>,
+    pub(crate) generated_name: &'a mut String,
     pub(crate) function: &'a mut Function,
 }
 
@@ -55,6 +56,11 @@ pub trait Rule {
         selected
     }
 
+    /// Requires a defaulted schema parameter to be exposed in the bridge signature.
+    fn expose_default_argument(&self, _candidate: &Candidate<'_>, _parameter: &str) -> bool {
+        false
+    }
+
     fn matches(&self, _binding: &Binding<'_>) -> bool {
         true
     }
@@ -72,7 +78,10 @@ pub struct RulePipeline {
 
 impl Default for RulePipeline {
     fn default() -> Self {
-        Self { rules: vec![Box::new(TensorMetadata)], selection: None }
+        Self {
+            rules: vec![Box::new(TensorMetadata), Box::new(CopyBindings), Box::new(OutArguments)],
+            selection: None,
+        }
     }
 }
 
@@ -94,6 +103,14 @@ impl RulePipeline {
 
     pub(crate) fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
         self.rules.iter().fold(selected, |selected, rule| rule.select(candidate, selected))
+    }
+
+    pub(crate) fn expose_default_argument(
+        &self,
+        candidate: &Candidate<'_>,
+        parameter: &str,
+    ) -> bool {
+        self.rules.iter().any(|rule| rule.expose_default_argument(candidate, parameter))
     }
 
     pub(crate) fn run(&self, mut binding: Binding<'_>) -> Result<(), String> {
@@ -130,17 +147,21 @@ impl Rule for TensorMetadata {
 
     fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
         selected
-            || matches!(
-                (candidate.operator, candidate.overload, candidate.variant),
-                ("dim" | "is_contiguous", "", None)
-                    | ("is_contiguous", "memory_format", Some("memory_format"))
-            )
+            && match candidate.operator {
+                "size" | "stride" => candidate.overload == "int",
+                "is_contiguous" if candidate.overload == "memory_format" => {
+                    candidate.variant == Some("memory_format")
+                }
+                _ => true,
+            }
     }
 
     fn matches(&self, binding: &Binding<'_>) -> bool {
-        binding.overload().is_empty()
-            && binding.variant().is_none()
-            && matches!(binding.operator(), "numel" | "dim" | "is_contiguous")
+        binding.variant().is_none()
+            && matches!(
+                (binding.operator(), binding.overload()),
+                ("numel" | "dim" | "is_contiguous", "") | ("size" | "stride", "int")
+            )
     }
 
     fn run(&self, binding: &mut Binding<'_>) -> Result<(), String> {
@@ -153,10 +174,70 @@ impl Rule for TensorMetadata {
                 binding.return_checked_usize();
                 "Returns the number of dimensions in the tensor."
             }
+            "size" => {
+                *binding.generated_name = "size_at".into();
+                "Returns the size along the given dimension."
+            }
+            "stride" => {
+                *binding.generated_name = "stride_at".into();
+                "Returns the stride along the given dimension."
+            }
             _ => "Returns whether the tensor is contiguous in the default memory format.",
         };
         binding.set_rust_doc(doc);
         Ok(())
+    }
+}
+
+struct CopyBindings;
+
+impl Rule for CopyBindings {
+    fn name(&self) -> &'static str {
+        "copy-bindings"
+    }
+
+    fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        // The base copy APIs are handwritten. The non-blocking variants keep their own names.
+        selected
+            && !(matches!(candidate.operator, "copy" | "copy_")
+                && candidate.overload.is_empty()
+                && candidate.variant.is_none())
+    }
+
+    fn matches(&self, binding: &Binding<'_>) -> bool {
+        binding.operator() == "clone"
+            && binding.overload().is_empty()
+            && binding.variant().is_none()
+    }
+
+    fn run(&self, binding: &mut Binding<'_>) -> Result<(), String> {
+        // The existing clone symbol is assigned to clone.out.
+        *binding.generated_name = "clone_tensor".into();
+        Ok(())
+    }
+}
+
+struct OutArguments;
+
+impl Rule for OutArguments {
+    fn name(&self) -> &'static str {
+        "out-arguments"
+    }
+
+    fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        // The base overload already exposes its optional generator.
+        selected
+            && (candidate.operator, candidate.overload, candidate.variant)
+                != ("bernoulli", "out", Some("generator"))
+    }
+
+    fn expose_default_argument(&self, candidate: &Candidate<'_>, parameter: &str) -> bool {
+        matches!(
+            (candidate.operator, candidate.overload, parameter),
+            ("multi_margin_loss", "out", "p" | "margin")
+                | ("arange", "start_out", "step")
+                | ("bernoulli", "out", "generator")
+        )
     }
 }
 

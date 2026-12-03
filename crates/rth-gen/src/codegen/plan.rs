@@ -9,29 +9,6 @@ use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
-const EXCLUDED_FUNCTIONS: &[&str] = &[
-    "multi_margin_loss_out",
-    "log_softmax_backward_data",
-    "softmax_backward_data",
-    "clone",
-    "copy",
-    "copy_",
-    "conv_transpose2d_backward_out",
-    "conv_transpose3d_backward_out",
-    "slow_conv_transpose2d_backward_out",
-    "slow_conv_transpose3d_backward_out",
-    "slow_conv3d_backward_out",
-    "backward",
-    "_amp_non_finite_check_and_unscale_",
-    "size",
-    "stride",
-    "bernoulli_out",
-    "nested_tensor",
-    "arange_out",
-    "dim",
-    "is_contiguous",
-];
-
 const NO_TENSOR_OPTIONS: &[&str] = &[
     "zeros_like",
     "empty_like",
@@ -110,6 +87,7 @@ fn variants(
                 operator: &declaration.operator_name,
                 overload: &declaration.overload_name,
                 variant: expanded,
+                generated_name: &mut operator.name,
                 function: &mut operator.function,
             })?;
         }
@@ -157,10 +135,7 @@ fn lower(
     if declaration.deprecated {
         return Err("deprecated declaration".into());
     }
-    let excluded = (EXCLUDED_FUNCTIONS.contains(&declaration.name.as_str())
-        && !(expanded == Some("non_blocking")
-            || expanded == Some("memory_format") && declaration.name == "clone"))
-        || EXCLUDED_PREFIXES.iter().any(|prefix| declaration.name.starts_with(prefix))
+    let excluded = EXCLUDED_PREFIXES.iter().any(|prefix| declaration.name.starts_with(prefix))
         || (![
             "_flash_attention_forward",
             "_cudnn_attention_forward",
@@ -249,7 +224,7 @@ fn lower(
         || matches!(expanded, Some("params" | "generator" | "alpha" | "value"));
     let mut arguments = Vec::new();
     for arg in declaration.arguments {
-        let default = arg.has_default;
+        let default = arg.has_default && !pipeline.expose_default_argument(&candidate, &arg.name);
         let cpp_type = arg.cpp_type.unwrap_or_else(|| arg.dynamic_type.clone());
         let ty = match BindingType::parse(&arg.dynamic_type, arg.is_nullable) {
             Some(ty)
@@ -419,9 +394,10 @@ pub(crate) fn functions_with_rules(
     for mut op in methods() {
         rules::verify(&op.function).map_err(|error| format!("{}: {error}", op.name))?;
         pipeline.run(Binding {
-            operator: &op.name,
-            overload: &op.overload,
+            operator: &op.dispatcher.0,
+            overload: &op.dispatcher.1,
             variant: None,
+            generated_name: &mut op.name,
             function: &mut op.function,
         })?;
         if pipeline.selection.is_some()
@@ -578,8 +554,8 @@ mod tests {
   arguments:
   - {name: setting, dynamic_type: "Unknown"}
   returns: []
-- name: clone
-  operator_name: clone
+- name: _th_example
+  operator_name: _th_example
   overload_name: ""
   deprecated: false
   method_of: [Tensor]
@@ -598,7 +574,9 @@ mod tests {
             "example\tRequired\tbase\tskipped\t\t\tunsupported required argument setting: Unknown"
         ));
         assert!(
-            report.contains("clone\t\tbase\tskipped\t\t\texcluded by operator selection policy")
+            report.contains(
+                "_th_example\t\tbase\tskipped\t\t\texcluded by operator selection policy"
+            )
         );
     }
 
