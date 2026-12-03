@@ -44,7 +44,8 @@ enum BoxGeometry {
 
 impl Sample {
     pub fn resize(&self, size: Size, mode: InterpolationMode, antialias: bool) -> Result<Self> {
-        let image = Image::new(f::resize_v2(self.image.tensor(), size, mode, antialias)?)?;
+        let image =
+            self.image.with_tensor(f::resize_v2(self.image.tensor(), size, mode, antialias)?)?;
         let [h, w] = self.canvas_size();
         let [oh, ow] = image.canvas_size();
         let scale = [ow as f64 / w as f64, oh as f64 / h as f64];
@@ -58,7 +59,7 @@ impl Sample {
 
     pub fn crop(&self, top: i64, left: i64, height: i64, width: i64) -> Result<Self> {
         let crop = |img: &Tensor| f::crop(img, top, left, height, width);
-        let image = Image::new(crop(self.image.tensor())?)?;
+        let image = self.image.with_tensor(crop(self.image.tensor())?)?;
         self.geometry(
             image,
             crop,
@@ -87,7 +88,7 @@ impl Sample {
         mode: PaddingMode,
         mask_fill: f64,
     ) -> Result<Self> {
-        let image = Image::new(f::pad(self.image.tensor(), padding, mode)?)?;
+        let image = self.image.with_tensor(f::pad(self.image.tensor(), padding, mode)?)?;
         let mask_mode = match mode {
             PaddingMode::Constant(_) => PaddingMode::Constant(mask_fill),
             mode => mode,
@@ -110,7 +111,7 @@ impl Sample {
 
     fn flip(&self, axis: usize, dim: i64) -> Result<Self> {
         let flip = |img: &Tensor| img.f_flip([dim]);
-        let image = Image::new(flip(self.image.tensor())?)?;
+        let image = self.image.with_tensor(flip(self.image.tensor())?)?;
         let extent = self.canvas_size()[1 - axis];
         self.geometry(
             image,
@@ -157,7 +158,8 @@ impl Sample {
         mode: InterpolationMode,
         fill: Option<&[f64]>,
     ) -> Result<Self> {
-        let image = Image::new(f::warp(self.image.tensor(), matrix, output, mode, fill)?)?;
+        let image =
+            self.image.with_tensor(f::warp(self.image.tensor(), matrix, output, mode, fill)?)?;
         let [[a, b, x], [c, d, y]] = matrix;
         let det = a * d - b * c;
         if !det.is_finite() || det == 0.0 {
@@ -190,7 +192,7 @@ impl Sample {
     ) -> Result<Self> {
         let coefficients = f::perspective_coefficients(start, end)?;
         let canvas = self.canvas_size();
-        let image = Image::new(f::perspective_warp(
+        let image = self.image.with_tensor(f::perspective_warp(
             self.image.tensor(),
             coefficients,
             canvas,
@@ -225,7 +227,12 @@ impl Sample {
     ) -> Result<Self> {
         use super::random_geometry::elastic_transform;
 
-        let image = Image::new(elastic_transform(self.image.tensor(), displacement, mode, fill)?)?;
+        let image = self.image.with_tensor(elastic_transform(
+            self.image.tensor(),
+            displacement,
+            mode,
+            fill,
+        )?)?;
         let [h, w] = self.canvas_size();
         self.geometry(
             image,

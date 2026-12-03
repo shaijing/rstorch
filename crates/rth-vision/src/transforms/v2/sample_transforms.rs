@@ -138,7 +138,7 @@ macro_rules! typed_spatial_transforms {
         $(
             impl Transform<crate::tv_tensors::Image> for super::$name {
                 fn apply_with_rng(&self, input: &crate::tv_tensors::Image, rng: &mut dyn RngCore) -> Result<crate::tv_tensors::Image> {
-                    crate::tv_tensors::Image::new(self.apply_with_rng(input.tensor(), rng)?)
+                    input.with_tensor(self.apply_with_rng(input.tensor(), rng)?)
                 }
             }
 

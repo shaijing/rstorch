@@ -4,16 +4,21 @@ use super::{
 use crate::tv_tensors::{BoundingBoxes, Image, KeyPoints, Mask, Video};
 
 /// Converts a decoded image directly to a typed CHW image tensor.
-pub fn to_typed_image(img: &DynamicImage) -> Result<Image> {
-    Image::new(to_image(img)?)
+pub fn to_typed_image(img: &(impl f::PillowSource + ?Sized)) -> Result<Image> {
+    let tensor = to_image(img)?;
+    if img.is_unsigned_16bit() {
+        Image::from_unsigned16(tensor)
+    } else {
+        Image::new(tensor)
+    }
 }
 
 /// Wraps decoded images or tensors with image metadata.
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ToTypedImage;
 
-impl Transform<DynamicImage, Image> for ToTypedImage {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<Image> {
+impl<T: f::PillowSource> Transform<T, Image> for ToTypedImage {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Image> {
         to_typed_image(img)
     }
 }
@@ -64,7 +69,33 @@ macro_rules! convert_typed_image {
     )+};
 }
 
-convert_typed_image!(Image, Video);
+convert_typed_image!(Video);
+
+fn convert_image_dtype(image: &Image, dtype: rth::Kind, scale: bool) -> Result<Tensor> {
+    if image.is_unsigned_16bit() {
+        f::to_unsigned16_dtype(image.tensor(), dtype, scale)
+    } else {
+        f::to_dtype(image.tensor(), dtype, scale)
+    }
+}
+
+impl Transform<Image> for ToDtype {
+    fn apply_with_rng(&self, image: &Image, _: &mut dyn RngCore) -> Result<Image> {
+        image.with_tensor(convert_image_dtype(image, self.dtype, self.scale)?)
+    }
+}
+
+impl Transform<Image> for Rgb {
+    fn apply_with_rng(&self, image: &Image, _: &mut dyn RngCore) -> Result<Image> {
+        image.with_tensor(f::rgb(image.tensor())?)
+    }
+}
+
+impl Transform<Image, f::PillowImage> for super::ToPillowImage<'_> {
+    fn apply_with_rng(&self, img: &Image, _: &mut dyn RngCore) -> Result<f::PillowImage> {
+        f::to_pillow_image(img.tensor(), self.mode)
+    }
+}
 
 impl Transform<Image, DynamicImage> for ToPilImage {
     fn apply_with_rng(&self, img: &Image, _: &mut dyn RngCore) -> Result<DynamicImage> {
@@ -78,7 +109,7 @@ impl Transform<crate::tv_tensors::Sample> for ToDtype {
         sample: &crate::tv_tensors::Sample,
         _: &mut dyn RngCore,
     ) -> Result<crate::tv_tensors::Sample> {
-        sample.map_image(|image| f::to_dtype(image, self.dtype, self.scale))
+        sample.map_image(|_| convert_image_dtype(sample.image(), self.dtype, self.scale))
     }
 }
 

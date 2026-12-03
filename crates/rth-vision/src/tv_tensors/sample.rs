@@ -118,7 +118,7 @@ impl Sample {
 
     /// Applies a photometric or dtype transform without moving annotations.
     pub fn map_image(&self, transform: impl FnOnce(&Tensor) -> Result<Tensor>) -> Result<Self> {
-        let image = Image::new(transform(self.image.tensor())?)?;
+        let image = self.image.with_tensor(transform(self.image.tensor())?)?;
         self.check_canvas(image.canvas_size())?;
         Ok(Self { image, ..self.shallow_clone() })
     }

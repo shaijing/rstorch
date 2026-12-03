@@ -2,8 +2,10 @@
 mod codecs;
 mod heif;
 mod orientation;
+mod pillow;
 
 pub use codecs::*;
+pub use pillow::{decode_pillow_image, read_pillow_image};
 
 use std::io;
 use std::path::Path;

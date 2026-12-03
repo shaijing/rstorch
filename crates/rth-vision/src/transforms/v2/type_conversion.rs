@@ -5,15 +5,15 @@ use rth::{Kind, Result, Tensor};
 use crate::transforms::{functional as f, Transform};
 
 /// Converts a decoded image to CHW without scaling its values.
-pub fn to_image(img: &DynamicImage) -> Result<Tensor> {
+pub fn to_image(img: &(impl f::PillowSource + ?Sized)) -> Result<Tensor> {
     f::pil_to_tensor(img)?.f_contiguous()
 }
 
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ToImage;
 
-impl Transform<DynamicImage, Tensor> for ToImage {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+impl<T: f::PillowSource> Transform<T, Tensor> for ToImage {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
         to_image(img)
     }
 }
@@ -40,6 +40,24 @@ impl ToDtype {
 impl Transform for ToDtype {
     fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
         f::to_dtype(img, self.dtype, self.scale)
+    }
+}
+
+impl<T: f::PillowSource> Transform<T, Tensor> for ToDtype {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+        f::to_decoded_dtype(img, self.dtype, self.scale)
+    }
+}
+
+/// Converts a tensor to the selected Pillow mode, including indexed and grayscale modes.
+#[derive(Debug, Clone, Copy)]
+pub struct ToPillowImage<'a> {
+    pub mode: f::PillowMode<'a>,
+}
+
+impl Transform<Tensor, f::PillowImage> for ToPillowImage<'_> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<f::PillowImage> {
+        f::to_pillow_image(img, self.mode)
     }
 }
 

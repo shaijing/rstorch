@@ -102,6 +102,12 @@ impl ImageClone for DynamicImage {
     }
 }
 
+impl ImageClone for f::PillowImage {
+    fn clone_image(&self) -> Self {
+        self.clone()
+    }
+}
+
 #[derive(Debug, Clone, Copy)]
 pub struct Resize {
     pub size: Size,
@@ -172,8 +178,8 @@ impl Transform<DynamicImage> for Pad {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct ToTensor;
 
-impl Transform<DynamicImage, Tensor> for ToTensor {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+impl<T: f::PillowSource> Transform<T, Tensor> for ToTensor {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
         f::to_tensor(img)
     }
 }
@@ -181,8 +187,8 @@ impl Transform<DynamicImage, Tensor> for ToTensor {
 #[derive(Debug, Default, Clone, Copy)]
 pub struct PilToTensor;
 
-impl Transform<DynamicImage, Tensor> for PilToTensor {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+impl<T: f::PillowSource> Transform<T, Tensor> for PilToTensor {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
         f::pil_to_tensor(img)
     }
 }

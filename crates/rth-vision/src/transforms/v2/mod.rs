@@ -27,7 +27,7 @@ pub use random_geometry::{
 };
 pub use temporal::UniformTemporalSubsample;
 pub use type_conversion::{
-    Rgb, ToDtype, ToImage, ToPILImage, ToPilImage, ToPureTensor, ToTypedImage, RGB,
+    Rgb, ToDtype, ToImage, ToPILImage, ToPilImage, ToPillowImage, ToPureTensor, ToTypedImage, RGB,
 };
 
 pub use super::{

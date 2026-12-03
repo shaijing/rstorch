@@ -43,10 +43,26 @@ fn unsigned_sixteen_bit_conversion_preserves_all_samples() -> rth::Result<()> {
     assert_eq!(tensor.f_kind()?, Kind::Int);
     assert_eq!(Vec::<i32>::try_from(tensor.reshape([-1]))?, [32768, 65535, 2, 4096]);
     assert_eq!(f::to_pil_image(&tensor, None)?.into_luma16().into_raw(), [32768, 65535, 2, 4096]);
-    let legacy = f::to_tensor(&image)?;
-    assert_eq!(legacy.f_kind()?, Kind::Int16);
-    assert_eq!(Vec::<i16>::try_from(legacy.reshape([-1]))?, [-32768, -1, 2, 4096]);
-    assert_eq!(f::to_pil_image(&legacy, None)?.into_luma16().into_raw(), [32768, 65535, 2, 4096]);
+    assert!(f::to_tensor(&image)?.equal(&tensor));
+    let scaled = f::to_decoded_dtype(&image, Kind::Float, true)?;
+    assert_eq!(
+        Vec::<f32>::try_from(scaled.reshape([-1]))?,
+        [32768. / 65535., 1., 2. / 65535., 4096. / 65535.]
+    );
+    let half = f::to_unsigned16_dtype(&tensor, Kind::Half, true)?;
+    assert_eq!(half.double_value(&[0, 0, 1]), 1.);
+    let wrapped = f::PillowImage::from(image.clone());
+    let dtype = rth_vision::transforms::v2::ToDtype::new(Kind::Float, true);
+    assert!(dtype.apply(&wrapped)?.equal(&scaled));
+    assert!(rth_vision::transforms::presets::ObjectDetection.apply(&wrapped)?.equal(&scaled));
+    let typed = rth_vision::transforms::v2::ToTypedImage.apply(&wrapped)?;
+    assert!(typed.is_unsigned_16bit());
+    let converted = dtype.apply(&typed)?;
+    assert!(converted.tensor().equal(&scaled));
+    assert!(!converted.is_unsigned_16bit());
+    let sample = rth_vision::tv_tensors::Sample::new(typed).crop(0, 1, 2, 1)?;
+    let converted = dtype.apply(&sample)?;
+    assert!(converted.image().tensor().equal(&scaled.narrow(2, 1, 1)));
     let crop = f::pil::crop(&image, 0, 1, 2, 1)?.into_luma16().into_raw();
     assert_eq!(crop, [65535, 4096]);
     assert!(f::to_pil_image(&Tensor::from_slice(&[65536i32]).view([1, 1]), None).is_err());

@@ -13,14 +13,8 @@ fn float_image(input: &Tensor) -> Result<Tensor> {
     f::convert_image_dtype(input, Kind::Float)
 }
 
-fn float_decoded(input: &DynamicImage) -> Result<Tensor> {
-    let tensor = f::pil_to_tensor(input)?;
-    if tensor.f_kind()? == Kind::Int {
-        // The decoded backend uses Int32 to store unsigned 16-bit samples.
-        tensor.f_to_kind(Kind::Float)?.f_div_scalar(65535.0)
-    } else {
-        float_image(&tensor)
-    }
+fn float_decoded(input: &impl f::PillowSource) -> Result<Tensor> {
+    f::to_decoded_dtype(input, Kind::Float, true)
 }
 
 fn normalize(input: &Tensor, mean: &[f64], std: &[f64]) -> Result<Tensor> {
@@ -36,8 +30,8 @@ impl Transform for ObjectDetection {
     }
 }
 
-impl Transform<DynamicImage, Tensor> for ObjectDetection {
-    fn apply_with_rng(&self, input: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+impl<T: f::PillowSource> Transform<T, Tensor> for ObjectDetection {
+    fn apply_with_rng(&self, input: &T, _: &mut dyn RngCore) -> Result<Tensor> {
         float_decoded(input)
     }
 }

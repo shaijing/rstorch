@@ -70,12 +70,67 @@ macro_rules! spatial_tensor {
     };
 }
 
-spatial_tensor!(
-    /// An image tensor of shape `[..., C, H, W]`.
-    Image,
-    3,
-    |shape: &[i64]| shape[shape.len() - 3] > 0
-);
+/// An image tensor of shape `[..., C, H, W]`.
+#[derive(Debug)]
+pub struct Image {
+    tensor: Tensor,
+    canvas: [i64; 2],
+    unsigned16: bool,
+}
+
+impl Image {
+    pub fn new(tensor: Tensor) -> Result<Self> {
+        let canvas = spatial_size(&tensor, 3)?;
+        let shape = tensor.size();
+        if shape[shape.len() - 3] <= 0 {
+            return Err(invalid("image channels must be nonempty"));
+        }
+        Ok(Self { tensor, canvas, unsigned16: false })
+    }
+
+    /// Wraps an Int32 image carrying unsigned 16-bit samples in the range 0–65535.
+    pub fn from_unsigned16(tensor: Tensor) -> Result<Self> {
+        if tensor.f_kind()? != Kind::Int {
+            return Err(invalid("unsigned 16-bit image samples require Int32 storage"));
+        }
+        let mut image = Self::new(tensor)?;
+        image.unsigned16 = true;
+        Ok(image)
+    }
+
+    /// Indicates that these Int32 values represent unsigned 16-bit samples.
+    pub fn is_unsigned_16bit(&self) -> bool {
+        self.unsigned16
+    }
+
+    pub fn tensor(&self) -> &Tensor {
+        &self.tensor
+    }
+
+    pub fn into_tensor(self) -> Tensor {
+        self.tensor
+    }
+
+    /// Spatial size in height, width order.
+    pub fn canvas_size(&self) -> [i64; 2] {
+        self.canvas
+    }
+
+    pub fn shallow_clone(&self) -> Self {
+        Self {
+            tensor: self.tensor.shallow_clone(),
+            canvas: self.canvas,
+            unsigned16: self.unsigned16,
+        }
+    }
+
+    pub(crate) fn with_tensor(&self, tensor: Tensor) -> Result<Self> {
+        let mut image = Self::new(tensor)?;
+        image.unsigned16 = self.unsigned16 && image.tensor.f_kind()? == Kind::Int;
+        Ok(image)
+    }
+}
+
 spatial_tensor!(
     /// A video tensor of shape `[..., T, C, H, W]`.
     Video,

@@ -3,11 +3,13 @@
 mod color;
 mod geometry;
 pub mod pil;
+mod pillow_image;
 mod type_conversion;
 mod warp;
 
 pub use color::*;
 pub use geometry::*;
+pub use pillow_image::*;
 pub use type_conversion::*;
 pub use warp::*;
 

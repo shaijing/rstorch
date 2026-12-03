@@ -10,7 +10,9 @@ mod transforms;
 pub mod v2;
 
 pub use crate::compose;
-pub use functional::{InterpolationMode, PaddingMode, PilImageMode, Size};
+pub use functional::{
+    InterpolationMode, PaddingMode, PaletteImage, PilImageMode, PillowImage, PillowMode, Size,
+};
 pub use transforms::*;
 
 pub use v2::{
@@ -18,7 +20,7 @@ pub use v2::{
     RandomChoice, RandomEqualize, RandomInvert, RandomOrder, RandomPosterize, RandomSolarize,
     TrivialAugmentWide,
 };
-pub use v2::{ToPILImage, ToPilImage};
+pub use v2::{ToPILImage, ToPilImage, ToPillowImage};
 
 /// Creates a [Compose] from transforms that operate on the same image type.
 ///
