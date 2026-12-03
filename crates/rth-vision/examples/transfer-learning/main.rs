@@ -5,7 +5,7 @@
 // https://github.com/LaurentMazare/tch-rs/releases/download/untagged-eb220e5c19f9bb250bd1/resnet18.ot
 use anyhow::{bail, Result};
 use rth::nn::{self, OptimizerConfig};
-use rth_vision::{imagenet, resnet};
+use rth_vision::{datasets::imagenet, models::resnet};
 
 pub fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().collect();

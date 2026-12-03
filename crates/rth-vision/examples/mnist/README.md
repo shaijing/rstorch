@@ -13,7 +13,7 @@ when training the model.  Test images and labels are used to estimate the
 validation error.
 
 ```rust
-let m = rth_vision::mnist::load_dir("data").unwrap();
+let m = rth_vision::datasets::mnist::load_dir("data").unwrap();
 ```
 
 After that two tensors are initialized to hold the weights and biases for the

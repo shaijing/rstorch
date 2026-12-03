@@ -72,7 +72,7 @@ fn image_matrix(imgs: &Tensor, sz: i64) -> Result<Tensor> {
 
 pub fn main() -> Result<()> {
     let device = rth::Device::cuda_if_available();
-    let m = rth_vision::mnist::load_dir("data")?;
+    let m = rth_vision::datasets::mnist::load_dir("data")?;
     let vs = nn::VarStore::new(device);
     let vae = Vae::new(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-3)?;
@@ -89,7 +89,7 @@ pub fn main() -> Result<()> {
         println!("Epoch: {}, loss: {}", epoch, train_loss / samples);
         let s = Tensor::randn([64, 20], rth::kind::FLOAT_CPU).to(device);
         let s = vae.decode(&s).to(rth::Device::Cpu).view([64, 1, 28, 28]);
-        rth_vision::image::save(&image_matrix(&s, 8)?, format!("s_{epoch}.png"))?
+        rth_vision::io::image::save(&image_matrix(&s, 8)?, format!("s_{epoch}.png"))?
     }
     Ok(())
 }

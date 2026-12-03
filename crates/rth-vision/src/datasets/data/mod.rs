@@ -1,7 +1,7 @@
 //! Indexed datasets, samplers, and batched data loading.
 //!
 //! ```
-//! use rth_vision::data::{DataLoader, RandomSampler, collate_vec};
+//! use rth_vision::datasets::{data::{DataLoader, collate_vec}, samplers::RandomSampler};
 //!
 //! # fn main() -> rth::Result<()> {
 //! let loader = DataLoader::new(vec![10, 20, 30, 40], 2, collate_vec)?
@@ -15,10 +15,8 @@
 //! ```
 
 mod loader;
-mod sampler;
 
 pub use loader::{DataLoader, DataLoaderIter};
-pub use sampler::{RandomSampler, Sampler, SequentialSampler};
 
 use std::io;
 use std::sync::Mutex;

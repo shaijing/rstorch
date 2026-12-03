@@ -26,7 +26,7 @@ mod darknet;
 use anyhow::{ensure, Result};
 use rth::nn::ModuleT;
 use rth::Tensor;
-use rth_vision::image;
+use rth_vision::io::image;
 const CONFIG_NAME: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/examples/yolo/yolo-v3.cfg");
 const CONFIDENCE_THRESHOLD: f64 = 0.5;
 const NMS_THRESHOLD: f64 = 0.4;

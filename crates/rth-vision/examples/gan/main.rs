@@ -81,7 +81,7 @@ pub fn main() -> Result<()> {
         [_, d] => d.to_owned(),
         _ => bail!("usage: main image-dataset-dir"),
     };
-    let images = rth_vision::image::load_dir(image_dir, IMG_SIZE, IMG_SIZE)?;
+    let images = rth_vision::io::image::load_dir(image_dir, IMG_SIZE, IMG_SIZE)?;
     println!("loaded dataset: {images:?}");
     let train_size = images.size()[0];
 
@@ -137,7 +137,7 @@ pub fn main() -> Result<()> {
                 .apply_t(&generator, true)
                 .view([-1, 3, IMG_SIZE, IMG_SIZE])
                 .to_device(Device::Cpu);
-            rth_vision::image::save(&image_matrix(&imgs, 4)?, format!("relout{index}.png"))?
+            rth_vision::io::image::save(&image_matrix(&imgs, 4)?, format!("relout{index}.png"))?
         }
         if index % 100 == 0 {
             println!("{index}")

@@ -35,7 +35,7 @@ impl nn::ModuleT for Net {
 }
 
 fn main() -> Result<()> {
-    let m = rth_vision::mnist::load_dir("data")?;
+    let m = rth_vision::datasets::mnist::load_dir("data")?;
     let mut vs = nn::VarStore::new(Device::cuda_if_available());
     let net = Net::new(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-4)?;

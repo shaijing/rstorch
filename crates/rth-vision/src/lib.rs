@@ -1,34 +1,6 @@
-//! Computer vision models, datasets, and image utilities for rstorch.
-pub mod data;
+//! Computer vision models, datasets, transforms, and image I/O for rstorch.
 
-pub mod dataset;
-
-pub mod image;
-
-pub mod mnist;
-
-pub mod cifar;
-
-pub mod alexnet;
-
-pub mod inception;
-
-pub mod resnet;
-
-pub mod densenet;
-
-pub mod vgg;
-
-pub mod squeezenet;
-
-pub mod mobilenet;
-
-pub mod imagenet;
-
-pub mod efficientnet;
-
-pub mod convmixer;
-
-pub mod dinov2;
-
-mod native_image;
+pub mod datasets;
+pub mod io;
+pub mod models;
+pub mod transforms;

@@ -1,3 +1,5 @@
+//! Index samplers for vision data loaders.
+
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
 use rand::SeedableRng;

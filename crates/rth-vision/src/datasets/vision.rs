@@ -14,16 +14,16 @@ pub struct Dataset {
 
 impl Dataset {
     /// Adapts the training split for use with the generic data loader.
-    pub fn train_dataset(&self) -> rth::Result<crate::data::TensorDataset> {
-        crate::data::TensorDataset::new(
+    pub fn train_dataset(&self) -> rth::Result<super::data::TensorDataset> {
+        super::data::TensorDataset::new(
             self.train_images.shallow_clone(),
             self.train_labels.shallow_clone(),
         )
     }
 
     /// Adapts the test split for use with the generic data loader.
-    pub fn test_dataset(&self) -> rth::Result<crate::data::TensorDataset> {
-        crate::data::TensorDataset::new(
+    pub fn test_dataset(&self) -> rth::Result<super::data::TensorDataset> {
+        super::data::TensorDataset::new(
             self.test_images.shallow_clone(),
             self.test_labels.shallow_clone(),
         )

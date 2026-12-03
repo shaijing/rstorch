@@ -7,7 +7,7 @@ const IMAGE_DIM: i64 = 784;
 const LABELS: i64 = 10;
 
 pub fn run() -> Result<()> {
-    let m = rth_vision::mnist::load_dir("data")?;
+    let m = rth_vision::datasets::mnist::load_dir("data")?;
     println!("train-images: {:?}", m.train_images.size());
     println!("train-labels: {:?}", m.train_labels.size());
     println!("test-images: {:?}", m.test_images.size());

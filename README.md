@@ -15,7 +15,7 @@ The original code generation rules for the C API on top of LibTorch come from
   [PyTorch frontend map](crates/rth/FRONTEND.md) for module locations and coverage gaps.
 - `crates/rth-vision` contains computer vision models, datasets, and image utilities
   corresponding to torchvision. Add `rth-vision` as a dependency and import its
-  modules through `rth_vision`, for example `rth_vision::resnet`.
+  modules through `rth_vision`, for example `rth_vision::models::resnet`.
 - `crates/rth-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
 - `crates/rth-pyo3` contains the PyO3 integration.
 
@@ -220,7 +220,7 @@ fn net(vs: &nn::Path) -> impl Module {
 }
 
 pub fn run() -> Result<()> {
-    let m = rth_vision::mnist::load_dir("data")?;
+    let m = rth_vision::datasets::mnist::load_dir("data")?;
     let vs = nn::VarStore::new(Device::Cpu);
     let net = net(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-3)?;
@@ -268,7 +268,7 @@ This should print the top 5 imagenet categories for the image. The code for this
     let vs = rth::nn::VarStore::new(rth::Device::Cpu);
 
     // Then the model is built on this variable store, and the weights are loaded.
-    let resnet18 = rth_vision::resnet::resnet18(&vs.root(), imagenet::CLASS_COUNT);
+    let resnet18 = rth_vision::models::resnet::resnet18(&vs.root(), imagenet::CLASS_COUNT);
     vs.load(weight_file)?;
 
     // Apply the forward pass of the model to get the logits and convert them

@@ -1,0 +1,157 @@
+//! Utility functions to manipulate images.
+use std::io;
+use std::path::Path;
+
+use rth::{Device, Kind, RthError, Tensor};
+
+use crate::transforms::functional::{pil, pil_to_tensor, InterpolationMode, Size};
+
+fn codec_error(error: ::image::ImageError) -> RthError {
+    match error {
+        ::image::ImageError::IoError(error) => error.into(),
+        error => RthError::FileFormat(error.to_string()),
+    }
+}
+
+pub(crate) fn decode(path: &Path) -> rth::Result<::image::DynamicImage> {
+    ::image::io::Reader::open(path)?.with_guessed_format()?.decode().map_err(codec_error)
+}
+
+fn decoded_rgb(img: ::image::DynamicImage) -> rth::Result<Tensor> {
+    pil_to_tensor(&::image::DynamicImage::ImageRgb8(img.into_rgb8()))
+}
+
+fn as_image(t: &Tensor) -> rth::Result<::image::DynamicImage> {
+    let [channels, height, width] = t.size()[..] else {
+        return Err(RthError::Shape("expected a CHW image tensor".into()));
+    };
+    let dimension = |n| {
+        u32::try_from(n)
+            .ok()
+            .filter(|&n| n > 0)
+            .ok_or_else(|| RthError::Shape("image dimensions must be positive and fit u32".into()))
+    };
+    let (width, height) = (dimension(width)?, dimension(height)?);
+    if !(1..=4).contains(&channels) {
+        return Err(RthError::Shape("expected one to four image channels".into()));
+    }
+    let pixels =
+        t.f_to_device(Device::Cpu)?.f_to_kind(Kind::Uint8)?.f_permute([1, 2, 0])?.f_contiguous()?;
+    let mut bytes = vec![0; pixels.numel()];
+    let len = bytes.len();
+    pixels.f_copy_data_u8(&mut bytes, len)?;
+    pil::from_raw(width, height, channels as usize, bytes)
+}
+
+/// Loads an image from a file as a CHW RGB byte tensor.
+pub fn load<T: AsRef<Path>>(path: T) -> rth::Result<Tensor> {
+    decoded_rgb(decode(path.as_ref())?)
+}
+
+/// Loads an image from memory as a CHW RGB byte tensor.
+pub fn load_from_memory(img_data: &[u8]) -> rth::Result<Tensor> {
+    decoded_rgb(::image::load_from_memory(img_data).map_err(codec_error)?)
+}
+
+/// Saves a CHW image or a singleton NCHW batch as an 8-bit image.
+pub fn save<T: AsRef<Path>>(t: &Tensor, path: T) -> rth::Result<()> {
+    let path = path.as_ref();
+    let tensor = if matches!(t.size().as_slice(), [1, _, _, _]) {
+        t.f_squeeze_dim(0)?
+    } else {
+        t.shallow_clone()
+    };
+    let image = as_image(&tensor)?;
+    let extension = path.extension().and_then(|ext| ext.to_str());
+    match extension.map(str::to_ascii_lowercase).as_deref() {
+        Some("jpg" | "jpeg") => {
+            let file = std::fs::File::create(path)?;
+            ::image::codecs::jpeg::JpegEncoder::new_with_quality(file, 90)
+                .encode_image(&image.into_rgb8())
+                .map_err(codec_error)
+        }
+        Some("bmp") => image.save_with_format(path, ::image::ImageFormat::Bmp).map_err(codec_error),
+        Some("tga") => image.save_with_format(path, ::image::ImageFormat::Tga).map_err(codec_error),
+        _ => image.save_with_format(path, ::image::ImageFormat::Png).map_err(codec_error),
+    }
+}
+
+/// Resizes a CHW image as an 8-bit CPU tensor using Pillow-style bilinear interpolation.
+pub fn resize(t: &Tensor, out_w: i64, out_h: i64) -> rth::Result<Tensor> {
+    pil_to_tensor(&pil::resize(
+        &as_image(t)?,
+        Size::exact(out_h, out_w),
+        InterpolationMode::Bilinear,
+    )?)
+}
+
+/// Resizes an HWC image and returns a center-cropped CHW image.
+pub fn resize_preserve_aspect_ratio_hwc(t: &Tensor, out_w: i64, out_h: i64) -> rth::Result<Tensor> {
+    resize_preserve_aspect_ratio(&t.f_permute([2, 0, 1])?, out_w, out_h)
+}
+
+fn cover(img: &::image::DynamicImage, width: i64, height: i64) -> rth::Result<Tensor> {
+    if width <= 0 || height <= 0 || img.width() == 0 || img.height() == 0 {
+        return Err(RthError::Shape("image and output dimensions must be positive".into()));
+    }
+    let w = i128::from(img.width());
+    let h = i128::from(img.height());
+    let resize_w = i64::try_from(i128::from(height) * w / h).unwrap_or(i64::MAX).max(width);
+    let resize_h = i64::try_from(i128::from(width) * h / w).unwrap_or(i64::MAX).max(height);
+    let img = pil::resize(img, Size::exact(resize_h, resize_w), InterpolationMode::Bilinear)?;
+    pil_to_tensor(&pil::crop(&img, (resize_h - height) / 2, (resize_w - width) / 2, height, width)?)
+}
+
+/// Resizes a CHW image, preserving the aspect ratio by taking a center crop.
+pub fn resize_preserve_aspect_ratio(t: &Tensor, out_w: i64, out_h: i64) -> rth::Result<Tensor> {
+    cover(&as_image(t)?, out_w, out_h)
+}
+
+/// Loads an RGB image, resizes it and takes a center crop.
+pub fn load_and_resize<T: AsRef<Path>>(path: T, out_w: i64, out_h: i64) -> rth::Result<Tensor> {
+    let img = ::image::DynamicImage::ImageRgb8(decode(path.as_ref())?.into_rgb8());
+    cover(&img, out_w, out_h)
+}
+
+/// Decodes an RGB image from memory, resizes it and takes a center crop.
+pub fn load_and_resize_from_memory(img_data: &[u8], out_w: i64, out_h: i64) -> rth::Result<Tensor> {
+    let img = ::image::load_from_memory(img_data).map_err(codec_error)?;
+    cover(&::image::DynamicImage::ImageRgb8(img.into_rgb8()), out_w, out_h)
+}
+
+fn visit_dirs(dir: &Path, files: &mut Vec<std::fs::DirEntry>) -> Result<(), RthError> {
+    if dir.is_dir() {
+        for entry in std::fs::read_dir(dir)? {
+            let entry = entry?;
+            let path = entry.path();
+            if path.is_dir() {
+                visit_dirs(&path, files)?;
+            } else if entry
+                .file_name()
+                .to_str()
+                .is_some_and(|s| s.ends_with(".png") || s.ends_with(".jpg"))
+            {
+                files.push(entry);
+            }
+        }
+    }
+    Ok(())
+}
+
+/// Loads all the images in a directory.
+pub fn load_dir<T: AsRef<Path>>(path: T, out_w: i64, out_h: i64) -> Result<Tensor, RthError> {
+    let mut files: Vec<std::fs::DirEntry> = vec![];
+    visit_dirs(path.as_ref(), &mut files)?;
+    if files.is_empty() {
+        return Err(RthError::Io(io::Error::new(
+            io::ErrorKind::NotFound,
+            format!("no image found in {:?}", path.as_ref(),),
+        )));
+    }
+    let v: Vec<_> = files
+        .iter()
+        // Silently discard image errors.
+        .filter_map(|x| load_and_resize(x.path(), out_w, out_h).ok())
+        .collect();
+    Tensor::f_stack(&v, 0)
+}

@@ -1065,6 +1065,7 @@ name = "rth-vision"
 version = "0.26.0"
 dependencies = [
  "anyhow",
+ "image",
  "lazy_static",
  "rand",
  "regex",

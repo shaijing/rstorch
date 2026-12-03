@@ -15,7 +15,7 @@ fn net(vs: &nn::Path) -> impl Module + use<> {
 }
 
 pub fn run() -> Result<()> {
-    let m = rth_vision::mnist::load_dir("data")?;
+    let m = rth_vision::datasets::mnist::load_dir("data")?;
     let vs = nn::VarStore::new(Device::Cpu);
     let net = net(&vs.root());
     let mut opt = nn::Adam::default().build(&vs, 1e-3)?;

@@ -2,7 +2,7 @@
 // Python JIT API.
 // See https://pytorch.org/tutorials/advanced/cpp_export.html for more details.
 use anyhow::{bail, Result};
-use rth_vision::imagenet;
+use rth_vision::datasets::imagenet;
 
 pub fn main() -> Result<()> {
     let args: Vec<_> = std::env::args().collect();

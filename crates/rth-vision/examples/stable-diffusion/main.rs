@@ -2504,7 +2504,7 @@ fn main() -> anyhow::Result<()> {
         let image = vae.decode(&(&latents / 0.18215));
         let image = (image / 2 + 0.5).clamp(0., 1.).to_device(Device::Cpu);
         let image = (image * 255.).to_kind(Kind::Uint8);
-        rth_vision::image::save(&image, format!("sd_{timestep_index}.png"))?
+        rth_vision::io::image::save(&image, format!("sd_{timestep_index}.png"))?
     }
 
     drop(no_grad_guard);

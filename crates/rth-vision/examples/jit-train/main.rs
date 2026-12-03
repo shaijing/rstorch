@@ -2,7 +2,7 @@ use anyhow::Result;
 use rth::nn::{Adam, ModuleT, OptimizerConfig, VarStore};
 use rth::TrainableCModule;
 use rth::{CModule, Device};
-use rth_vision::dataset::Dataset;
+use rth_vision::datasets::vision::Dataset;
 
 fn train_and_save_model(dataset: &Dataset, device: Device) -> Result<()> {
     let vs = VarStore::new(device);
@@ -44,7 +44,7 @@ fn load_trained_and_test_acc(dataset: &Dataset, device: Device) -> Result<()> {
 }
 
 fn main() -> Result<()> {
-    let dataset = rth_vision::mnist::load_dir("data")?;
+    let dataset = rth_vision::datasets::mnist::load_dir("data")?;
     let dataset = Dataset {
         train_images: dataset.train_images.view([-1, 1, 28, 28]),
         test_images: dataset.test_images.view([-1, 1, 28, 28]),

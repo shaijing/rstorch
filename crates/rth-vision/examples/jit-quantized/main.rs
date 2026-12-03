@@ -4,7 +4,7 @@
 // https://pytorch.org/docs/stable/quantization.html for more details.
 use anyhow::{bail, Result};
 use std::time::SystemTime;
-use rth_vision::imagenet;
+use rth_vision::datasets::imagenet;
 
 const NRUNS: i32 = 10;
 

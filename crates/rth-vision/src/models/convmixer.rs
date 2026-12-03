@@ -7,7 +7,7 @@ use rth::nn;
 fn block(p: nn::Path, dim: i64, kernel_size: i64) -> impl nn::ModuleT + use<> {
     let conv2d_cfg = nn::ConvConfig { groups: dim, ..Default::default() };
     let p_fn = &(&p / "0") / "fn";
-    let conv1 = crate::efficientnet::conv2d_same(&p_fn / "0", dim, dim, kernel_size, conv2d_cfg);
+    let conv1 = super::efficientnet::conv2d_same(&p_fn / "0", dim, dim, kernel_size, conv2d_cfg);
     let bn1 = nn::batch_norm2d(&p_fn / "2", dim, Default::default());
     let conv2 = nn::conv2d(&p / "1", dim, dim, 1, Default::default());
     let bn2 = nn::batch_norm2d(&p / "3", dim, Default::default());

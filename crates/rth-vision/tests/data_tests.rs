@@ -2,8 +2,9 @@ use std::collections::HashSet;
 use std::thread;
 
 use rth::Tensor;
-use rth_vision::data::{
-    collate_tensor_pair, collate_vec, DataLoader, Dataset, RandomSampler, Sampler,
+use rth_vision::datasets::{
+    data::{collate_tensor_pair, collate_vec, DataLoader, Dataset},
+    samplers::{RandomSampler, Sampler},
 };
 
 struct FixedSampler([usize; 5]);
@@ -70,7 +71,7 @@ fn workers_can_be_dropped_before_exhaustion() -> rth::Result<()> {
 fn tensor_pairs_are_stacked_by_field() -> rth::Result<()> {
     let images = Tensor::from_slice(&[1i64, 2, 3, 4, 5, 6]).view([3, 2]);
     let labels = Tensor::from_slice(&[7i64, 8, 9]);
-    let splits = rth_vision::dataset::Dataset {
+    let splits = rth_vision::datasets::vision::Dataset {
         test_images: images.narrow(0, 0, 1),
         test_labels: labels.narrow(0, 0, 1),
         train_images: images,

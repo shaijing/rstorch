@@ -52,7 +52,7 @@ fn learning_rate(epoch: i64) -> f64 {
 }
 
 pub fn main() -> Result<()> {
-    let m = rth_vision::cifar::load_dir("data")?;
+    let m = rth_vision::datasets::cifar::load_dir("data")?;
     let vs = nn::VarStore::new(Device::cuda_if_available());
     let net = fast_resnet(&vs.root());
     let mut opt =
@@ -60,7 +60,7 @@ pub fn main() -> Result<()> {
     for epoch in 1..150 {
         opt.set_lr(learning_rate(epoch));
         for (bimages, blabels) in m.train_iter(64).shuffle().to_device(vs.device()) {
-            let bimages = rth_vision::dataset::augmentation(&bimages, true, 4, 8);
+            let bimages = rth_vision::datasets::vision::augmentation(&bimages, true, 4, 8);
             let loss = net.forward_t(&bimages, true).cross_entropy_for_logits(&blabels);
             opt.backward_step(&loss);
         }

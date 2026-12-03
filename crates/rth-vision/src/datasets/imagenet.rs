@@ -1,5 +1,6 @@
 //! Helper functions for ImageNet like datasets.
-use super::dataset::Dataset;
+use super::vision::Dataset;
+use crate::io::image;
 use std::io;
 use std::path::Path;
 use std::sync::Mutex;
@@ -28,35 +29,35 @@ pub fn unnormalize(tensor: &Tensor) -> Result<Tensor, RthError> {
 /// Saves an image to a path.
 /// This unapplies the ImageNet normalization.
 pub fn save_image<T: AsRef<Path>>(tensor: &Tensor, path: T) -> Result<(), RthError> {
-    super::image::save(&unnormalize(&tensor.to_device(Device::Cpu))?, path)
+    image::save(&unnormalize(&tensor.to_device(Device::Cpu))?, path)
 }
 
 /// Loads an image from a file and applies the ImageNet normalization.
 pub fn load_image<T: AsRef<Path>>(path: T) -> Result<Tensor, RthError> {
-    normalize(&super::image::load(path)?)
+    normalize(&image::load(path)?)
 }
 
 /// Loads an image from memory and applies the ImageNet normalization.
 pub fn load_image_from_memory(img_data: &[u8]) -> Result<Tensor, RthError> {
-    normalize(&super::image::load_from_memory(img_data)?)
+    normalize(&image::load_from_memory(img_data)?)
 }
 
 /// Loads an image from a file and resize it to 224x224.
 /// This applies the ImageNet normalization.
 pub fn load_image_and_resize224<T: AsRef<Path>>(path: T) -> Result<Tensor, RthError> {
-    normalize(&super::image::load_and_resize(path, 224, 224)?)
+    normalize(&image::load_and_resize(path, 224, 224)?)
 }
 
 /// Loads an image from memory and resize it to 224x224.
 /// This applies the ImageNet normalization.
 pub fn load_image_and_resize224_from_memory(img_data: &[u8]) -> Result<Tensor, RthError> {
-    normalize(&super::image::load_and_resize_from_memory(img_data, 224, 224)?)
+    normalize(&image::load_and_resize_from_memory(img_data, 224, 224)?)
 }
 
 /// Loads an image from a file and resize it to the specified width and height.
 /// This applies the ImageNet normalization.
 pub fn load_image_and_resize<T: AsRef<Path>>(path: T, w: i64, h: i64) -> Result<Tensor, RthError> {
-    normalize(&super::image::load_and_resize(path, w, h)?)
+    normalize(&image::load_and_resize(path, w, h)?)
 }
 
 /// Loads an image from memory and resize it to the specified width and height.
@@ -66,7 +67,7 @@ pub fn load_image_and_resize_from_memory(
     w: i64,
     h: i64,
 ) -> Result<Tensor, RthError> {
-    normalize(&super::image::load_and_resize_from_memory(img_data, w, h)?)
+    normalize(&image::load_and_resize_from_memory(img_data, w, h)?)
 }
 
 fn has_image_suffix<T: AsRef<Path>>(path: T) -> bool {

@@ -21,11 +21,12 @@
 // https://github.com/LaurentMazare/ocaml-torch/releases/download/v0.1-unstable/convmixer1536_20.ot
 // https://github.com/LaurentMazare/ocaml-torch/releases/download/v0.1-unstable/convmixer1024_20.ot
 // In order to obtain the dinov2 weights, e.g. dinov2_vits14.safetensors, run the
-// crates/rth-vision/src/export_dinov2.py
+// crates/rth-vision/src/models/export_dinov2.py
 use anyhow::{bail, Context, Result};
 use rth::nn::ModuleT;
-use rth_vision::{
-    alexnet, convmixer, densenet, dinov2, efficientnet, imagenet, inception, mobilenet, resnet,
+use rth_vision::datasets::imagenet;
+use rth_vision::models::{
+    alexnet, convmixer, densenet, dinov2, efficientnet, inception, mobilenet, resnet,
     squeezenet, vgg,
 };
 

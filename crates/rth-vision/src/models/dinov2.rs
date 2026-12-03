@@ -1,7 +1,7 @@
 //! DINOv2: Learning Robust Visual Features without Supervision
 //! <https://github.com/facebookresearch/dinov2>
 //! The weights can be extracted from pre-trained Python models
-//! using `python crates/rth-vision/src/export_dinov2.py`.
+//! using `python crates/rth-vision/src/models/export_dinov2.py`.
 // TODO: use swiglu.
 use rth::{nn, IndexOp, Kind, Tensor};
 

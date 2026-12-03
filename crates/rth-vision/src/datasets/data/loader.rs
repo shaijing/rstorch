@@ -6,7 +6,8 @@ use std::thread::{self, JoinHandle};
 
 use rth::Result;
 
-use super::{invalid_index, Dataset, Sampler, SequentialSampler};
+use super::{invalid_index, Dataset};
+use crate::datasets::samplers::{Sampler, SequentialSampler};
 
 /// Loads and collates batches from an indexed dataset.
 ///

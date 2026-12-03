@@ -2,7 +2,7 @@
 //!
 //! The files can be obtained from the following link:
 //! <http://yann.lecun.com/exdb/mnist/>
-use super::dataset::Dataset;
+use super::vision::Dataset;
 use std::fs::File;
 use std::io::{self, BufReader, Read, Result};
 use rth::{Kind, Tensor};
