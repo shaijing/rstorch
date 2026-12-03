@@ -1,4 +1,10 @@
 //! Utility functions to manipulate images.
+mod codecs;
+mod heif;
+mod orientation;
+
+pub use codecs::*;
+
 use std::io;
 use std::path::Path;
 
@@ -14,7 +20,15 @@ fn codec_error(error: ::image::ImageError) -> RthError {
 }
 
 pub(crate) fn decode(path: &Path) -> rth::Result<::image::DynamicImage> {
-    ::image::io::Reader::open(path)?.with_guessed_format()?.decode().map_err(codec_error)
+    let bytes = std::fs::read(path)?;
+    if heif::format(&bytes).is_some() {
+        return heif::decode(&bytes);
+    }
+    let mut reader = ::image::io::Reader::new(std::io::Cursor::new(bytes));
+    if let Ok(format) = ::image::ImageFormat::from_path(path) {
+        reader.set_format(format);
+    }
+    reader.with_guessed_format()?.decode().map_err(codec_error)
 }
 
 fn decoded_rgb(img: ::image::DynamicImage) -> rth::Result<Tensor> {
@@ -50,7 +64,7 @@ pub fn load<T: AsRef<Path>>(path: T) -> rth::Result<Tensor> {
 
 /// Loads an image from memory as a CHW RGB byte tensor.
 pub fn load_from_memory(img_data: &[u8]) -> rth::Result<Tensor> {
-    decoded_rgb(::image::load_from_memory(img_data).map_err(codec_error)?)
+    decoded_rgb(codecs::decode_dynamic(img_data)?)
 }
 
 /// Saves a CHW image or a singleton NCHW batch as an 8-bit image.
@@ -115,7 +129,7 @@ pub fn load_and_resize<T: AsRef<Path>>(path: T, out_w: i64, out_h: i64) -> rth::
 
 /// Decodes an RGB image from memory, resizes it and takes a center crop.
 pub fn load_and_resize_from_memory(img_data: &[u8], out_w: i64, out_h: i64) -> rth::Result<Tensor> {
-    let img = ::image::load_from_memory(img_data).map_err(codec_error)?;
+    let img = codecs::decode_dynamic(img_data)?;
     cover(&::image::DynamicImage::ImageRgb8(img.into_rgb8()), out_w, out_h)
 }
 

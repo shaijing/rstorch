@@ -8,7 +8,6 @@ use std::ffi::OsString;
 use std::fs;
 use std::io;
 use std::path::{Component, Path, PathBuf};
-use std::process::{Command, Output};
 use std::sync::Mutex;
 
 use rth::{Kind, Result, Tensor};
@@ -17,12 +16,9 @@ use serde::Deserialize;
 use super::data::{invalid_index, Dataset};
 use super::folder::{collect_files, has_extension};
 use super::geometry_files::{directories, format_error};
+use crate::io::video::VideoReader;
 
-#[derive(Debug, Clone, Copy)]
-pub enum VideoLayout {
-    Tchw,
-    Thwc,
-}
+pub use crate::io::video::VideoLayout;
 
 #[derive(Debug, Clone, Copy)]
 pub struct ClipOptions {
@@ -76,13 +72,46 @@ pub struct VideoSample {
 #[derive(Debug)]
 struct Timeline {
     source: VideoSource,
-    width: usize,
-    height: usize,
+    reader: VideoReader,
     frame_rate: f64,
-    audio: Option<(usize, u32)>,
-    times: Vec<f64>,
     frame_indices: Vec<usize>,
     clip_count: usize,
+}
+
+impl Timeline {
+    fn new(mut source: VideoSource, options: ClipOptions) -> Result<Self> {
+        let reader = VideoReader::open(&source.path)?;
+        source.path = reader.path().to_owned();
+        let metadata = reader.metadata();
+        let frame_rate = metadata.frame_rate.or(options.frame_rate).unwrap_or(1.0);
+        let timestamps = &metadata.timestamps;
+        let frame_indices =
+            if let (Some(fps), Some(first)) = (options.frame_rate, timestamps.first()) {
+                let end = metadata.end_of_frame(timestamps.len() - 1);
+                let frames = ((end - first.seconds) * fps + 1e-7).floor();
+                if !frames.is_finite() || frames >= usize::MAX as f64 {
+                    return Err(format_error("resampled video frame count overflow"));
+                }
+                let mut indices = Vec::new();
+                indices
+                    .try_reserve_exact(frames as usize)
+                    .map_err(|_| format_error("too many resampled video frames"))?;
+                indices.extend((0..frames as usize).map(|n| {
+                    timestamps
+                        .partition_point(|t| t.seconds <= first.seconds + n as f64 / fps + 1e-7)
+                        .saturating_sub(1)
+                }));
+                indices
+            } else {
+                (0..timestamps.len()).collect()
+            };
+        let clip_count = frame_indices
+            .len()
+            .checked_sub(options.frames_per_clip)
+            .map(|extra| extra / options.step_between_clips + 1)
+            .unwrap_or(0);
+        Ok(Self { source, reader, frame_rate, frame_indices, clip_count })
+    }
 }
 
 /// Consecutive clips over a collection of videos.
@@ -103,7 +132,7 @@ impl VideoClips {
         let mut ends = Vec::new();
         let mut count = 0usize;
         for source in sources {
-            let video = probe(source, options)?;
+            let video = Timeline::new(source, options)?;
             count = count
                 .checked_add(video.clip_count)
                 .ok_or_else(|| format_error("clip index overflow"))?;
@@ -120,6 +149,24 @@ impl VideoClips {
 
     pub fn sources(&self) -> impl ExactSizeIterator<Item = &VideoSource> {
         self.videos.iter().map(|video| &video.source)
+    }
+
+    /// Source metadata in the same order as [Self::sources].
+    pub fn source_metadata(
+        &self,
+    ) -> impl ExactSizeIterator<Item = &crate::io::video::VideoMetadata> {
+        self.videos.iter().map(|video| video.reader.metadata())
+    }
+
+    /// Source presentation timestamps in clip order. Frame-rate conversion
+    /// may repeat a source timestamp when a frame is reused.
+    pub fn clip_timestamps(&self, index: usize) -> Result<Vec<crate::io::video::VideoTimestamp>> {
+        let (video, clip) = self.clip_location(index)?;
+        let timeline = &self.videos[video];
+        let start = clip * self.options.step_between_clips;
+        let end = start + self.options.frames_per_clip;
+        let timestamps = &timeline.reader.metadata().timestamps;
+        Ok(timeline.frame_indices[start..end].iter().map(|&index| timestamps[index]).collect())
     }
 
     pub fn clip_location(&self, index: usize) -> Result<(usize, usize)> {
@@ -145,26 +192,21 @@ impl Dataset for VideoClips {
         let start = clip * self.options.step_between_clips;
         let end = start + self.options.frames_per_clip;
         let frames = &timeline.frame_indices[start..end];
-        let video = decode_video(timeline, frames, self.options.layout)?;
-        let first_time = timeline.times[0];
-        let (start_time, duration) = match self.options.frame_rate {
-            Some(fps) => (first_time + start as f64 / fps, frames.len() as f64 / fps),
+        let video = timeline.reader.read_indices(frames, self.options.layout)?;
+        let metadata = timeline.reader.metadata();
+        let timestamps = &metadata.timestamps;
+        let first_time = timestamps[0].seconds;
+        let (start_time, end_time) = match self.options.frame_rate {
+            Some(fps) => (first_time + start as f64 / fps, first_time + end as f64 / fps),
             None => {
-                let start = timeline.times[frames[0]];
                 let last = frames[frames.len() - 1];
-                let end = timeline
-                    .times
-                    .as_slice()
-                    .get(last + 1)
-                    .copied()
-                    .unwrap_or_else(|| timeline.times[last] + 1.0 / timeline.frame_rate);
-                (start, end - start)
+                (timestamps[frames[0]].seconds, metadata.end_of_frame(last))
             }
         };
-        let (audio, audio_sample_rate) = if let Some((channels, rate)) = timeline.audio {
+        let (audio, audio_sample_rate) = if self.options.audio {
             (
-                Some(decode_audio(&timeline.source.path, start_time, duration, channels, rate)?),
-                Some(rate),
+                timeline.reader.read_audio(Some(start_time), Some(end_time))?,
+                metadata.audio.map(|audio| audio.sample_rate),
             )
         } else {
             (None, None)
@@ -179,273 +221,6 @@ impl Dataset for VideoClips {
             frame_rate: self.options.frame_rate.unwrap_or(timeline.frame_rate),
         })
     }
-}
-
-#[derive(Deserialize)]
-struct Probe {
-    streams: Vec<Stream>,
-}
-
-#[derive(Deserialize)]
-struct Stream {
-    codec_type: String,
-    width: Option<usize>,
-    height: Option<usize>,
-    avg_frame_rate: Option<String>,
-    channels: Option<usize>,
-    sample_rate: Option<String>,
-}
-
-#[derive(Deserialize)]
-struct Frames {
-    frames: Vec<Frame>,
-}
-
-#[derive(Deserialize)]
-struct Frame {
-    best_effort_timestamp_time: Option<String>,
-}
-
-fn probe(mut source: VideoSource, options: ClipOptions) -> Result<Timeline> {
-    source.path = fs::canonicalize(&source.path)?;
-    if !source.path.is_file() {
-        return Err(format_error("video source must be a local file"));
-    }
-    let mut command = Command::new("ffprobe");
-    command
-        .args([
-            "-v",
-            "error",
-            "-show_entries",
-            "stream=codec_type,width,height,avg_frame_rate,channels,sample_rate",
-            "-of",
-            "json",
-            "-i",
-        ])
-        .arg(&source.path);
-    let probe: Probe = serde_json::from_slice(&process(&mut command, &source.path)?.stdout)
-        .map_err(|e| format_error(e.to_string()))?;
-    let stream = probe
-        .streams
-        .iter()
-        .find(|stream| stream.codec_type == "video")
-        .ok_or_else(|| format_error(format!("no video stream in {}", source.path.display())))?;
-    let size = stream
-        .width
-        .zip(stream.height)
-        .filter(|&(w, h)| w > 0 && h > 0)
-        .ok_or_else(|| format_error("invalid video frame dimensions"))?;
-    let fps = stream.avg_frame_rate.as_deref().and_then(|fps| {
-        let (n, d) = fps.split_once('/')?;
-        let value = n.parse::<f64>().ok()? / d.parse::<f64>().ok()?;
-        (value.is_finite() && value > 0.0).then_some(value)
-    });
-    let audio = if options.audio {
-        probe.streams.iter().find(|s| s.codec_type == "audio").and_then(|s| {
-            let rate = s.sample_rate.as_deref()?.parse::<u32>().ok()?;
-            let channels = s.channels?;
-            (rate > 0 && channels > 0).then_some((channels, rate))
-        })
-    } else {
-        None
-    };
-    command = Command::new("ffprobe");
-    command
-        .args([
-            "-v",
-            "error",
-            "-select_streams",
-            "v:0",
-            "-show_entries",
-            "frame=best_effort_timestamp_time",
-            "-of",
-            "json",
-            "-i",
-        ])
-        .arg(&source.path);
-    let frames: Frames = serde_json::from_slice(&process(&mut command, &source.path)?.stdout)
-        .map_err(|e| format_error(e.to_string()))?;
-    let mut times = Vec::with_capacity(frames.frames.len());
-    for frame in frames.frames {
-        let time = frame
-            .best_effort_timestamp_time
-            .and_then(|s| s.parse::<f64>().ok())
-            .filter(|t| t.is_finite())
-            .or_else(|| fps.map(|fps| times.last().map(|prev| prev + 1.0 / fps).unwrap_or(0.0)))
-            .ok_or_else(|| format_error("video frame has no usable timestamp"))?;
-        if times.last().is_some_and(|prev| *prev > time) {
-            return Err(format_error("video timestamps are not monotonically increasing"));
-        }
-        times.push(time);
-    }
-    let frame_rate = fps
-        .or_else(|| {
-            let duration = times.last()? - times.first()?;
-            (duration > 0.0).then(|| (times.len() - 1) as f64 / duration)
-        })
-        .or(options.frame_rate)
-        .unwrap_or(1.0);
-    let frame_indices = if let (Some(fps), Some(&first), Some(&last)) =
-        (options.frame_rate, times.first(), times.last())
-    {
-        let frames = ((last - first + 1.0 / frame_rate) * fps + 1e-7).floor();
-        if !frames.is_finite() || frames >= usize::MAX as f64 {
-            return Err(format_error("resampled video frame count overflow"));
-        }
-        let mut indices = Vec::new();
-        indices
-            .try_reserve_exact(frames as usize)
-            .map_err(|_| format_error("too many resampled video frames"))?;
-        indices.extend((0..frames as usize).map(|n| {
-            times.partition_point(|&t| t <= first + n as f64 / fps + 1e-7).saturating_sub(1)
-        }));
-        indices
-    } else {
-        (0..times.len()).collect()
-    };
-    let clip_count = frame_indices
-        .len()
-        .checked_sub(options.frames_per_clip)
-        .map(|extra| extra / options.step_between_clips + 1)
-        .unwrap_or(0);
-    Ok(Timeline {
-        source,
-        width: size.0,
-        height: size.1,
-        frame_rate,
-        audio,
-        times,
-        frame_indices,
-        clip_count,
-    })
-}
-
-fn process(command: &mut Command, path: &Path) -> Result<Output> {
-    let output = command.output().map_err(|e| {
-        io::Error::new(
-            e.kind(),
-            format!("could not start {}: {e}", command.get_program().to_string_lossy()),
-        )
-    })?;
-    if !output.status.success() {
-        return Err(format_error(format!(
-            "{} failed for {}: {}",
-            command.get_program().to_string_lossy(),
-            path.display(),
-            String::from_utf8_lossy(&output.stderr).trim(),
-        )));
-    }
-    Ok(output)
-}
-
-fn decode_video(timeline: &Timeline, frames: &[usize], layout: VideoLayout) -> Result<Tensor> {
-    let start = frames[0];
-    let end = frames[frames.len() - 1];
-    let count = end - start + 1;
-    let frame_size = timeline
-        .width
-        .checked_mul(timeline.height)
-        .and_then(|n| n.checked_mul(3))
-        .ok_or_else(|| format_error("video frame size overflow"))?;
-    let expected =
-        frame_size.checked_mul(count).ok_or_else(|| format_error("video clip size overflow"))?;
-    let path = &timeline.source.path;
-    let mut command = Command::new("ffmpeg");
-    command
-        .args(["-v", "error", "-nostdin", "-threads", "1", "-noautorotate", "-i"])
-        .arg(path)
-        .args([
-            "-map",
-            "0:v:0",
-            "-an",
-            "-sn",
-            "-vf",
-            &format!("select=between(n\\,{start}\\,{end})"),
-            "-fps_mode",
-            "passthrough",
-            "-frames:v",
-            &count.to_string(),
-            "-pix_fmt",
-            "rgb24",
-            "-threads",
-            "1",
-            "-f",
-            "rawvideo",
-            "pipe:1",
-        ]);
-    let output = process(&mut command, path)?.stdout;
-    if output.len() != expected {
-        return Err(format_error(format!(
-            "decoded {} bytes instead of {expected} from {}",
-            output.len(),
-            path.display()
-        )));
-    }
-    let video = Tensor::f_from_slice(&output)?.f_view([
-        count as i64,
-        timeline.height as i64,
-        timeline.width as i64,
-        3,
-    ])?;
-    let video = if count == frames.len() && frames.iter().copied().eq(start..=end) {
-        video
-    } else {
-        let indices: Vec<_> = frames.iter().map(|&frame| (frame - start) as i64).collect();
-        video.f_index_select(0, &Tensor::f_from_slice(&indices)?)?
-    };
-    match layout {
-        VideoLayout::Tchw => video.f_permute([0, 3, 1, 2]),
-        VideoLayout::Thwc => Ok(video),
-    }
-}
-
-fn decode_audio(
-    path: &Path,
-    start: f64,
-    duration: f64,
-    channels: usize,
-    rate: u32,
-) -> Result<Tensor> {
-    if duration <= 0.0 {
-        return Tensor::f_zeros([channels as i64, 0], (Kind::Float, rth::Device::Cpu));
-    }
-    let mut command = Command::new("ffmpeg");
-    command
-        .args([
-            "-v",
-            "error",
-            "-nostdin",
-            "-seek_timestamp",
-            "1",
-            "-ss",
-            &format!("{start:.9}"),
-            "-i",
-        ])
-        .arg(path)
-        .args([
-            "-map",
-            "0:a:0",
-            "-t",
-            &format!("{duration:.9}"),
-            "-vn",
-            "-sn",
-            "-f",
-            "f32le",
-            "-ar",
-            &rate.to_string(),
-            "-ac",
-            &channels.to_string(),
-            "pipe:1",
-        ]);
-    let output = process(&mut command, path)?.stdout;
-    if output.len() % (channels * 4) != 0 {
-        return Err(format_error("audio decoder returned an incomplete sample"));
-    }
-    let values: Vec<_> =
-        output.chunks_exact(4).map(|v| f32::from_le_bytes(v.try_into().unwrap())).collect();
-    Tensor::f_from_slice(&values)?
-        .f_view([(values.len() / channels) as i64, channels as i64])?
-        .f_transpose(0, 1)
 }
 
 #[derive(Debug, Clone, Copy)]
