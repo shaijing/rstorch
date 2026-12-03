@@ -1,7 +1,7 @@
 //! Input AST for the Declarations.yaml dialect.
 //! Arguments use C++ API order, which can differ from dispatcher schema order.
 
-use crate::schema_ast::{Alias, FunctionSchema};
+use crate::codegen::schema_ast::{Alias, FunctionSchema};
 use serde::Deserialize;
 use std::collections::BTreeMap;
 

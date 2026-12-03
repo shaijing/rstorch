@@ -1,7 +1,7 @@
 //! Ordered rewrite rules for the binding IR.
 
-use crate::model::{Function, RustReturn};
-use crate::schema::{self, Declaration};
+use crate::codegen::model::{Function, RustReturn};
+use crate::codegen::schema::{self, Declaration};
 
 /// An operator variant and its editable Rust binding.
 pub struct Binding<'a> {
@@ -104,7 +104,7 @@ impl RulePipeline {
 }
 
 pub(crate) fn verify(function: &Function) -> Result<(), String> {
-    crate::abi::verify_call(function)?;
+    crate::codegen::abi::verify_call(function)?;
     function.returns.verify(&function.arguments).map_err(str::to_owned)
 }
 
@@ -181,7 +181,7 @@ pub(crate) fn add_fallbacks(
 #[cfg(test)]
 mod tests {
     use super::{Binding, Candidate, Rule, RulePipeline};
-    use crate::plan::functions_with_rules;
+    use crate::codegen::plan::functions_with_rules;
 
     struct DocumentNumel(&'static str);
 
@@ -226,8 +226,7 @@ mod tests {
     fn caller_selection_rule_can_exclude_one_overload_before_lowering() {
         let mut pipeline = RulePipeline::default();
         pipeline.add(ExcludeDefaultContiguity);
-        let bindings =
-            functions_with_rules(rth_gen_declarations::DECLARATIONS, &pipeline, None).unwrap();
+        let bindings = functions_with_rules(crate::DECLARATIONS, &pipeline, None).unwrap();
         assert!(!bindings.contains_key("is_contiguous"));
         assert!(bindings.contains_key("is_contiguous_with_memory_format"));
     }

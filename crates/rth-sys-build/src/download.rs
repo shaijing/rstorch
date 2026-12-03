@@ -5,7 +5,7 @@ use std::io::Write;
 use std::path::Path;
 use std::{env, path::PathBuf};
 use std::{fs, io};
-use rth_gen_declarations::{LibTorch, LibTorchBuild, LibTorchTarget};
+use rth_gen::{LibTorch, LibTorchBuild, LibTorchTarget};
 
 #[cfg(feature = "ureq")]
 fn download<P: AsRef<Path>>(source_url: &str, target_file: P) -> anyhow::Result<()> {
@@ -118,7 +118,7 @@ fn select_libtorch_build(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rth_gen_declarations::LibTorchVersion;
+    use rth_gen::LibTorchVersion;
 
     #[test]
     fn selects_cuda_aliases_and_defaults_to_cpu() -> Result<()> {

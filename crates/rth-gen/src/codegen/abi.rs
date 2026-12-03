@@ -1,6 +1,6 @@
 //! The physical signature shared by the C++ shim and Rust FFI.
 
-use crate::model::{BindingType, Function, ReturnItem, ReturnTransport, ScalarReturn};
+use crate::codegen::model::{BindingType, Function, ReturnItem, ReturnTransport, ScalarReturn};
 use std::fmt::Write as _;
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
@@ -270,7 +270,7 @@ impl Decode {
 
 /// Validate that both adapter directions consume the declared input slots.
 pub(crate) fn verify_call(function: &Function) -> Result<(), String> {
-    use crate::model::CallTarget;
+    use crate::codegen::model::CallTarget;
     if matches!(function.call, CallTarget::TensorMethod)
         && !function.args().next().is_some_and(|arg| arg.ty == BindingType::Tensor)
     {
@@ -383,8 +383,10 @@ impl Signature {
 #[cfg(test)]
 mod tests {
     use super::Signature;
-    use crate::model::{Arg, BindingType, CallTarget, Function, ReturnItem, ReturnTransport};
-    use crate::schema::Access;
+    use crate::codegen::model::{
+        Arg, BindingType, CallTarget, Function, ReturnItem, ReturnTransport,
+    };
+    use crate::codegen::schema::Access;
 
     #[test]
     fn lowers_tuple_outputs_before_expanded_inputs() {

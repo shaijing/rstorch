@@ -1,5 +1,5 @@
 use cc::compile_commands::{json_compilation_database, CompileCommandCollector};
-use rth_gen_declarations::{build_release, LibTorchInstallation};
+use rth_gen::{build_release, LibTorchInstallation};
 use rth_sys_build::{cpp_build, has_library, link, Builder};
 use std::{
     env, fs,

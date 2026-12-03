@@ -1,11 +1,11 @@
 //! Select supported operators, plan public variants and resolve overload names.
 
-use crate::model::{
+use crate::codegen::model::{
     Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
     ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
 };
-use crate::rules::{self, Binding, Candidate, RulePipeline};
-use crate::schema::{self, Access, Declaration, MethodOf};
+use crate::codegen::rules::{self, Binding, Candidate, RulePipeline};
+use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{btree_map::Entry, BTreeMap};
 use std::fmt::Write as _;
 
@@ -448,7 +448,7 @@ pub(crate) fn functions_with_rules(
 #[cfg(test)]
 mod tests {
     use super::{functions, ArgumentPassing, ReturnItem, ReturnTransport};
-    use crate::schema::ReturnAlias;
+    use crate::codegen::schema::ReturnAlias;
 
     #[test]
     fn keeps_defaulted_alpha_and_explicit_alpha_linked_to_the_same_source() {

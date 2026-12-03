@@ -1,4 +1,4 @@
-DECLARATIONS := env("DECLARATIONS", "crates/rth-gen-declarations/Declarations-v2.13.0.yaml")
+DECLARATIONS := env("DECLARATIONS", "crates/rth-gen/declarations/Declarations-v2.13.0.yaml")
 GEN_DIR := env("GEN_DIR", "target/rth-generated")
 
 test:

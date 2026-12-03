@@ -50,6 +50,7 @@ pub struct LibTorch {
     /// Default C++ standard when the installation does not report one.
     pub default_cxx_standard: u16,
     pub installation: Option<LibTorchInstallation>,
+    #[cfg(feature = "codegen")]
     pub declarations: &'static str,
     supported_builds: [&'static [LibTorchBuild]; 4],
 }
@@ -70,7 +71,8 @@ macro_rules! register_libtorch {
                 number: $number,
                 default_cxx_standard: $cxx_standard,
                 installation: None,
-                declarations: include_str!(concat!("../Declarations-v", $number, ".yaml")),
+                #[cfg(feature = "codegen")]
+                declarations: include_str!(concat!("../declarations/Declarations-v", $number, ".yaml")),
                 supported_builds: {
                     let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];
                     $(builds[LibTorchTarget::$target as usize] = &[$(LibTorchBuild::$build),*];)*

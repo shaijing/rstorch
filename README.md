@@ -34,9 +34,12 @@ call `imagenet::open`, or use `imagenet::prepare_archives` with a separate
 archive directory. The validation split also uses the official Task 1 & 2 devkit.
 
 From the repository root, `cargo test` covers `rth` and `rth-vision` by default.
-Run the core example with `cargo run -p rth --example basics`. Cargo uses the
-Rust build dependency `crates/rth-gen` to generate the bindings in each crate's `OUT_DIR`. The build uses
-`crates/rth-gen-declarations/Declarations-v2.13.0.yaml` by default. Run `just gen`
+Run the core example with `cargo run -p rth --example basics`. The
+`rth-gen` build dependency owns the LibTorch release registry and generates
+bindings in each crate's `OUT_DIR`. Build tooling that only needs release
+metadata can depend on `rth-gen` with `default-features = false`.
+The binding build uses
+`crates/rth-gen/declarations/Declarations-v2.13.0.yaml` by default. Run `just gen`
 from the root to inspect all generated files in `target/rth-generated`.
 The C++ bridge lives in `torch_api_generated/`, with matching Rust files in
 `c_generated/`, `tensor_generated/`, and `tensor_fallible_generated/`.
@@ -47,7 +50,7 @@ The top-level header and Rust modules include the corresponding files.
 To generate from another snapshot, pass its path and an output directory:
 
 ```sh
-just DECLARATIONS=crates/rth-gen-declarations/Declarations-v2.12.0.yaml GEN_DIR=target/rth-generated-2.12 gen
+just DECLARATIONS=crates/rth-gen/declarations/Declarations-v2.12.0.yaml GEN_DIR=target/rth-generated-2.12 gen
 ```
 
 ## Getting Started

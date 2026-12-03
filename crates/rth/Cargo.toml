@@ -57,7 +57,6 @@ regex = { version = "1.13.2" }
 
 [build-dependencies]
 rth-gen = { path = "../rth-gen", version = "0.26.0" }
-rth-gen-declarations = { path = "../rth-gen-declarations", version = "0.26.0" }
 
 [lints.cargo]
 # cpython is feature-gated for the RL example so default tests can run without Python.

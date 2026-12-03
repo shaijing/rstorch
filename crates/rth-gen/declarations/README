@@ -1,0 +1,8 @@
+The Declarations-v*.yaml snapshots were generated from the corresponding releases
+of the official PyTorch repository: https://github.com/pytorch/pytorch
+
+The snapshots are distributed under BSD-3-Clause. See LICENSE in this directory.
+The rth-gen Rust generator is distributed under MIT OR Apache-2.0.
+
+The release registry is in ../src/libtorch.rs. The codegen feature embeds the
+registered snapshots and enables the binding generator.

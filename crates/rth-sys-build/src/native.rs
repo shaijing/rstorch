@@ -1,4 +1,4 @@
-use rth_gen_declarations::{LibTorchInstallation, LibTorchOs};
+use rth_gen::{LibTorchInstallation, LibTorchOs};
 
 /// Emit Cargo metadata and configure a C++ compiler for this LibTorch installation.
 pub fn cpp_build(installation: &LibTorchInstallation) -> cc::Build {

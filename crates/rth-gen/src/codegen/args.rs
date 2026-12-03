@@ -1,6 +1,6 @@
-use crate::abi::{Decode, SlotRole};
-use crate::model::{Arg, BindingType::*, CallTarget, Function};
-use crate::schema::Access;
+use crate::codegen::abi::{Decode, SlotRole};
+use crate::codegen::model::{Arg, BindingType::*, CallTarget, Function};
+use crate::codegen::schema::Access;
 use std::borrow::Cow;
 
 pub(crate) fn rust_name(name: &str) -> String {
@@ -201,7 +201,7 @@ impl CallTarget {
 
 impl Function {
     pub(crate) fn cpp_overload(&self) -> String {
-        use crate::model::ArgumentPassing;
+        use crate::codegen::model::ArgumentPassing;
         let scope = self.call.qualified_scope();
         let skip = usize::from(matches!(self.call, CallTarget::TensorMethod));
         let params = self
@@ -317,7 +317,7 @@ impl Function {
 
 #[cfg(test)]
 mod tests {
-    use crate::plan::functions;
+    use crate::codegen::plan::functions;
 
     #[test]
     fn derives_rust_borrows_from_schema_effects() {

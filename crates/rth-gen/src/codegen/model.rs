@@ -1,6 +1,6 @@
 //! Binding IR shared by the ATen and Rust API generators.
 
-use crate::schema::{Access, ParameterSource, ReturnAlias};
+use crate::codegen::schema::{Access, ParameterSource, ReturnAlias};
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 pub(crate) enum BindingType {

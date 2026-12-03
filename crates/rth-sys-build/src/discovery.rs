@@ -4,7 +4,7 @@ use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-use rth_gen_declarations::{LibTorch, LibTorchInstallation, LibTorchOs};
+use rth_gen::{LibTorch, LibTorchInstallation, LibTorchOs};
 
 const NO_DOWNLOAD_ERROR_MESSAGE: &str = r"
 Cannot find a libtorch install, you can either:
@@ -41,7 +41,7 @@ fn installed_cxx_standard(lib_dir: &Path) -> Option<u16> {
 /// library directory override the corresponding paths derived from the root.
 ///
 /// ```no_run
-/// use rth_gen_declarations::LIBTORCH;
+/// use rth_gen::LIBTORCH;
 /// use rth_sys_build::{Builder, cpp_build};
 ///
 /// # fn main() -> anyhow::Result<()> {
@@ -265,7 +265,7 @@ fn prepare_libtorch_dir(target_os: &str, release: &LibTorch) -> Result<PathBuf> 
 #[cfg(test)]
 mod tests {
     use super::*;
-    use rth_gen_declarations::LIBTORCH;
+    use rth_gen::LIBTORCH;
 
     #[test]
     fn manual_root_uses_standard_layout() -> Result<()> {

@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## Unreleased
 ### Changed
+- Merged `rth-gen-declarations` into `rth-gen`. Use `rth-gen` with default
+  features disabled for release metadata alone, or with the default
+  `codegen` feature for declaration snapshots and binding generation.
 
 ## v0.26.0
 ### Changed

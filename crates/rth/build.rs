@@ -1,7 +1,7 @@
 fn main() {
     let out_dir = std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR");
     rth_gen::generate_rth(
-        rth_gen_declarations::build_release().expect("select LibTorch release").declarations,
+        rth_gen::build_release().expect("select LibTorch release").declarations,
         std::path::Path::new(&out_dir),
     )
     .expect("generate rth tensor methods");

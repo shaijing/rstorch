@@ -1,4 +1,4 @@
-#![cfg(unix)]
+#![cfg(all(unix, feature = "codegen"))]
 
 use std::path::PathBuf;
 use std::process::Command;

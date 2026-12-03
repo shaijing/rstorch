@@ -1320,7 +1320,6 @@ dependencies = [
  "rand",
  "regex",
  "rth-gen",
- "rth-gen-declarations",
  "rth-sys",
  "safetensors",
  "serde",
@@ -1334,14 +1333,9 @@ dependencies = [
 name = "rth-gen"
 version = "0.26.0"
 dependencies = [
- "rth-gen-declarations",
  "serde",
  "serde_yaml",
 ]
-
-[[package]]
-name = "rth-gen-declarations"
-version = "0.26.0"
 
 [[package]]
 name = "rth-sys"
@@ -1350,7 +1344,6 @@ dependencies = [
  "cc",
  "libc",
  "rth-gen",
- "rth-gen-declarations",
  "rth-sys-build",
 ]
 
@@ -1360,7 +1353,7 @@ version = "0.26.0"
 dependencies = [
  "anyhow",
  "cc",
- "rth-gen-declarations",
+ "rth-gen",
  "serde",
  "serde_json",
  "ureq",
