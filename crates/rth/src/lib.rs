@@ -6,6 +6,7 @@ pub mod utils;
 
 pub mod accelerator;
 pub mod amp;
+pub mod aot_inductor;
 pub mod autograd;
 pub mod backends;
 pub mod checkpoint;

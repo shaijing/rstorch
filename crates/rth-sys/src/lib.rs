@@ -6,6 +6,7 @@
 
 pub mod accelerator;
 pub mod amp;
+pub mod aot_inductor;
 pub mod autograd;
 pub mod backend_policy;
 pub mod backends;
