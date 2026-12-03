@@ -9,6 +9,7 @@ pub mod presets;
 mod transforms;
 pub mod v2;
 
+pub use crate::compose;
 pub use functional::{InterpolationMode, PaddingMode, PilImageMode, Size};
 pub use transforms::*;
 
@@ -18,3 +19,21 @@ pub use v2::{
     TrivialAugmentWide,
 };
 pub use v2::{ToPILImage, ToPilImage};
+
+/// Creates a [Compose] from transforms that operate on the same image type.
+///
+/// ```
+/// use rth::Tensor;
+/// use rth_vision::transforms::{compose, CenterCrop, Compose, RandomHorizontalFlip};
+///
+/// let pipeline: Compose<Tensor> = compose![
+///     RandomHorizontalFlip::default(),
+///     CenterCrop::new(32, 32),
+/// ];
+/// ```
+#[macro_export]
+macro_rules! compose {
+    ($($transform:expr),* $(,)?) => {
+        $crate::transforms::Compose::new(::std::vec![$(::std::boxed::Box::new($transform)),*])
+    };
+}

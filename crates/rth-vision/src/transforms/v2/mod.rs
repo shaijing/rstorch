@@ -31,7 +31,7 @@ pub use type_conversion::{
 };
 
 pub use super::{
-    CenterCrop, ColorJitter, Compose, ErasingValue, FiveCrop, GaussianBlur, Grayscale,
+    compose, CenterCrop, ColorJitter, Compose, ErasingValue, FiveCrop, GaussianBlur, Grayscale,
     InterpolationMode, Normalize, Pad, PaddingMode, RandomAffine, RandomApply, RandomCrop,
     RandomErasing, RandomGrayscale, RandomHorizontalFlip, RandomPerspective, RandomRotation,
     RandomVerticalFlip, Size, TenCrop, Transform, TransformExt,
