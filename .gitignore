@@ -1,6 +1,6 @@
 target/
 _build/
-/data/
+/data
 /.clice/
 .idea/
 **/*.rs.bk
