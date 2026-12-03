@@ -187,10 +187,11 @@ impl VarStore {
         &self,
         path: T,
     ) -> Result<HashMap<String, Tensor>, RthError> {
-        let named_tensors = match path.as_ref().extension().and_then(|x| x.to_str()) {
-            Some("bin") | Some("pt") => Tensor::loadz_multi_with_device(&path, self.device()),
+        let path = path.as_ref();
+        let named_tensors = match path.extension().and_then(|x| x.to_str()) {
+            Some("bin") | Some("pt") => Tensor::loadz_multi_with_device(path, self.device()),
             Some("safetensors") => Tensor::read_safetensors(path),
-            Some(_) | None => Tensor::load_multi_with_device(&path, self.device()),
+            Some(_) | None => Tensor::load_multi_with_device(path, self.device()),
         };
         Ok(named_tensors?.into_iter().collect())
     }
@@ -198,9 +199,17 @@ impl VarStore {
     /// Copies the data from source tensor to destination
     ///
     /// Updates the precision of the destination to match the source
-    fn copy_data_with_precision_update(src: &Tensor, dst: &mut Tensor) -> Result<(), RthError> {
-        dst.set_data(&dst.to_kind(src.kind()));
-        dst.f_copy_(src)
+    fn copy_data_with_precision_update(
+        name: &str,
+        src: &Tensor,
+        dst: &mut Tensor,
+    ) -> Result<(), RthError> {
+        crate::no_grad(|| {
+            let converted = dst.f_to_kind(src.f_kind()?)?;
+            dst.f_set_data(&converted)?;
+            dst.f_copy_(src)
+        })
+        .map_err(|err| err.context(format!("load variable {name:?}")))
     }
 
     fn load_internal<T: AsRef<std::path::Path>>(&mut self, path: T) -> Result<(), RthError> {
@@ -208,10 +217,7 @@ impl VarStore {
         let mut variables = self.variables_.lock().unwrap();
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
-                Some(src) => crate::no_grad(|| {
-                    Self::copy_data_with_precision_update(src, var)
-                        .map_err(|e| e.path_context(name))
-                })?,
+                Some(src) => Self::copy_data_with_precision_update(name, src, var)?,
                 None => {
                     return Err(RthError::TensorNameNotFound(
                         name.to_string(),
@@ -258,15 +264,13 @@ impl VarStore {
     /// for these tensors are modified.
     pub fn load_from_stream<S: Read + Seek>(&mut self, stream: S) -> Result<(), RthError> {
         let adapter = ReadSeekAdapter::new(stream);
-        let named_tensors = Tensor::load_multi_from_stream_with_device(adapter, self.device())?;
+        let named_tensors = Tensor::load_multi_from_stream_with_device(adapter, self.device())
+            .map_err(|err| err.context("load variables from stream"))?;
         let named_tensors: HashMap<_, _> = named_tensors.into_iter().collect();
         let mut variables = self.variables_.lock().unwrap();
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
-                Some(src) => crate::no_grad(|| {
-                    Self::copy_data_with_precision_update(src, var)
-                        .map_err(|e| e.path_context(name))
-                })?,
+                Some(src) => Self::copy_data_with_precision_update(name, src, var)?,
                 None => {
                     return Err(RthError::TensorNameNotFound(
                         name.to_string(),
@@ -297,10 +301,7 @@ impl VarStore {
         let mut missing_variables = Vec::new();
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
-                Some(src) => crate::no_grad(|| {
-                    Self::copy_data_with_precision_update(src, var)
-                        .map_err(|e| e.path_context(name))
-                })?,
+                Some(src) => Self::copy_data_with_precision_update(name, src, var)?,
                 None => {
                     missing_variables.push(name.to_owned());
                 }

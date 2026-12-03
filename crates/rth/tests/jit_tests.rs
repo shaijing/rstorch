@@ -1,5 +1,5 @@
-use std::convert::{TryFrom, TryInto};
 use rth::{IValue, Kind, Tensor};
+use std::convert::{TryFrom, TryInto};
 
 mod test_utils;
 use test_utils::*;
@@ -187,4 +187,19 @@ fn specialized_dict() {
     let result: (Tensor, Tensor) = result.try_into().unwrap();
     assert_eq!(Vec::<f64>::try_from(&result.0).unwrap(), [1.0, 2.0, 3.0]);
     assert_eq!(Vec::<f64>::try_from(&result.1).unwrap(), [1.0, 7.0])
+}
+
+#[test]
+fn jit_module_move_returns_native_error() -> anyhow::Result<()> {
+    use std::error::Error;
+
+    let mut module = rth::CModule::load("tests/foo.pt")?;
+    module.f_to(rth::Device::Cpu, Kind::Float, false)?;
+    let err = module.f_to(rth::Device::Cuda(256), Kind::Float, false).unwrap_err();
+    assert!(err.to_string().contains("move TorchScript module"));
+    assert!(matches!(
+        err.source().and_then(|err| err.downcast_ref()),
+        Some(rth::RthError::Torch(_))
+    ));
+    Ok(())
 }

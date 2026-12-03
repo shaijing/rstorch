@@ -54,7 +54,7 @@ pub use tensor::{display, index, IndexOp, NewAxis, Reduction, Shape, Tensor, Ten
 pub use utils::data;
 pub use utils::{
     get_num_interop_threads, get_num_threads, manual_seed, set_num_interop_threads,
-    set_num_threads, QEngine,
+    set_num_threads, try_set_num_interop_threads, try_set_num_threads, QEngine,
 };
 
 pub type Result<T> = std::result::Result<T, RthError>;

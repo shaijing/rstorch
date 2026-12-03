@@ -3,7 +3,11 @@ use rth::{Cuda, Device, Kind, Tensor};
 
 #[test]
 fn kineto_trace_records_operators_and_user_regions() -> anyhow::Result<()> {
-    assert!(Profiler::start(&[]).is_err());
+    use std::error::Error;
+
+    let err = Profiler::start(&[]).err().unwrap();
+    assert!(err.to_string().contains("start Kineto profiler"));
+    assert!(err.source().is_some_and(|source| source.is::<rth::RthError>()));
     let cpu = [ProfilerActivity::Cpu];
     let profiler = Profiler::start(&cpu)?;
     assert!(Profiler::start(&cpu).is_err());
@@ -44,7 +48,9 @@ fn capture_trace(activities: &[ProfilerActivity]) -> anyhow::Result<Vec<serde_js
     let directory = tempfile::tempdir()?;
     let path = directory.path().join("trace.json");
     assert!(trace.export_chrome_trace(directory.path()).is_err());
-    assert!(trace.export_chrome_trace(directory.path().join("missing/trace.json")).is_err());
+    let missing = directory.path().join("missing/trace.json");
+    let err = trace.export_chrome_trace(&missing).unwrap_err();
+    assert!(err.to_string().contains(&missing.display().to_string()));
     std::fs::write(&path, "previous trace")?;
     trace.export_chrome_trace(&path)?;
     assert!(trace.export_chrome_trace(&path).is_err());

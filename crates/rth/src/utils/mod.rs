@@ -23,6 +23,11 @@ macro_rules! unsafe_torch {
 }
 
 macro_rules! unsafe_torch_err {
+    ($e:expr, $context:expr) => {{
+        let value = unsafe { $e };
+        $crate::utils::read_and_clean_error().map_err(|error| error.context($context))?;
+        value
+    }};
     ($e:expr) => {{
         let v = unsafe { $e };
         $crate::utils::read_and_clean_error()?;
@@ -45,6 +50,16 @@ pub(super) fn path_to_cstring<T: AsRef<std::path::Path>>(
     }
 }
 
+pub(super) fn with_native_file<T>(
+    path: &std::path::Path,
+    operation: &str,
+    call: impl FnOnce(&std::ffi::CStr) -> crate::Result<T>,
+) -> crate::Result<T> {
+    path_to_cstring(path)
+        .and_then(|path| call(&path))
+        .map_err(|err| err.context(format!("{operation} {}", path.display())))
+}
+
 /// Get the number of threads used by torch for inter-op parallelism.
 pub fn get_num_interop_threads() -> i32 {
     unsafe_torch!(rth_sys::at_get_num_interop_threads())
@@ -57,12 +72,30 @@ pub fn get_num_threads() -> i32 {
 
 /// Set the number of threads used by torch for inter-op parallelism.
 pub fn set_num_interop_threads(n_threads: i32) {
-    unsafe_torch!(rth_sys::at_set_num_interop_threads(n_threads))
+    try_set_num_interop_threads(n_threads).unwrap()
+}
+
+/// Sets the inter-op thread count and returns LibTorch configuration errors.
+pub fn try_set_num_interop_threads(n_threads: i32) -> crate::Result<()> {
+    unsafe_torch_err!(
+        rth_sys::at_set_num_interop_threads(n_threads),
+        format!("set inter-op thread count to {n_threads}")
+    );
+    Ok(())
 }
 
 /// Set the number of threads used by torch in parallel regions.
 pub fn set_num_threads(n_threads: i32) {
-    unsafe_torch!(rth_sys::at_set_num_threads(n_threads))
+    try_set_num_threads(n_threads).unwrap()
+}
+
+/// Sets the intra-op thread count and returns LibTorch configuration errors.
+pub fn try_set_num_threads(n_threads: i32) -> crate::Result<()> {
+    unsafe_torch_err!(
+        rth_sys::at_set_num_threads(n_threads),
+        format!("set intra-op thread count to {n_threads}")
+    );
+    Ok(())
 }
 
 pub fn has_openmp() -> bool {

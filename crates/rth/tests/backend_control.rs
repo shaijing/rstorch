@@ -126,3 +126,20 @@ fn unified_accelerator_uses_cuda_streams_and_allocator() -> Result<()> {
     Accelerator::empty_host_cache()?;
     Ok(())
 }
+
+#[test]
+fn invalid_thread_counts_return_contextual_errors() {
+    use std::error::Error;
+
+    for (result, operation) in [
+        (rth::try_set_num_threads(0), "intra-op"),
+        (rth::try_set_num_interop_threads(0), "inter-op"),
+    ] {
+        let err = result.unwrap_err();
+        assert!(err.to_string().contains(operation));
+        assert!(matches!(
+            err.source().and_then(|err| err.downcast_ref()),
+            Some(rth::RthError::Torch(_))
+        ));
+    }
+}

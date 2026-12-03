@@ -55,18 +55,25 @@ impl Profiler {
                 return Err(RthError::Torch("a Kineto profiling session is already active".into()));
             }
         };
-        unsafe_torch_err!(sys::at_profiler_start(
-            activities.contains(&ProfilerActivity::Cpu),
-            activities.contains(&ProfilerActivity::Cuda),
-        ));
+        unsafe_torch_err!(
+            sys::at_profiler_start(
+                activities.contains(&ProfilerActivity::Cpu),
+                activities.contains(&ProfilerActivity::Cuda),
+            ),
+            format!("start Kineto profiler with activities {activities:?}")
+        );
         Ok(Self { _session: session, active: true, _thread: PhantomData })
     }
 
     /// Starts a named region. Keep the returned guard alive for the duration of the region.
     /// Include CPU activity to capture user regions in the trace.
     pub fn record_function(&self, name: &str) -> Result<RecordFunction<'_>, RthError> {
-        let name = CString::new(name)?;
-        let handle = unsafe_torch_err!(sys::at_profiler_record(name.as_ptr()));
+        let label = CString::new(name)
+            .map_err(|err| RthError::from(err).context(format!("record Kineto region {name:?}")))?;
+        let handle = unsafe_torch_err!(
+            sys::at_profiler_record(label.as_ptr()),
+            format!("record Kineto region {name:?}")
+        );
         let handle = NonNull::new(handle)
             .ok_or_else(|| RthError::Torch("LibTorch returned no record function".into()))?;
         Ok(RecordFunction { handle, _profiler: PhantomData })
@@ -75,7 +82,7 @@ impl Profiler {
     /// Stops collection and returns the trace for export.
     pub fn stop(mut self) -> Result<ProfilerTrace, RthError> {
         self.active = false;
-        let handle = unsafe_torch_err!(sys::at_profiler_stop());
+        let handle = unsafe_torch_err!(sys::at_profiler_stop(), "stop Kineto profiler");
         let handle = NonNull::new(handle)
             .ok_or_else(|| RthError::Torch("LibTorch returned no profiler trace".into()))?;
         Ok(ProfilerTrace { handle, exported: false })
@@ -116,10 +123,15 @@ pub struct ProfilerTrace {
 impl ProfilerTrace {
     /// Writes the trace as Chrome trace JSON. Calling the native writer consumes the trace.
     pub fn export_chrome_trace(&mut self, path: impl AsRef<Path>) -> Result<(), RthError> {
+        let path = path.as_ref();
+        self.write_chrome_trace(path)
+            .map_err(|err| err.context(format!("export Kineto trace to {}", path.display())))
+    }
+
+    fn write_chrome_trace(&mut self, path: &Path) -> Result<(), RthError> {
         if self.exported {
             return Err(RthError::Torch("the Kineto trace has already been exported".into()));
         }
-        let path = path.as_ref();
         let parent = path
             .parent()
             .filter(|parent| !parent.as_os_str().is_empty())

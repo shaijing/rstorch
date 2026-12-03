@@ -1,5 +1,5 @@
 //! JIT interface to run model trained/saved using PyTorch Python API.
-use crate::utils::{path_to_cstring, ptr_to_string};
+use crate::utils::{ptr_to_string, with_native_file};
 use crate::{nn::Path, RthError, Tensor};
 use crate::{Device, Kind};
 use libc::{c_int, c_void};
@@ -426,9 +426,10 @@ pub struct CModule {
 impl CModule {
     /// Loads a PyTorch saved JIT model from a file.
     pub fn load<T: AsRef<std::path::Path>>(path: T) -> Result<CModule, RthError> {
-        let path = path_to_cstring(path)?;
-        let c_module = ModuleHandle::load(&path, None).map_err(RthError::Torch)?;
-        Ok(CModule { c_module })
+        with_native_file(path.as_ref(), "load TorchScript module from", |path| {
+            let c_module = ModuleHandle::load(path, None).map_err(RthError::Torch)?;
+            Ok(CModule { c_module })
+        })
     }
 
     /// Loads a PyTorch saved JIT model from a file onto the given device.
@@ -439,9 +440,11 @@ impl CModule {
         path: T,
         device: Device,
     ) -> Result<CModule, RthError> {
-        let path = path_to_cstring(path)?;
-        let c_module = ModuleHandle::load(&path, Some(device.c_int())).map_err(RthError::Torch)?;
-        Ok(CModule { c_module })
+        with_native_file(path.as_ref(), "load TorchScript module from", |path| {
+            let c_module =
+                ModuleHandle::load(path, Some(device.c_int())).map_err(RthError::Torch)?;
+            Ok(CModule { c_module })
+        })
     }
 
     /// Loads a PyTorch saved JIT model from a read instance.
@@ -569,14 +572,24 @@ impl CModule {
 
     /// Moves the module to a different device and converts the kind.
     pub fn to(&mut self, device: Device, kind: Kind, non_blocking: bool) {
-        unsafe_torch!(atm_to(self.c_module.as_ptr(), device.c_int(), kind.c_int(), non_blocking));
+        self.f_to(device, kind, non_blocking).unwrap();
+    }
+
+    /// Moves the module to a different device and kind, returning any LibTorch error.
+    pub fn f_to(&mut self, device: Device, kind: Kind, non_blocking: bool) -> crate::Result<()> {
+        unsafe_torch_err!(
+            atm_to(self.c_module.as_ptr(), device.c_int(), kind.c_int(), non_blocking),
+            format!("move TorchScript module to {device:?} with kind {kind:?}")
+        );
+        Ok(())
     }
 
     /// Saves a module to a given path.
     pub fn save<T: AsRef<std::path::Path>>(&self, path: T) -> Result<(), RthError> {
-        let path = path_to_cstring(path)?;
-        unsafe_torch_err!(atm_save(self.c_module.as_ptr(), path.as_ptr()));
-        Ok(())
+        with_native_file(path.as_ref(), "save TorchScript module to", |path| {
+            unsafe_torch_err!(atm_save(self.c_module.as_ptr(), path.as_ptr()));
+            Ok(())
+        })
     }
 
     /// Loads some named tensors from a module

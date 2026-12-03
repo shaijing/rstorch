@@ -193,3 +193,34 @@ fn save_and_load_safetensors_half() {
         }
     }
 }
+
+#[test]
+fn safetensors_and_path_context_preserve_error_sources() -> anyhow::Result<()> {
+    use std::error::Error;
+
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("corrupt.safetensors");
+    std::fs::write(&path, b"bad")?;
+
+    let err = Tensor::read_safetensors(&path).unwrap_err();
+    assert!(err.source().unwrap().is::<safetensors::SafeTensorError>());
+    let err = err.path_context("load model weights");
+    assert!(err.to_string().contains("load model weights"));
+    assert!(err.source().unwrap().is::<rth::RthError>());
+    assert!(err.source().unwrap().source().unwrap().is::<safetensors::SafeTensorError>());
+    let io = std::fs::File::open(directory.path().join("missing")).unwrap_err();
+    let err = anyhow::Error::new(rth::RthError::from(io).context("open input"));
+    let io = err.chain().find_map(|source| source.downcast_ref::<std::io::Error>()).unwrap();
+    assert_eq!(io.kind(), std::io::ErrorKind::NotFound);
+    Ok(())
+}
+
+#[test]
+fn tensor_archive_path_errors_include_operation_and_source() {
+    use std::error::Error;
+
+    let err = Tensor::load("invalid\0archive.ot").unwrap_err();
+    assert!(err.to_string().contains("load tensor from"));
+    assert!(err.to_string().contains("archive.ot"));
+    assert!(err.source().unwrap().source().unwrap().is::<std::ffi::NulError>());
+}

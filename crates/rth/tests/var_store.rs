@@ -70,6 +70,28 @@ fn save_and_load_var_store() {
 }
 
 #[test]
+fn var_store_load_preserves_tensor_error_sources() -> anyhow::Result<()> {
+    use std::error::Error;
+
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("weights.ot");
+    Tensor::save_multi(&[("weights", Tensor::from_slice(&[1_i64, 2]))], &path)?;
+
+    let mut store = VarStore::new(Device::Cpu);
+    let weights = store.root().zeros("weights", &[2]);
+    let err = store.load(&path).unwrap_err();
+    assert!(err.to_string().contains("load variable \"weights\""));
+    assert!(matches!(err.source().and_then(|err| err.downcast_ref()), Some(RthError::Torch(_))));
+    assert_eq!(weights.kind(), Kind::Float);
+
+    let missing = directory.path().join("missing.ot");
+    let err = store.load(&missing).unwrap_err();
+    assert!(err.to_string().contains("missing.ot"));
+    assert!(matches!(err.source().and_then(|err| err.downcast_ref()), Some(RthError::Torch(_))));
+    Ok(())
+}
+
+#[test]
 fn save_to_stream_and_load_var_store() {
     let filename =
         std::env::temp_dir().join(format!("rth-vs-load-stream-complete-{}", std::process::id()));

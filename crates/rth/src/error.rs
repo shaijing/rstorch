@@ -21,7 +21,7 @@ pub enum RthError {
     TensorNameNotFound(String, String),
 
     /// I/O error.
-    #[error(transparent)]
+    #[error("{0}")]
     Io(#[from] io::Error),
 
     /// Tensor kind error.
@@ -32,12 +32,12 @@ pub enum RthError {
     #[error("no image found in {0}")]
     MissingImage(String),
 
-    /// Null pointer.
-    #[error(transparent)]
+    /// Interior NUL in a string passed to a native API.
+    #[error("{0}")]
     Nul(#[from] NulError),
 
     /// Integer parse error.
-    #[error(transparent)]
+    #[error("{0}")]
     ParseInt(#[from] ParseIntError),
 
     /// Invalid shape.
@@ -53,22 +53,37 @@ pub enum RthError {
     Torch(String),
 
     /// Zip file format error.
-    #[error(transparent)]
+    #[error("{0}")]
     Zip(#[from] ZipError),
 
-    #[error(transparent)]
+    #[error("{0}")]
     NdArray(#[from] ndarray::ShapeError),
 
     /// Errors returned by the safetensors library.
     #[error("safetensors error {path}: {err}")]
-    SafeTensorError { path: String, err: safetensors::SafeTensorError },
+    SafeTensorError {
+        path: String,
+        #[source]
+        err: safetensors::SafeTensorError,
+    },
+
+    /// An error annotated with the operation or input that failed.
+    #[error("{context}: {source}")]
+    Context {
+        context: String,
+        #[source]
+        source: Box<dyn std::error::Error + Send + Sync>,
+    },
 }
 
 impl RthError {
-    pub fn path_context(&self, path_name: &str) -> Self {
-        match self {
-            RthError::Torch(error) => RthError::Torch(format!("{path_name}: {error}")),
-            _ => unimplemented!(),
-        }
+    /// Adds context while preserving this error as the source.
+    pub fn context(self, context: impl Into<String>) -> Self {
+        Self::Context { context: context.into(), source: Box::new(self) }
+    }
+
+    /// Adds the path associated with this error.
+    pub fn path_context(self, path_name: &str) -> Self {
+        self.context(path_name)
     }
 }
