@@ -25,6 +25,7 @@ struct Config {
     attn_pdrop: f64,
     resid_pdrop: f64,
     embd_pdrop: f64,
+    use_sdpa: bool,
 }
 
 // Weight decay only applies to the weight matrixes in the linear layers
@@ -68,21 +69,36 @@ fn causal_self_attention(p: &nn::Path, cfg: Config) -> impl ModuleT + use<> {
     let query = linear(p / "query", cfg.n_embd, cfg.n_embd);
     let value = linear(p / "value", cfg.n_embd, cfg.n_embd);
     let proj = linear(p / "proj", cfg.n_embd, cfg.n_embd);
-    let mask_init =
-        Tensor::ones([cfg.block_size, cfg.block_size], (Kind::Float, p.device())).tril(0);
-    let mask_init = mask_init.view([1, 1, cfg.block_size, cfg.block_size]);
-    // let mask = p.var_copy("mask", &mask_init);
-    let mask = mask_init;
+    let mask =
+        (!cfg.use_sdpa).then(|| {
+            Tensor::ones([cfg.block_size, cfg.block_size], (Kind::Float, p.device()))
+                .tril(0)
+                .view([1, 1, cfg.block_size, cfg.block_size])
+        });
     nn::func_t(move |xs, train| {
         let (sz_b, sz_t, sz_c) = xs.size3().unwrap();
         let sizes = [sz_b, sz_t, cfg.n_head, sz_c / cfg.n_head];
         let k = xs.apply(&key).view(sizes).transpose(1, 2);
         let q = xs.apply(&query).view(sizes).transpose(1, 2);
         let v = xs.apply(&value).view(sizes).transpose(1, 2);
-        let att = q.matmul(&k.transpose(-2, -1)) * (1.0 / f64::sqrt(sizes[3] as f64));
-        let att = att.masked_fill(&mask.i((.., .., ..sz_t, ..sz_t)).eq(0.), f64::NEG_INFINITY);
-        let att = att.softmax(-1, Kind::Float).dropout(cfg.attn_pdrop, train);
-        let ys = att.matmul(&v).transpose(1, 2).contiguous().view([sz_b, sz_t, sz_c]);
+        let ys = if let Some(mask) = &mask {
+            let att = q.matmul(&k.transpose(-2, -1)) * (1.0 / f64::sqrt(sizes[3] as f64));
+            let att = att.masked_fill(&mask.i((.., .., ..sz_t, ..sz_t)).eq(0.), f64::NEG_INFINITY);
+            let att = att.softmax(-1, Kind::Float).dropout(cfg.attn_pdrop, train);
+            att.matmul(&v)
+        } else {
+            Tensor::scaled_dot_product_attention(
+                &q,
+                &k,
+                &v,
+                None::<&Tensor>,
+                if train { cfg.attn_pdrop } else { 0.0 },
+                true,
+                None,
+                false,
+            )
+        };
+        let ys = ys.transpose(1, 2).contiguous().view([sz_b, sz_t, sz_c]);
         ys.apply(&proj).dropout(cfg.resid_pdrop, train)
     })
 }
@@ -138,6 +154,21 @@ fn sample(data: &TextData, gpt: &impl ModuleT, input: Tensor) -> String {
 }
 
 pub fn main() -> Result<()> {
+    enum Command<'a> {
+        Train,
+        Predict { weights: &'a str, seqstart: &'a str },
+    }
+
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    let (command, use_sdpa) = match args.as_slice() {
+        ["train"] => (Command::Train, false),
+        ["train", "--sdpa"] => (Command::Train, true),
+        ["predict", weights, seqstart] => (Command::Predict { weights, seqstart }, false),
+        ["predict", weights, seqstart, "--sdpa"] => (Command::Predict { weights, seqstart }, true),
+        _ => bail!("usage: min-gpt train [--sdpa] | predict weights.ot seqstart [--sdpa]"),
+    };
+
     let device = Device::cuda_if_available();
     let mut vs = nn::VarStore::new(device);
     let data = TextData::new("data/input.txt")?;
@@ -152,14 +183,11 @@ pub fn main() -> Result<()> {
         attn_pdrop: 0.1,
         resid_pdrop: 0.1,
         embd_pdrop: 0.1,
+        use_sdpa,
     };
     let gpt = gpt(vs.root() / "gpt", cfg);
-    let args: Vec<_> = std::env::args().collect();
-    if args.len() < 2 {
-        bail!("usage: main (train|predict weights.ot seqstart)")
-    }
-    match args[1].as_str() {
-        "train" => {
+    match command {
+        Command::Train => {
             let mut opt = nn::AdamW::default().build(&vs, LEARNING_RATE)?;
             opt.set_weight_decay_group(NO_WEIGHT_DECAY_GROUP, 0.0);
             opt.set_weight_decay_group(WEIGHT_DECAY_GROUP, 0.1);
@@ -191,9 +219,8 @@ pub fn main() -> Result<()> {
                 }
             }
         }
-        "predict" => {
-            vs.load(args[2].as_str())?;
-            let seqstart = args[3].as_str();
+        Command::Predict { weights, seqstart } => {
+            vs.load(weights)?;
             let input = Tensor::zeros([1, BLOCK_SIZE], (Kind::Int64, device));
             for (idx, c) in seqstart.chars().rev().enumerate() {
                 let idx = idx as i64;
@@ -205,8 +232,38 @@ pub fn main() -> Result<()> {
             }
             println!("Sample: {}", sample(&data, &gpt, input));
         }
-        _ => bail!("usage: main (train|predict weights.ot seqstart)"),
     };
 
     Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn sdpa_matches_manual_attention_in_eval() -> Result<()> {
+        let cfg = Config {
+            vocab_size: 16,
+            n_embd: 8,
+            n_head: 2,
+            n_layer: 1,
+            block_size: 8,
+            attn_pdrop: 0.5,
+            resid_pdrop: 0.0,
+            embd_pdrop: 0.0,
+            use_sdpa: false,
+        };
+        let manual_vars = nn::VarStore::new(Device::Cpu);
+        let manual = causal_self_attention(&manual_vars.root(), cfg);
+        let mut sdpa_vars = nn::VarStore::new(Device::Cpu);
+        let sdpa = causal_self_attention(&sdpa_vars.root(), Config { use_sdpa: true, ..cfg });
+        sdpa_vars.copy(&manual_vars)?;
+
+        let input = Tensor::randn([2, 5, cfg.n_embd], (Kind::Float, Device::Cpu));
+        let expected = manual.forward_t(&input, false);
+        let actual = sdpa.forward_t(&input, false);
+        assert!(actual.allclose(&expected, 1e-5, 1e-6, false));
+        Ok(())
+    }
 }

@@ -23,8 +23,17 @@ The training text file should be stored in `data/input.txt`.
 
 Compiling and running the example is done via the following command lines:
 ```bash
-cargo run --example min-gpt
+cargo run -p rth --example min-gpt -- train
 ```
+
+Append `--sdpa` to use scaled dot-product attention in training or prediction:
+
+```bash
+cargo run -p rth --example min-gpt -- train --sdpa
+cargo run -p rth --example min-gpt -- predict gpt10000.ot 'KING LEAR:' --sdpa
+```
+
+Either attention implementation can load checkpoints produced by the other.
 
 Here is an example of generated data when training on the Shakespeare dataset at
 the end of the first epoch.
