@@ -11,8 +11,6 @@ use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
-const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
-
 struct Operator {
     name: String,
     overload: String,
@@ -120,21 +118,12 @@ fn lower(
     if declaration.deprecated {
         return Err("deprecated declaration".into());
     }
-    let excluded = ![
-        "_flash_attention_forward",
-        "_cudnn_attention_forward",
-        "_efficient_attention_forward",
-        "_jagged_to_padded_dense_forward",
-        "_padded_dense_to_jagged_forward",
-    ]
-    .contains(&declaration.name.as_str())
-        && EXCLUDED_SUFFIXES.iter().any(|suffix| declaration.name.ends_with(suffix));
     let candidate = Candidate {
         operator: &declaration.operator_name,
         overload: &declaration.overload_name,
         variant: expanded,
     };
-    if !pipeline.select(&candidate, !excluded) {
+    if !pipeline.select(&candidate, true) {
         return Err("excluded by operator selection policy".into());
     }
 

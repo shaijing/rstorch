@@ -113,6 +113,7 @@ impl Default for RulePipeline {
         Self {
             rules: vec![
                 Box::new(OperatorFamilies),
+                Box::new(ForwardOperators),
                 Box::new(TensorMetadata),
                 Box::new(CopyBindings),
                 Box::new(RustNameCompatibility),
@@ -197,6 +198,31 @@ impl Rule for OperatorFamilies {
                 || operator.starts_with("thnn_")
                 || operator.starts_with("sym_")
                 || operator.starts_with("fbgemm_"))
+    }
+}
+
+struct ForwardOperators;
+
+impl Rule for ForwardOperators {
+    fn name(&self) -> &'static str {
+        "forward-operators"
+    }
+
+    fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
+        let operator = candidate.operator;
+        let out = candidate.overload == "out" || candidate.overload.ends_with("_out");
+        selected
+            && !operator.ends_with("_forward_out")
+            && (!operator.ends_with("_forward")
+                || (!out
+                    && matches!(
+                        operator,
+                        "_flash_attention_forward"
+                            | "_cudnn_attention_forward"
+                            | "_efficient_attention_forward"
+                            | "_jagged_to_padded_dense_forward"
+                            | "_padded_dense_to_jagged_forward"
+                    )))
     }
 }
 
@@ -413,6 +439,24 @@ pub(crate) fn add_fallbacks(
 mod tests {
     use super::{Binding, Candidate, Rule, RulePipeline};
     use crate::codegen::plan::functions_with_rules;
+
+    #[test]
+    fn forward_selection_preserves_exceptions_and_excludes_out_overloads() {
+        let pipeline = RulePipeline::default();
+        for (operator, overload, expected) in [
+            ("log_sigmoid_forward", "", false),
+            ("log_sigmoid_forward", "out", false),
+            ("log_sigmoid_forward_out", "", false),
+            ("_flash_attention_forward", "", true),
+            ("_flash_attention_forward", "quantized", true),
+            ("_flash_attention_forward", "out", false),
+            ("_jagged_to_padded_dense_forward", "", true),
+            ("convolution_backward", "out", true),
+        ] {
+            let candidate = Candidate { operator, overload, variant: None };
+            assert_eq!(pipeline.select(&candidate, true), expected, "{operator}.{overload}");
+        }
+    }
 
     struct DocumentNumel(&'static str);
 
