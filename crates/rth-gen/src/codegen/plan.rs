@@ -11,8 +11,6 @@ use crate::codegen::schema::{self, Access, Declaration, MethodOf};
 use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
-const WITH_OPTIONAL_SCALAR_ARGS: &[&str] = &["arange", "baddbmm", "multi_margin_loss"];
-
 const EXCLUDED_PREFIXES: &[&str] = &["_thnn_", "_th_", "thnn_", "th_", "sym_", "fbgemm_"];
 
 const EXCLUDED_SUFFIXES: &[&str] = &["_forward", "_forward_out"];
@@ -202,8 +200,7 @@ fn lower(
         aliases: declaration.returns.into_iter().map(|value| value.alias).collect(),
     };
 
-    let explicit_scalars = WITH_OPTIONAL_SCALAR_ARGS.contains(&declaration.name.as_str())
-        || declaration.name.starts_with("_foreach_")
+    let explicit_scalars = declaration.name.starts_with("_foreach_")
         || declaration.name.starts_with("linalg_vector_norm")
         || declaration.name.starts_with("linalg_matrix_norm")
         || matches!(

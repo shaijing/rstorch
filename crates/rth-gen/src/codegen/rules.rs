@@ -1,7 +1,7 @@
 //! Ordered rewrite rules for the binding IR.
 
 use super::selection::OperatorSelection;
-use crate::codegen::model::{Function, RustReturn};
+use crate::codegen::model::{BindingType, Function, RustReturn};
 use crate::codegen::schema::{self, Declaration};
 
 /// An operator variant and its editable Rust binding.
@@ -116,6 +116,7 @@ impl Default for RulePipeline {
                 Box::new(CopyBindings),
                 Box::new(RustNameCompatibility),
                 Box::new(LikeTensorOptions),
+                Box::new(ScalarDefaults),
                 Box::new(OutArguments),
             ],
             selection: None,
@@ -314,6 +315,32 @@ impl Rule for LikeTensorOptions {
     }
 }
 
+struct ScalarDefaults;
+
+impl Rule for ScalarDefaults {
+    fn name(&self) -> &'static str {
+        "scalar-defaults"
+    }
+
+    fn default_argument_policy(
+        &self,
+        candidate: &Candidate<'_>,
+        argument: &DefaultArgument<'_>,
+    ) -> DefaultArgumentPolicy {
+        if matches!(
+            (candidate.operator, candidate.overload, argument.name),
+            ("arange", "start_step" | "start_out", "step")
+                | ("baddbmm", "" | "dtype", "alpha" | "beta")
+                | ("multi_margin_loss", "" | "out", "p" | "margin")
+        ) && BindingType::parse(argument.dynamic_type, false) == Some(BindingType::Scalar)
+        {
+            DefaultArgumentPolicy::Expose
+        } else {
+            DefaultArgumentPolicy::Inherit
+        }
+    }
+}
+
 struct OutArguments;
 
 impl Rule for OutArguments {
@@ -329,12 +356,7 @@ impl Rule for OutArguments {
     }
 
     fn expose_default_argument(&self, candidate: &Candidate<'_>, parameter: &str) -> bool {
-        matches!(
-            (candidate.operator, candidate.overload, parameter),
-            ("multi_margin_loss", "out", "p" | "margin")
-                | ("arange", "start_out", "step")
-                | ("bernoulli", "out", "generator")
-        )
+        (candidate.operator, candidate.overload, parameter) == ("bernoulli", "out", "generator")
     }
 }
 

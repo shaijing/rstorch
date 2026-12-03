@@ -766,6 +766,25 @@ mod regression {
             assert!(!bindings.contains_key("size"));
             assert!(!bindings.contains_key("stride"));
 
+            for (symbol, parameters) in [
+                ("arange_start_step", &["start", "end", "step"][..]),
+                ("baddbmm", &["beta", "alpha"][..]),
+                ("baddbmm_dtype", &["beta", "alpha"][..]),
+                ("multi_margin_loss", &["p", "margin"][..]),
+                ("baddbmm_out", &[][..]),
+                ("baddbmm_dtype_out", &[][..]),
+            ] {
+                let scalar_names = bindings[symbol]
+                    .args()
+                    .filter(|arg| arg.ty == super::model::BindingType::Scalar)
+                    .map(|arg| arg.name.as_str());
+                assert!(
+                    scalar_names.eq(parameters.iter().copied()),
+                    "PyTorch {}: {symbol}",
+                    release.number
+                );
+            }
+
             let view = &bindings["view"];
             assert!(view.rust_decl(view.receiver()).starts_with("&self,"));
             let add = &bindings["add_out"];
