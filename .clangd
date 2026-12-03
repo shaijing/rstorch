@@ -1,0 +1,4 @@
+CompileFlags:
+  CompilationDatabase: target
+  # LibTorch headers use "module" as a C++ identifier.
+  Add: [-fno-cxx-modules]
