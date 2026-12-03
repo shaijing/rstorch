@@ -6,6 +6,7 @@ pub mod drop_block;
 pub mod feature_pyramid_network;
 pub mod focal_loss;
 pub mod misc;
+pub mod onnx;
 pub mod roi;
 pub mod stochastic_depth;
 
