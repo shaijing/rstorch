@@ -44,12 +44,18 @@ fn dense_block(
     seq
 }
 
-fn transition(p: nn::Path, c_in: i64, c_out: i64) -> impl ModuleT + use<> {
+fn transition(p: nn::Path, c_in: i64, c_out: i64, legacy: bool) -> impl ModuleT + use<> {
     nn::seq_t()
         .add(nn::batch_norm2d(&p / "norm", c_in, Default::default()))
         .add_fn(|xs| xs.relu())
         .add(conv2d(&p / "conv", c_in, c_out, 1, 0, 1))
-        .add_fn(|xs| xs.avg_pool2d_default(2))
+        .add_fn(move |xs| {
+            if legacy {
+                xs.avg_pool2d_default(2)
+            } else {
+                xs.avg_pool2d([2, 2], [2, 2], [0, 0], false, true, None)
+            }
+        })
 }
 
 fn densenet(
@@ -59,6 +65,7 @@ fn densenet(
     growth: i64,
     block_config: &[i64],
     c_out: i64,
+    legacy: bool,
 ) -> impl ModuleT + use<> {
     let fp = p / "features";
     let mut seq = nn::seq_t()
@@ -76,27 +83,52 @@ fn densenet(
         ));
         nfeat += nlayers * growth;
         if i + 1 != block_config.len() {
-            seq = seq.add(transition(&fp / &format!("transition{}", 1 + i), nfeat, nfeat / 2));
+            seq = seq.add(transition(
+                &fp / &format!("transition{}", 1 + i),
+                nfeat,
+                nfeat / 2,
+                legacy,
+            ));
             nfeat /= 2
         }
     }
     seq.add(nn::batch_norm2d(&fp / "norm5", nfeat, Default::default()))
-        .add_fn(|xs| xs.relu().avg_pool2d([7, 7], [1, 1], [0, 0], false, true, 1).flat_view())
+        .add_fn(move |xs| {
+            let xs = xs.relu();
+            if legacy {
+                xs.avg_pool2d([7, 7], [1, 1], [0, 0], false, true, 1).flat_view()
+            } else {
+                xs.adaptive_avg_pool2d([1, 1]).flat_view()
+            }
+        })
         .add(nn::linear(p / "classifier", nfeat, c_out, Default::default()))
 }
 
 pub fn densenet121(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
-    densenet(p, 64, 4, 32, &[6, 12, 24, 16], nclasses)
+    densenet(p, 64, 4, 32, &[6, 12, 24, 16], nclasses, true)
 }
 
 pub fn densenet161(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
-    densenet(p, 96, 4, 48, &[6, 12, 36, 24], nclasses)
+    densenet(p, 96, 4, 48, &[6, 12, 36, 24], nclasses, true)
 }
 
 pub fn densenet169(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
-    densenet(p, 64, 4, 32, &[6, 12, 32, 32], nclasses)
+    densenet(p, 64, 4, 32, &[6, 12, 32, 32], nclasses, true)
 }
 
 pub fn densenet201(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
-    densenet(p, 64, 4, 32, &[6, 12, 48, 32], nclasses)
+    densenet(p, 64, 4, 32, &[6, 12, 48, 32], nclasses, true)
 }
+
+macro_rules! torchvision_variant {
+    ($name:ident, $input:literal, $growth:literal, $blocks:expr) => {
+        /// Constructs the torchvision graph with arithmetic average pooling.
+        pub fn $name(p: &nn::Path<'_>, nclasses: i64) -> impl ModuleT + use<> {
+            densenet(p, $input, 4, $growth, &$blocks, nclasses, false)
+        }
+    };
+}
+torchvision_variant!(torchvision_densenet121, 64, 32, [6, 12, 24, 16]);
+torchvision_variant!(torchvision_densenet161, 96, 48, [6, 12, 36, 24]);
+torchvision_variant!(torchvision_densenet169, 64, 32, [6, 12, 32, 32]);
+torchvision_variant!(torchvision_densenet201, 64, 32, [6, 12, 48, 32]);

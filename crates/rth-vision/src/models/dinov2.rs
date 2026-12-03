@@ -178,7 +178,7 @@ impl DinoVisionTransformer {
         let n = self.pos_embed.size()[1] - 1;
         let sqrt_n = (n as f64).sqrt();
         if npatch == n && w == h {
-            return xs.shallow_clone();
+            return self.pos_embed.shallow_clone();
         }
         let class_pos_embed = self.pos_embed.i((.., ..1));
         let patch_pos_embed = self.pos_embed.i((.., 1..));
@@ -193,21 +193,68 @@ impl DinoVisionTransformer {
     }
 
     pub fn prepare_tokens_with_mask(&self, xs: &Tensor) -> Tensor {
+        self.prepare_tokens(xs, &mut None)
+    }
+
+    fn prepare_tokens(
+        &self,
+        xs: &Tensor,
+        visit: &mut Option<&mut dyn FnMut(&str, &Tensor)>,
+    ) -> Tensor {
         let (b, _nc, w, h) = xs.size4().unwrap();
         let xs = xs.apply(&self.patch_embed);
+        if let Some(visit) = visit {
+            visit("patch_embed", &xs);
+        }
         let xs = Tensor::concat(&[self.cls_token.expand([b, -1, -1], false), xs], 1);
         &xs + &self.interpolate_pos_encoding(&xs, w, h)
     }
 
     pub fn extract_features(&self, xs: &Tensor) -> Tensor {
-        let mut xs = self.prepare_tokens_with_mask(xs);
-        for blk in self.blocks.iter() {
-            xs = xs.apply(blk)
+        self.features(xs, None)
+    }
+
+    fn features(&self, xs: &Tensor, mut visit: Option<&mut dyn FnMut(&str, &Tensor)>) -> Tensor {
+        let mut xs = self.prepare_tokens(xs, &mut visit);
+        if let Some(visit) = &mut visit {
+            visit("tokens", &xs);
+        }
+        for (index, block) in self.blocks.iter().enumerate() {
+            xs = xs.apply(block);
+            if let Some(visit) = &mut visit {
+                visit(&format!("blocks.{index}"), &xs);
+            }
         }
         let xs = xs.apply(&self.norm);
-        let xs_norm_clstoken = xs.i((.., 0));
-        let xs_norm_patchtokens = xs.i((.., 1..)).mean_dim(1, false, None);
-        Tensor::concat(&[xs_norm_clstoken, xs_norm_patchtokens], -1)
+        if let Some(visit) = &mut visit {
+            visit("norm", &xs);
+        }
+        let cls = xs.i((.., 0));
+        let patches = xs.i((.., 1..)).mean_dim(1, false, None);
+        Tensor::concat(&[cls, patches], -1)
+    }
+}
+
+impl super::feature_extraction::FeatureSource for DinoVisionTransformer {
+    fn feature_nodes(&self) -> Vec<String> {
+        ["patch_embed".to_owned(), "tokens".to_owned()]
+            .into_iter()
+            .chain((0..self.blocks.len()).map(|index| format!("blocks.{index}")))
+            .chain(["norm".to_owned(), "features".to_owned(), "head".to_owned()])
+            .collect()
+    }
+
+    fn forward_with_features_t(
+        &self,
+        xs: &Tensor,
+        _: bool,
+        visit: &mut dyn FnMut(&str, &Tensor),
+    ) -> Tensor {
+        let features = self.features(xs, Some(visit));
+        visit("features", &features);
+        let logits = features.apply(&self.head);
+        visit("head", &logits);
+        logits
     }
 }
 

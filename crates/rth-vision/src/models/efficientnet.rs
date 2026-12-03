@@ -321,3 +321,246 @@ pub fn conv2d_same(vs: nn::Path, i: i64, o: i64, k: i64, c: ConvConfig) -> impl 
         }
     })
 }
+
+type V2Stage = (bool, i64, i64, i64, i64); // fused, expansion, stride, output, repeats
+
+fn torchvision_conv(
+    p: nn::Path<'_>,
+    input: i64,
+    out: i64,
+    kernel: i64,
+    stride: i64,
+    groups: i64,
+    norm: nn::BatchNormConfig,
+    activate: bool,
+) -> nn::SequentialT {
+    let conv = nn::conv2d(
+        &p / 0,
+        input,
+        out,
+        kernel,
+        nn::ConvConfig {
+            stride,
+            padding: kernel / 2,
+            groups,
+            bias: false,
+            ws_init: nn::Init::Kaiming {
+                dist: nn::init::NormalOrUniform::Normal,
+                fan: nn::init::FanInOut::FanOut,
+                non_linearity: nn::init::NonLinearity::ReLU,
+            },
+            ..Default::default()
+        },
+    );
+    let seq = nn::seq_t().add(conv).add(nn::batch_norm2d(p / 1, out, norm));
+    if activate {
+        seq.add_fn(Tensor::silu)
+    } else {
+        seq
+    }
+}
+
+fn torchvision_block(
+    p: nn::Path<'_>,
+    spec: MBConvConfig,
+    fused: bool,
+    norm: nn::BatchNormConfig,
+    drop: f64,
+) -> impl ModuleT + use<> {
+    use crate::ops::{StochasticDepth, StochasticDepthMode};
+    let (input, out, stride, kernel) =
+        (spec.input_channels, spec.out_channels, spec.stride, spec.kernel);
+    let expanded = make_divisible(input as f64 * spec.expand_ratio, 8);
+    let p = p / "block";
+    let mut layers = nn::seq_t();
+    if fused && expanded == input {
+        layers = layers.add(torchvision_conv(&p / 0, input, out, kernel, stride, 1, norm, true));
+    } else if fused {
+        layers = layers
+            .add(torchvision_conv(&p / 0, input, expanded, kernel, stride, 1, norm, true))
+            .add(torchvision_conv(&p / 1, expanded, out, 1, 1, 1, norm, false));
+    } else {
+        if expanded != input {
+            layers = layers.add(torchvision_conv(&p / 0, input, expanded, 1, 1, 1, norm, true));
+        }
+        let i = layers.len();
+        layers = layers
+            .add(torchvision_conv(&p / i, expanded, expanded, kernel, stride, expanded, norm, true))
+            .add(SqueezeExcitation::new(&p / (i + 1), expanded, (input / 4).max(1)))
+            .add(torchvision_conv(&p / (i + 2), expanded, out, 1, 1, 1, norm, false));
+    }
+    let depth = StochasticDepth::new(drop, StochasticDepthMode::Row).unwrap();
+    nn::func_t(move |x, train| {
+        let y = x.apply_t(&layers, train);
+        if stride == 1 && input == out {
+            x + depth.forward_t(&y, train)
+        } else {
+            y
+        }
+    })
+}
+
+fn torchvision_model(
+    p: &nn::Path<'_>,
+    stages: &[(MBConvConfig, bool)],
+    final_channels: i64,
+    norm: nn::BatchNormConfig,
+    dropout: f64,
+    classes: i64,
+) -> impl ModuleT + use<> {
+    let features = p / "features";
+    let mut channels = stages[0].0.input_channels;
+    let mut layers =
+        nn::seq_t().add(torchvision_conv(&features / 0, 3, channels, 3, 2, 1, norm, true));
+    let count: usize = stages.iter().map(|(spec, _)| spec.num_layers).sum();
+    let mut index = 0;
+    for (stage, &(spec, fused)) in stages.iter().enumerate() {
+        let mut stage_layers = nn::seq_t();
+        for block in 0..spec.num_layers {
+            let config = if block == 0 {
+                spec
+            } else {
+                MBConvConfig { input_channels: spec.out_channels, stride: 1, ..spec }
+            };
+            stage_layers = stage_layers.add(torchvision_block(
+                &features / (stage + 1) / block,
+                config,
+                fused,
+                norm,
+                0.2 * index as f64 / count as f64,
+            ));
+            channels = spec.out_channels;
+            index += 1;
+        }
+        layers = layers.add(stage_layers);
+    }
+    let bound = 1.0 / (classes as f64).sqrt();
+    layers
+        .add(torchvision_conv(
+            &features / (stages.len() + 1),
+            channels,
+            final_channels,
+            1,
+            1,
+            1,
+            norm,
+            true,
+        ))
+        .add_fn(|x| x.adaptive_avg_pool2d([1, 1]).flat_view())
+        .add_fn_t(move |x, train| x.dropout(dropout, train))
+        .add(nn::linear(
+            p / "classifier" / 1,
+            final_channels,
+            classes,
+            nn::LinearConfig {
+                ws_init: nn::Init::Uniform { lo: -bound, up: bound },
+                bs_init: Some(nn::Init::Const(0.0)),
+                bias: true,
+            },
+        ))
+}
+
+fn efficientnet_v2(
+    p: &nn::Path<'_>,
+    mut input: i64,
+    stages: &[V2Stage],
+    dropout: f64,
+    classes: i64,
+) -> impl ModuleT + use<> {
+    let stages: Vec<_> = stages
+        .iter()
+        .map(|&(fused, expansion, stride, out, repeats)| {
+            let cfg = MBConvConfig {
+                expand_ratio: expansion as f64,
+                kernel: 3,
+                stride,
+                input_channels: input,
+                out_channels: out,
+                num_layers: repeats as usize,
+            };
+            input = out;
+            (cfg, fused)
+        })
+        .collect();
+    let norm =
+        nn::BatchNormConfig { eps: 1e-3, ws_init: nn::Init::Const(1.0), ..Default::default() };
+    torchvision_model(p, &stages, 1280, norm, dropout, classes)
+}
+
+macro_rules! torchvision_v1 {
+    ($name:ident, $cfg:ident, $dropout:literal, $small:literal) => {
+        /// Constructs the torchvision variant with symmetric convolution padding.
+        pub fn $name(p: &nn::Path<'_>, classes: i64) -> impl ModuleT + use<> {
+            let stages: Vec<_> =
+                MBConvConfig::$cfg().into_iter().map(|stage| (stage, false)).collect();
+            let out = 4 * stages.last().unwrap().0.out_channels;
+            let norm = nn::BatchNormConfig {
+                eps: if $small { 1e-5 } else { 1e-3 },
+                momentum: if $small { 0.1 } else { 0.01 },
+                ws_init: nn::Init::Const(1.0),
+                ..Default::default()
+            };
+            torchvision_model(p, &stages, out, norm, $dropout, classes)
+        }
+    };
+}
+
+torchvision_v1!(efficientnet_b0, b0, 0.2, true);
+torchvision_v1!(efficientnet_b1, b1, 0.2, true);
+torchvision_v1!(efficientnet_b2, b2, 0.3, true);
+torchvision_v1!(efficientnet_b3, b3, 0.3, true);
+torchvision_v1!(efficientnet_b4, b4, 0.4, true);
+torchvision_v1!(efficientnet_b5, b5, 0.4, false);
+torchvision_v1!(efficientnet_b6, b6, 0.5, false);
+torchvision_v1!(efficientnet_b7, b7, 0.5, false);
+
+pub fn efficientnet_v2_s(p: &nn::Path<'_>, classes: i64) -> impl ModuleT + use<> {
+    efficientnet_v2(
+        p,
+        24,
+        &[
+            (true, 1, 1, 24, 2),
+            (true, 4, 2, 48, 4),
+            (true, 4, 2, 64, 4),
+            (false, 4, 2, 128, 6),
+            (false, 6, 1, 160, 9),
+            (false, 6, 2, 256, 15),
+        ],
+        0.2,
+        classes,
+    )
+}
+pub fn efficientnet_v2_m(p: &nn::Path<'_>, classes: i64) -> impl ModuleT + use<> {
+    efficientnet_v2(
+        p,
+        24,
+        &[
+            (true, 1, 1, 24, 3),
+            (true, 4, 2, 48, 5),
+            (true, 4, 2, 80, 5),
+            (false, 4, 2, 160, 7),
+            (false, 6, 1, 176, 14),
+            (false, 6, 2, 304, 18),
+            (false, 6, 1, 512, 5),
+        ],
+        0.3,
+        classes,
+    )
+}
+pub fn efficientnet_v2_l(p: &nn::Path<'_>, classes: i64) -> impl ModuleT + use<> {
+    efficientnet_v2(
+        p,
+        32,
+        &[
+            (true, 1, 1, 32, 4),
+            (true, 4, 2, 64, 7),
+            (true, 4, 2, 96, 7),
+            (false, 4, 2, 192, 10),
+            (false, 6, 1, 224, 19),
+            (false, 6, 2, 384, 25),
+            (false, 6, 1, 640, 7),
+        ],
+        0.4,
+        classes,
+    )
+}

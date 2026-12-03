@@ -11,11 +11,12 @@ fn max_pool2d(xs: Tensor, ksize: i64, stride: i64) -> Tensor {
     xs.max_pool2d([ksize, ksize], [stride, stride], [0, 0], [1, 1], false)
 }
 
-fn features(p: nn::Path) -> impl ModuleT + use<> {
+fn features(p: nn::Path, legacy: bool) -> impl ModuleT + use<> {
+    let (padding, stride) = if legacy { (1, 2) } else { (2, 1) };
     nn::seq_t()
         .add(conv2d(&p / "0", 3, 64, 11, 2, 4))
         .add_fn(|xs| max_pool2d(xs.relu(), 3, 2))
-        .add(conv2d(&p / "3", 64, 192, 5, 1, 2))
+        .add(conv2d(&p / "3", 64, 192, 5, padding, stride))
         .add_fn(|xs| max_pool2d(xs.relu(), 3, 2))
         .add(conv2d(&p / "6", 192, 384, 3, 1, 1))
         .add_fn(|xs| xs.relu())
@@ -38,7 +39,16 @@ fn classifier(p: nn::Path, nclasses: i64) -> impl ModuleT + use<> {
 
 pub fn alexnet(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
     nn::seq_t()
-        .add(features(p / "features"))
+        .add(features(p / "features", true))
+        .add_fn(|xs| xs.adaptive_avg_pool2d([6, 6]).flat_view())
+        .add(classifier(p / "classifier", nclasses))
+}
+
+/// Constructs AlexNet with the second convolution's stride and padding
+/// matching the torchvision checkpoints.
+pub fn torchvision_alexnet(p: &nn::Path<'_>, nclasses: i64) -> impl ModuleT + use<> {
+    nn::seq_t()
+        .add(features(p / "features", false))
         .add_fn(|xs| xs.adaptive_avg_pool2d([6, 6]).flat_view())
         .add(classifier(p / "classifier", nclasses))
 }

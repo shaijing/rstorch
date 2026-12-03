@@ -142,7 +142,7 @@ fn inception_e(p: nn::Path, c_in: i64) -> impl ModuleT + use<> {
     })
 }
 
-pub fn v3(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
+fn prefix(p: &nn::Path) -> nn::SequentialT {
     nn::seq_t()
         .add(conv_bn(p / "Conv2d_1a_3x3", 3, 32, 3, 0, 2))
         .add(conv_bn(p / "Conv2d_2a_3x3", 32, 32, 3, 0, 1))
@@ -159,9 +159,80 @@ pub fn v3(p: &nn::Path, nclasses: i64) -> impl ModuleT + use<> {
         .add(inception_c(p / "Mixed_6c", 768, 160))
         .add(inception_c(p / "Mixed_6d", 768, 160))
         .add(inception_c(p / "Mixed_6e", 768, 192))
+}
+
+fn suffix(p: &nn::Path, classes: i64) -> nn::SequentialT {
+    nn::seq_t()
         .add(inception_d(p / "Mixed_7a", 768))
         .add(inception_e(p / "Mixed_7b", 1280))
         .add(inception_e(p / "Mixed_7c", 2048))
         .add_fn_t(|xs, train| xs.adaptive_avg_pool2d([1, 1]).dropout(0.5, train).flat_view())
-        .add(nn::linear(p / "fc", 2048, nclasses, Default::default()))
+        .add(nn::linear(p / "fc", 2048, classes, Default::default()))
+}
+
+#[derive(Debug)]
+pub struct InceptionV3 {
+    input_transform: bool,
+    prefix: nn::SequentialT,
+    suffix: nn::SequentialT,
+    auxiliary: Option<nn::SequentialT>,
+}
+
+pub struct InceptionV3Output {
+    pub logits: Tensor,
+    pub aux_logits: Option<Tensor>,
+}
+
+impl InceptionV3 {
+    pub fn new(p: &nn::Path<'_>, classes: i64, aux_logits: bool, input_transform: bool) -> Self {
+        let auxiliary = aux_logits.then(|| {
+            let p = p / "AuxLogits";
+            nn::seq_t()
+                .add_fn(|x| x.avg_pool2d([5; 2], [3; 2], [0; 2], false, true, None))
+                .add(conv_bn(&p / "conv0", 768, 128, 1, 0, 1))
+                .add(conv_bn(&p / "conv1", 128, 768, 5, 0, 1))
+                .add_fn(|x| x.adaptive_avg_pool2d([1, 1]).flat_view())
+                .add(nn::linear(&p / "fc", 768, classes, Default::default()))
+        });
+        Self { input_transform, prefix: prefix(p), suffix: suffix(p, classes), auxiliary }
+    }
+
+    pub fn forward_with_aux(&self, input: &Tensor, train: bool) -> InceptionV3Output {
+        let transformed;
+        let input = if self.input_transform {
+            let channels = [(0.485, 0.229), (0.456, 0.224), (0.406, 0.225)]
+                .into_iter()
+                .enumerate()
+                .map(|(i, (mean, std))| {
+                    input.narrow(1, i as i64, 1) * (std / 0.5) + ((mean - 0.5) / 0.5)
+                })
+                .collect::<Vec<_>>();
+            transformed = Tensor::cat(&channels, 1);
+            &transformed
+        } else {
+            input
+        };
+        let features = input.apply_t(&self.prefix, train);
+        let aux_logits =
+            if train { self.auxiliary.as_ref().map(|m| features.apply_t(m, train)) } else { None };
+        let logits = features.apply_t(&self.suffix, train);
+        InceptionV3Output { logits, aux_logits }
+    }
+}
+
+impl ModuleT for InceptionV3 {
+    fn forward_t(&self, input: &Tensor, train: bool) -> Tensor {
+        self.forward_with_aux(input, train).logits
+    }
+}
+
+/// Constructs InceptionV3 with the input transform and auxiliary parameters
+/// used by torchvision's ImageNet checkpoint.
+pub fn inception_v3(p: &nn::Path<'_>, classes: i64) -> InceptionV3 {
+    InceptionV3::new(p, classes, true, true)
+}
+
+/// Legacy classifier without auxiliary parameters or input range conversion.
+pub fn v3(p: &nn::Path<'_>, classes: i64) -> impl ModuleT + use<> {
+    InceptionV3::new(p, classes, false, false)
 }

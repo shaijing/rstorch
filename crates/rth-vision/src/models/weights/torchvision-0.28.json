@@ -1,0 +1,8291 @@
+{
+  "torchvision_version": "0.28.0",
+  "weights": [
+    {
+      "model": "alexnet",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "AlexNet_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/alexnet-owt-7be5be79.pth",
+      "sha256_prefix": "7be5be79",
+      "category_set": 0,
+      "parameter_count": 61100840,
+      "min_size": [
+        63,
+        63
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 56.522,
+          "acc@5": 79.066
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "convnext_base",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ConvNeXt_Base_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/convnext_base-6075fbad.pth",
+      "sha256_prefix": "6075fbad",
+      "category_set": 0,
+      "parameter_count": 88591464,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#convnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.062,
+          "acc@5": 96.87
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "convnext_large",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ConvNeXt_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/convnext_large-ea097f82.pth",
+      "sha256_prefix": "ea097f82",
+      "category_set": 0,
+      "parameter_count": 197767336,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#convnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.414,
+          "acc@5": 96.976
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "convnext_small",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ConvNeXt_Small_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/convnext_small-0c510722.pth",
+      "sha256_prefix": "0c510722",
+      "category_set": 0,
+      "parameter_count": 50223688,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#convnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.616,
+          "acc@5": 96.65
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          230
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "convnext_tiny",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ConvNeXt_Tiny_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/convnext_tiny-983f1562.pth",
+      "sha256_prefix": "983f1562",
+      "category_set": 0,
+      "parameter_count": 28589128,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#convnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.52,
+          "acc@5": 96.146
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          236
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "deeplabv3_mobilenet_v3_large",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "DeepLabV3_MobileNet_V3_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/deeplabv3_mobilenet_v3_large-fc3c493d.pth",
+      "sha256_prefix": "fc3c493d",
+      "category_set": 1,
+      "parameter_count": 11029328,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#deeplabv3_mobilenet_v3_large",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 60.3,
+          "pixel_acc": 91.2
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "deeplabv3_resnet101",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "DeepLabV3_ResNet101_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/deeplabv3_resnet101_coco-586e9e4e.pth",
+      "sha256_prefix": "586e9e4e",
+      "category_set": 1,
+      "parameter_count": 60996202,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#fcn_resnet101",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 67.4,
+          "pixel_acc": 92.4
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "deeplabv3_resnet50",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "DeepLabV3_ResNet50_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/deeplabv3_resnet50_coco-cd0a2569.pth",
+      "sha256_prefix": "cd0a2569",
+      "category_set": 1,
+      "parameter_count": 42004074,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#deeplabv3_resnet50",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 66.4,
+          "pixel_acc": 92.4
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "densenet121",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "DenseNet121_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/densenet121-a639ec97.pth",
+      "sha256_prefix": "a639ec97",
+      "category_set": 0,
+      "parameter_count": 7978856,
+      "min_size": [
+        29,
+        29
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/116",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 74.434,
+          "acc@5": 91.972
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "densenet161",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "DenseNet161_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/densenet161-8d451a50.pth",
+      "sha256_prefix": "8d451a50",
+      "category_set": 0,
+      "parameter_count": 28681000,
+      "min_size": [
+        29,
+        29
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/116",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.138,
+          "acc@5": 93.56
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "densenet169",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "DenseNet169_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/densenet169-b2777c0a.pth",
+      "sha256_prefix": "b2777c0a",
+      "category_set": 0,
+      "parameter_count": 14149480,
+      "min_size": [
+        29,
+        29
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/116",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.6,
+          "acc@5": 92.806
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "densenet201",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "DenseNet201_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/densenet201-c1103571.pth",
+      "sha256_prefix": "c1103571",
+      "category_set": 0,
+      "parameter_count": 20013928,
+      "min_size": [
+        29,
+        29
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/116",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.896,
+          "acc@5": 93.37
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b0",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B0_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b0_rwightman-7f5810bc.pth",
+      "sha256_prefix": "7f5810bc",
+      "category_set": 0,
+      "parameter_count": 5288548,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.692,
+          "acc@5": 93.532
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b1",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B1_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/efficientnet_b1_rwightman-bac287d4.pth",
+      "sha256_prefix": "bac287d4",
+      "category_set": 0,
+      "parameter_count": 7794184,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.642,
+          "acc@5": 94.186
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          240
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b1",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "EfficientNet_B1_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b1-c27df63c.pth",
+      "sha256_prefix": "c27df63c",
+      "category_set": 0,
+      "parameter_count": 7794184,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-lr-wd-crop-tuning",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 79.838,
+          "acc@5": 94.934
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          240
+        ],
+        "resize_size": [
+          255
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b2",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b2_rwightman-c35c1473.pth",
+      "sha256_prefix": "c35c1473",
+      "category_set": 0,
+      "parameter_count": 9109994,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.608,
+          "acc@5": 95.31
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          288
+        ],
+        "resize_size": [
+          288
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b3",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B3_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b3_rwightman-b3899882.pth",
+      "sha256_prefix": "b3899882",
+      "category_set": 0,
+      "parameter_count": 12233232,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.008,
+          "acc@5": 96.054
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          300
+        ],
+        "resize_size": [
+          320
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b4",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B4_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b4_rwightman-23ab8bcd.pth",
+      "sha256_prefix": "23ab8bcd",
+      "category_set": 0,
+      "parameter_count": 19341616,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.384,
+          "acc@5": 96.594
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          380
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b5",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B5_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b5_lukemelas-1a07897c.pth",
+      "sha256_prefix": "1a07897c",
+      "category_set": 0,
+      "parameter_count": 30389784,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.444,
+          "acc@5": 96.628
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          456
+        ],
+        "resize_size": [
+          456
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b6",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B6_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b6_lukemelas-24a108a5.pth",
+      "sha256_prefix": "24a108a5",
+      "category_set": 0,
+      "parameter_count": 43040704,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.008,
+          "acc@5": 96.916
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          528
+        ],
+        "resize_size": [
+          528
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_b7",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_B7_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_b7_lukemelas-c5b4e57e.pth",
+      "sha256_prefix": "c5b4e57e",
+      "category_set": 0,
+      "parameter_count": 66347960,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v1",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.122,
+          "acc@5": 96.908
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          600
+        ],
+        "resize_size": [
+          600
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_v2_l",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_V2_L_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_v2_l-59c71312.pth",
+      "sha256_prefix": "59c71312",
+      "category_set": 0,
+      "parameter_count": 118515272,
+      "min_size": [
+        33,
+        33
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 85.808,
+          "acc@5": 97.788
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          480
+        ],
+        "resize_size": [
+          480
+        ],
+        "mean": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "std": [
+          0.5,
+          0.5,
+          0.5
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_v2_m",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_V2_M_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_v2_m-dc08266a.pth",
+      "sha256_prefix": "dc08266a",
+      "category_set": 0,
+      "parameter_count": 54139356,
+      "min_size": [
+        33,
+        33
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 85.112,
+          "acc@5": 97.156
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          480
+        ],
+        "resize_size": [
+          480
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "efficientnet_v2_s",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "EfficientNet_V2_S_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/efficientnet_v2_s-dd5fe13b.pth",
+      "sha256_prefix": "dd5fe13b",
+      "category_set": 0,
+      "parameter_count": 21458488,
+      "min_size": [
+        33,
+        33
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#efficientnet-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.228,
+          "acc@5": 96.878
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          384
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "fasterrcnn_mobilenet_v3_large_320_fpn",
+      "version": "COCO_V1",
+      "enum_name": "FasterRCNN_MobileNet_V3_Large_320_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_320_fpn-907ea3f9.pth",
+      "sha256_prefix": "907ea3f9",
+      "category_set": 2,
+      "parameter_count": 19386354,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#faster-r-cnn-mobilenetv3-large-320-fpn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 22.8
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "fasterrcnn_mobilenet_v3_large_fpn",
+      "version": "COCO_V1",
+      "enum_name": "FasterRCNN_MobileNet_V3_Large_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fasterrcnn_mobilenet_v3_large_fpn-fb6a3cc7.pth",
+      "sha256_prefix": "fb6a3cc7",
+      "category_set": 2,
+      "parameter_count": 19386354,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#faster-r-cnn-mobilenetv3-large-fpn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 32.8
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "fasterrcnn_resnet50_fpn",
+      "version": "COCO_V1",
+      "enum_name": "FasterRCNN_ResNet50_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fasterrcnn_resnet50_fpn_coco-258fb6c6.pth",
+      "sha256_prefix": "258fb6c6",
+      "category_set": 2,
+      "parameter_count": 41755286,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#faster-r-cnn-resnet-50-fpn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 37.0
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "fasterrcnn_resnet50_fpn_v2",
+      "version": "COCO_V1",
+      "enum_name": "FasterRCNN_ResNet50_FPN_V2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fasterrcnn_resnet50_fpn_v2_coco-dd69338a.pth",
+      "sha256_prefix": "dd69338a",
+      "category_set": 2,
+      "parameter_count": 43712278,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5763",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 46.7
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "fcn_resnet101",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "FCN_ResNet101_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fcn_resnet101_coco-7ecb50ca.pth",
+      "sha256_prefix": "7ecb50ca",
+      "category_set": 1,
+      "parameter_count": 54314346,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#deeplabv3_resnet101",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 63.7,
+          "pixel_acc": 91.9
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "fcn_resnet50",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "FCN_ResNet50_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fcn_resnet50_coco-1167a1af.pth",
+      "sha256_prefix": "1167a1af",
+      "category_set": 1,
+      "parameter_count": 35322218,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#fcn_resnet50",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 60.5,
+          "pixel_acc": 91.4
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "fcos_resnet50_fpn",
+      "version": "COCO_V1",
+      "enum_name": "FCOS_ResNet50_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/fcos_resnet50_fpn_coco-99b0c9b7.pth",
+      "sha256_prefix": "99b0c9b7",
+      "category_set": 2,
+      "parameter_count": 32269600,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#fcos-resnet-50-fpn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 39.2
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "googlenet",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "GoogLeNet_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/googlenet-1378be20.pth",
+      "sha256_prefix": "1378be20",
+      "category_set": 0,
+      "parameter_count": 6624904,
+      "min_size": [
+        15,
+        15
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#googlenet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.778,
+          "acc@5": 89.53
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "inception_v3",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Inception_V3_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/inception_v3_google-0cc3c7bd.pth",
+      "sha256_prefix": "0cc3c7bd",
+      "category_set": 0,
+      "parameter_count": 27161264,
+      "min_size": [
+        75,
+        75
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#inception-v3",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.294,
+          "acc@5": 93.45
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          299
+        ],
+        "resize_size": [
+          342
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "keypointrcnn_resnet50_fpn",
+      "version": "COCO_LEGACY",
+      "enum_name": "KeypointRCNN_ResNet50_FPN_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/keypointrcnn_resnet50_fpn_coco-9f466800.pth",
+      "sha256_prefix": "9f466800",
+      "category_set": 3,
+      "parameter_count": 59137258,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/1606",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 50.6,
+          "kp_map": 61.1
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "keypointrcnn_resnet50_fpn",
+      "version": "COCO_V1",
+      "enum_name": "KeypointRCNN_ResNet50_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/keypointrcnn_resnet50_fpn_coco-fc266e95.pth",
+      "sha256_prefix": "fc266e95",
+      "category_set": 3,
+      "parameter_count": 59137258,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#keypoint-r-cnn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 54.6,
+          "kp_map": 65.0
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "lraspp_mobilenet_v3_large",
+      "version": "COCO_WITH_VOC_LABELS_V1",
+      "enum_name": "LRASPP_MobileNet_V3_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/lraspp_mobilenet_v3_large-d234d4ea.pth",
+      "sha256_prefix": "d234d4ea",
+      "category_set": 1,
+      "parameter_count": 3221538,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/segmentation#lraspp_mobilenet_v3_large",
+      "metrics": {
+        "COCO-val2017-VOC-labels": {
+          "miou": 57.9,
+          "pixel_acc": 91.2
+        }
+      },
+      "preset": {
+        "kind": "SemanticSegmentation",
+        "resize_size": [
+          520
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "maskrcnn_resnet50_fpn",
+      "version": "COCO_V1",
+      "enum_name": "MaskRCNN_ResNet50_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/maskrcnn_resnet50_fpn_coco-bf2d0c1e.pth",
+      "sha256_prefix": "bf2d0c1e",
+      "category_set": 2,
+      "parameter_count": 44401393,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#mask-r-cnn",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 37.9,
+          "mask_map": 34.6
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "maskrcnn_resnet50_fpn_v2",
+      "version": "COCO_V1",
+      "enum_name": "MaskRCNN_ResNet50_FPN_V2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/maskrcnn_resnet50_fpn_v2_coco-73cbd019.pth",
+      "sha256_prefix": "73cbd019",
+      "category_set": 2,
+      "parameter_count": 46359409,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5773",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 47.4,
+          "mask_map": 41.8
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "maxvit_t",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MaxVit_T_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/maxvit_t-bc5ab103.pth",
+      "sha256_prefix": "bc5ab103",
+      "category_set": 0,
+      "parameter_count": 30919624,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#maxvit",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.7,
+          "acc@5": 96.722
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mc3_18",
+      "version": "KINETICS400_V1",
+      "enum_name": "MC3_18_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mc3_18-a90a0ba3.pth",
+      "sha256_prefix": "a90a0ba3",
+      "category_set": 4,
+      "parameter_count": 11695440,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/video_classification",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 63.96,
+          "acc@5": 84.13
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          112,
+          112
+        ],
+        "resize_size": [
+          128,
+          171
+        ],
+        "mean": [
+          0.43216,
+          0.394666,
+          0.37645
+        ],
+        "std": [
+          0.22803,
+          0.22145,
+          0.216989
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "mnasnet0_5",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MNASNet0_5_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mnasnet0.5_top1_67.823-3ffadce67e.pth",
+      "sha256_prefix": "3ffadce67e",
+      "category_set": 0,
+      "parameter_count": 2218512,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/1e100/mnasnet_trainer",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 67.734,
+          "acc@5": 87.49
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mnasnet0_75",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MNASNet0_75_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mnasnet0_75-7090bc5f.pth",
+      "sha256_prefix": "7090bc5f",
+      "category_set": 0,
+      "parameter_count": 3170208,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/6019",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 71.18,
+          "acc@5": 90.496
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mnasnet1_0",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MNASNet1_0_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mnasnet1.0_top1_73.512-f206786ef8.pth",
+      "sha256_prefix": "f206786ef8",
+      "category_set": 0,
+      "parameter_count": 4383312,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/1e100/mnasnet_trainer",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 73.456,
+          "acc@5": 91.51
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mnasnet1_3",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MNASNet1_3_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mnasnet1_3-a4c69d6f.pth",
+      "sha256_prefix": "a4c69d6f",
+      "category_set": 0,
+      "parameter_count": 6282256,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/6019",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.506,
+          "acc@5": 93.522
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mobilenet_v2",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MobileNet_V2_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/mobilenet_v2-b0353104.pth",
+      "sha256_prefix": "b0353104",
+      "category_set": 0,
+      "parameter_count": 3504872,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#mobilenetv2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 71.878,
+          "acc@5": 90.286
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mobilenet_v2",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "MobileNet_V2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mobilenet_v2-7ebf99e0.pth",
+      "sha256_prefix": "7ebf99e0",
+      "category_set": 0,
+      "parameter_count": 3504872,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-reg-tuning",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 72.154,
+          "acc@5": 90.822
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_large",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MobileNet_V3_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/mobilenet_v3_large-8738ca79.pth",
+      "sha256_prefix": "8738ca79",
+      "category_set": 0,
+      "parameter_count": 5483032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#mobilenetv3-large--small",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 74.042,
+          "acc@5": 91.34
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_large",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "MobileNet_V3_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mobilenet_v3_large-5c1a4163.pth",
+      "sha256_prefix": "5c1a4163",
+      "category_set": 0,
+      "parameter_count": 5483032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-reg-tuning",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.274,
+          "acc@5": 92.566
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mobilenet_v3_small",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "MobileNet_V3_Small_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mobilenet_v3_small-047dcff4.pth",
+      "sha256_prefix": "047dcff4",
+      "category_set": 0,
+      "parameter_count": 2542856,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#mobilenetv3-large--small",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 67.668,
+          "acc@5": 87.402
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "mvit_v1_b",
+      "version": "KINETICS400_V1",
+      "enum_name": "MViT_V1_B_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mvit_v1_b-dbeb1030.pth",
+      "sha256_prefix": "dbeb1030",
+      "category_set": 4,
+      "parameter_count": 36610672,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/pytorchvideo/blob/main/docs/source/model_zoo.md",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 78.477,
+          "acc@5": 93.582
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.45,
+          0.45,
+          0.45
+        ],
+        "std": [
+          0.225,
+          0.225,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "mvit_v2_s",
+      "version": "KINETICS400_V1",
+      "enum_name": "MViT_V2_S_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/mvit_v2_s-ae3be167.pth",
+      "sha256_prefix": "ae3be167",
+      "category_set": 4,
+      "parameter_count": 34537744,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SlowFast/blob/main/MODEL_ZOO.md",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 80.757,
+          "acc@5": 94.665
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.45,
+          0.45,
+          0.45
+        ],
+        "std": [
+          0.225,
+          0.225,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "quantized_googlenet",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "GoogLeNet_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/googlenet_fbgemm-c81f6644.pth",
+      "sha256_prefix": "c81f6644",
+      "category_set": 0,
+      "parameter_count": 6624904,
+      "min_size": [
+        15,
+        15
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.826,
+          "acc@5": 89.404
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_inception_v3",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "Inception_V3_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/inception_v3_google_fbgemm-a2837893.pth",
+      "sha256_prefix": "a2837893",
+      "category_set": 0,
+      "parameter_count": 27161264,
+      "min_size": [
+        75,
+        75
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.176,
+          "acc@5": 93.354
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          299
+        ],
+        "resize_size": [
+          342
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_mobilenet_v2",
+      "version": "IMAGENET1K_QNNPACK_V1",
+      "enum_name": "MobileNet_V2_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/mobilenet_v2_qnnpack_37f702c5.pth",
+      "sha256_prefix": "a9225f174880dcd1a662adaa01ea71b06b6a78822d3a4a5a4bd2d4ee5709a8da",
+      "category_set": 0,
+      "parameter_count": 3504872,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "qnnpack",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#qat-mobilenetv2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 71.658,
+          "acc@5": 90.15
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_mobilenet_v3_large",
+      "version": "IMAGENET1K_QNNPACK_V1",
+      "enum_name": "MobileNet_V3_Large_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/mobilenet_v3_large_qnnpack-5bcacf28.pth",
+      "sha256_prefix": "5bcacf28",
+      "category_set": 0,
+      "parameter_count": 5483032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "qnnpack",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#qat-mobilenetv3",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 73.004,
+          "acc@5": 90.858
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnet18",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ResNet18_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/resnet18_fbgemm_16fa66dd.pth",
+      "sha256_prefix": "cb49c85dd85abbad8382db8eeee48cdd298d8b9f9237f3853fe4af66207f2f41",
+      "category_set": 0,
+      "parameter_count": 11689512,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.494,
+          "acc@5": 88.882
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnet50",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ResNet50_QuantizedWeights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/quantized/resnet50_fbgemm_bf931d71.pth",
+      "sha256_prefix": "65db0956194f44865dc7eb696cc024754eaf5ab48b94415757219c8f35004933",
+      "category_set": 0,
+      "parameter_count": 25557032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.92,
+          "acc@5": 92.814
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnet50",
+      "version": "IMAGENET1K_FBGEMM_V2",
+      "enum_name": "ResNet50_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/resnet50_fbgemm-23753f79.pth",
+      "sha256_prefix": "23753f79",
+      "category_set": 0,
+      "parameter_count": 25557032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.282,
+          "acc@5": 94.976
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnext101_32x8d",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ResNeXt101_32X8D_QuantizedWeights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/quantized/resnext101_32x8_fbgemm_09835ccf.pth",
+      "sha256_prefix": "5c736dec5658ce70633becde723b16438c8fb8723f915630a144189bf2286124",
+      "category_set": 0,
+      "parameter_count": 88791336,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.986,
+          "acc@5": 94.48
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnext101_32x8d",
+      "version": "IMAGENET1K_FBGEMM_V2",
+      "enum_name": "ResNeXt101_32X8D_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/resnext101_32x8_fbgemm-ee16d00c.pth",
+      "sha256_prefix": "ee16d00c",
+      "category_set": 0,
+      "parameter_count": 88791336,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.574,
+          "acc@5": 96.132
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_resnext101_64x4d",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ResNeXt101_64X4D_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/resnext101_64x4d_fbgemm-605a1cb3.pth",
+      "sha256_prefix": "605a1cb3",
+      "category_set": 0,
+      "parameter_count": 83455272,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/pull/5935",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.898,
+          "acc@5": 96.326
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_shufflenet_v2_x0_5",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ShuffleNet_V2_X0_5_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/shufflenetv2_x0.5_fbgemm-00845098.pth",
+      "sha256_prefix": "00845098",
+      "category_set": 0,
+      "parameter_count": 1366792,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 57.972,
+          "acc@5": 79.78
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_shufflenet_v2_x1_0",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ShuffleNet_V2_X1_0_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/shufflenetv2_x1_fbgemm-1e62bb32.pth",
+      "sha256_prefix": "1e62bb32",
+      "category_set": 0,
+      "parameter_count": 2278604,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#post-training-quantized-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 68.36,
+          "acc@5": 87.582
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_shufflenet_v2_x1_5",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ShuffleNet_V2_X1_5_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/shufflenetv2_x1_5_fbgemm-d7401f05.pth",
+      "sha256_prefix": "d7401f05",
+      "category_set": 0,
+      "parameter_count": 3503624,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/pull/5906",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 72.052,
+          "acc@5": 90.7
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "quantized_shufflenet_v2_x2_0",
+      "version": "IMAGENET1K_FBGEMM_V1",
+      "enum_name": "ShuffleNet_V2_X2_0_QuantizedWeights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/quantized/shufflenetv2_x2_0_fbgemm-5cac526c.pth",
+      "sha256_prefix": "5cac526c",
+      "category_set": 0,
+      "parameter_count": 7393996,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": "fbgemm",
+      "recipe": "https://github.com/pytorch/vision/pull/5906",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.354,
+          "acc@5": 92.488
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "r2plus1d_18",
+      "version": "KINETICS400_V1",
+      "enum_name": "R2Plus1D_18_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/r2plus1d_18-91a641e6.pth",
+      "sha256_prefix": "91a641e6",
+      "category_set": 4,
+      "parameter_count": 31505325,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/video_classification",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 67.463,
+          "acc@5": 86.175
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          112,
+          112
+        ],
+        "resize_size": [
+          128,
+          171
+        ],
+        "mean": [
+          0.43216,
+          0.394666,
+          0.37645
+        ],
+        "std": [
+          0.22803,
+          0.22145,
+          0.216989
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "r3d_18",
+      "version": "KINETICS400_V1",
+      "enum_name": "R3D_18_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/r3d_18-b3b3357e.pth",
+      "sha256_prefix": "b3b3357e",
+      "category_set": 4,
+      "parameter_count": 33371472,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/video_classification",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 63.2,
+          "acc@5": 83.479
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          112,
+          112
+        ],
+        "resize_size": [
+          128,
+          171
+        ],
+        "mean": [
+          0.43216,
+          0.394666,
+          0.37645
+        ],
+        "std": [
+          0.22803,
+          0.22145,
+          0.216989
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_V1",
+      "enum_name": "Raft_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_V1-22a6c225.pth",
+      "sha256_prefix": "22a6c225",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/princeton-vl/RAFT",
+      "metrics": {
+        "Sintel-Train-Cleanpass": {
+          "epe": 1.4411
+        },
+        "Sintel-Train-Finalpass": {
+          "epe": 2.7894
+        },
+        "Kitti-Train": {
+          "per_image_epe": 5.0172,
+          "fl_all": 17.4506
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_V2",
+      "enum_name": "Raft_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_V2-1bb1363a.pth",
+      "sha256_prefix": "1bb1363a",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/optical_flow",
+      "metrics": {
+        "Sintel-Train-Cleanpass": {
+          "epe": 1.3822
+        },
+        "Sintel-Train-Finalpass": {
+          "epe": 2.7161
+        },
+        "Kitti-Train": {
+          "per_image_epe": 4.5118,
+          "fl_all": 16.0679
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_SKHT_V1",
+      "enum_name": "Raft_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_SKHT_V1-0b8c9e55.pth",
+      "sha256_prefix": "0b8c9e55",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/princeton-vl/RAFT",
+      "metrics": {
+        "Sintel-Test-Cleanpass": {
+          "epe": 1.94
+        },
+        "Sintel-Test-Finalpass": {
+          "epe": 3.18
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_SKHT_V2",
+      "enum_name": "Raft_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_SKHT_V2-ff5fadd5.pth",
+      "sha256_prefix": "ff5fadd5",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/optical_flow",
+      "metrics": {
+        "Sintel-Test-Cleanpass": {
+          "epe": 1.819
+        },
+        "Sintel-Test-Finalpass": {
+          "epe": 3.067
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_SKHT_K_V1",
+      "enum_name": "Raft_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_SKHT_K_V1-4a6a5039.pth",
+      "sha256_prefix": "4a6a5039",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/princeton-vl/RAFT",
+      "metrics": {
+        "Kitti-Test": {
+          "fl_all": 5.1
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_large",
+      "version": "C_T_SKHT_K_V2",
+      "enum_name": "Raft_Large_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_large_C_T_SKHT_K_V2-b5c70766.pth",
+      "sha256_prefix": "b5c70766",
+      "category_set": null,
+      "parameter_count": 5257536,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/optical_flow",
+      "metrics": {
+        "Kitti-Test": {
+          "fl_all": 5.19
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_small",
+      "version": "C_T_V1",
+      "enum_name": "Raft_Small_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/raft_small_C_T_V1-ad48884c.pth",
+      "sha256_prefix": "ad48884c",
+      "category_set": null,
+      "parameter_count": 990162,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/princeton-vl/RAFT",
+      "metrics": {
+        "Sintel-Train-Cleanpass": {
+          "epe": 2.1231
+        },
+        "Sintel-Train-Finalpass": {
+          "epe": 3.279
+        },
+        "Kitti-Train": {
+          "per_image_epe": 7.6557,
+          "fl_all": 25.2801
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "raft_small",
+      "version": "C_T_V2",
+      "enum_name": "Raft_Small_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/raft_small_C_T_V2-01064c6d.pth",
+      "sha256_prefix": "01064c6d",
+      "category_set": null,
+      "parameter_count": 990162,
+      "min_size": [
+        128,
+        128
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/optical_flow",
+      "metrics": {
+        "Sintel-Train-Cleanpass": {
+          "epe": 1.9901
+        },
+        "Sintel-Train-Finalpass": {
+          "epe": 3.2831
+        },
+        "Kitti-Train": {
+          "per_image_epe": 7.5978,
+          "fl_all": 25.2369
+        }
+      },
+      "preset": {
+        "kind": "OpticalFlow"
+      }
+    },
+    {
+      "model": "regnet_x_16gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_16GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_16gf-2007eb11.pth",
+      "sha256_prefix": "2007eb11",
+      "category_set": 0,
+      "parameter_count": 54278536,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#medium-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.058,
+          "acc@5": 94.944
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_16gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_16GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_16gf-ba3796d7.pth",
+      "sha256_prefix": "ba3796d7",
+      "category_set": 0,
+      "parameter_count": 54278536,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.716,
+          "acc@5": 96.196
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_1_6gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_1_6GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_1_6gf-e3633e7f.pth",
+      "sha256_prefix": "e3633e7f",
+      "category_set": 0,
+      "parameter_count": 9190136,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.04,
+          "acc@5": 93.44
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_1_6gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_1_6GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_1_6gf-a12f2b72.pth",
+      "sha256_prefix": "a12f2b72",
+      "category_set": 0,
+      "parameter_count": 9190136,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-fixres",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 79.668,
+          "acc@5": 94.922
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_32gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_32GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_32gf-9d47f8d0.pth",
+      "sha256_prefix": "9d47f8d0",
+      "category_set": 0,
+      "parameter_count": 107811560,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#large-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.622,
+          "acc@5": 95.248
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_32gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_32GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_32gf-6eb8fdc6.pth",
+      "sha256_prefix": "6eb8fdc6",
+      "category_set": 0,
+      "parameter_count": 107811560,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.014,
+          "acc@5": 96.288
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_3_2gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_3_2GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_3_2gf-f342aeae.pth",
+      "sha256_prefix": "f342aeae",
+      "category_set": 0,
+      "parameter_count": 15296552,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#medium-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.364,
+          "acc@5": 93.992
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_3_2gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_3_2GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_3_2gf-7071aa85.pth",
+      "sha256_prefix": "7071aa85",
+      "category_set": 0,
+      "parameter_count": 15296552,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.196,
+          "acc@5": 95.43
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_400mf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_400MF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_400mf-adf1edd5.pth",
+      "sha256_prefix": "adf1edd5",
+      "category_set": 0,
+      "parameter_count": 5495976,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 72.834,
+          "acc@5": 90.95
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_400mf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_400MF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_400mf-62229a5f.pth",
+      "sha256_prefix": "62229a5f",
+      "category_set": 0,
+      "parameter_count": 5495976,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-fixres",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 74.864,
+          "acc@5": 92.322
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_800mf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_800MF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_800mf-ad17e45c.pth",
+      "sha256_prefix": "ad17e45c",
+      "category_set": 0,
+      "parameter_count": 7259656,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.212,
+          "acc@5": 92.348
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_800mf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_800MF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_800mf-94a99ebd.pth",
+      "sha256_prefix": "94a99ebd",
+      "category_set": 0,
+      "parameter_count": 7259656,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-fixres",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.522,
+          "acc@5": 93.826
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_8gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_X_8GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_x_8gf-03ceed89.pth",
+      "sha256_prefix": "03ceed89",
+      "category_set": 0,
+      "parameter_count": 39572648,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#medium-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 79.344,
+          "acc@5": 94.686
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_x_8gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_X_8GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_x_8gf-2b70d774.pth",
+      "sha256_prefix": "2b70d774",
+      "category_set": 0,
+      "parameter_count": 39572648,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.682,
+          "acc@5": 95.678
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_128gf",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "RegNet_Y_128GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_128gf_swag-c8ce3e52.pth",
+      "sha256_prefix": "c8ce3e52",
+      "category_set": 0,
+      "parameter_count": 644812894,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 88.228,
+          "acc@5": 98.682
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          384
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_128gf",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "RegNet_Y_128GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_128gf_lc_swag-cbe8ce12.pth",
+      "sha256_prefix": "cbe8ce12",
+      "category_set": 0,
+      "parameter_count": 644812894,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 86.068,
+          "acc@5": 97.844
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_16gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_16GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_16gf-9e6ed7dd.pth",
+      "sha256_prefix": "9e6ed7dd",
+      "category_set": 0,
+      "parameter_count": 83590140,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#large-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.424,
+          "acc@5": 95.24
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_16gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_16GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_16gf-3e4a00f9.pth",
+      "sha256_prefix": "3e4a00f9",
+      "category_set": 0,
+      "parameter_count": 83590140,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.886,
+          "acc@5": 96.328
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_16gf",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "RegNet_Y_16GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_16gf_swag-43afe44d.pth",
+      "sha256_prefix": "43afe44d",
+      "category_set": 0,
+      "parameter_count": 83590140,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 86.012,
+          "acc@5": 98.054
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          384
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_16gf",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "RegNet_Y_16GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_16gf_lc_swag-f3ec0043.pth",
+      "sha256_prefix": "f3ec0043",
+      "category_set": 0,
+      "parameter_count": 83590140,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.976,
+          "acc@5": 97.244
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_1_6gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_1_6GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_1_6gf-b11a554e.pth",
+      "sha256_prefix": "b11a554e",
+      "category_set": 0,
+      "parameter_count": 11202430,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.95,
+          "acc@5": 93.966
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_1_6gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_1_6GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_1_6gf-0d7bc02a.pth",
+      "sha256_prefix": "0d7bc02a",
+      "category_set": 0,
+      "parameter_count": 11202430,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.876,
+          "acc@5": 95.444
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_32gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_32GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_32gf-4dee3f7a.pth",
+      "sha256_prefix": "4dee3f7a",
+      "category_set": 0,
+      "parameter_count": 145046770,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#large-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.878,
+          "acc@5": 95.34
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_32gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_32GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_32gf-8db6d4b5.pth",
+      "sha256_prefix": "8db6d4b5",
+      "category_set": 0,
+      "parameter_count": 145046770,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.368,
+          "acc@5": 96.498
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_32gf",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "RegNet_Y_32GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_32gf_swag-04fdfa75.pth",
+      "sha256_prefix": "04fdfa75",
+      "category_set": 0,
+      "parameter_count": 145046770,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 86.838,
+          "acc@5": 98.362
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          384
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_32gf",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "RegNet_Y_32GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_32gf_lc_swag-e1583746.pth",
+      "sha256_prefix": "e1583746",
+      "category_set": 0,
+      "parameter_count": 145046770,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.622,
+          "acc@5": 97.48
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_3_2gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_3_2GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_3_2gf-b5a9779c.pth",
+      "sha256_prefix": "b5a9779c",
+      "category_set": 0,
+      "parameter_count": 19436338,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#medium-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.948,
+          "acc@5": 94.576
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_3_2gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_3_2GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_3_2gf-9180c971.pth",
+      "sha256_prefix": "9180c971",
+      "category_set": 0,
+      "parameter_count": 19436338,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.982,
+          "acc@5": 95.972
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_400mf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_400MF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_400mf-c65dace8.pth",
+      "sha256_prefix": "c65dace8",
+      "category_set": 0,
+      "parameter_count": 4344144,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 74.046,
+          "acc@5": 91.716
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_400mf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_400MF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_400mf-e6988f5f.pth",
+      "sha256_prefix": "e6988f5f",
+      "category_set": 0,
+      "parameter_count": 4344144,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.804,
+          "acc@5": 92.742
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_800mf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_800MF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_800mf-1b27b58c.pth",
+      "sha256_prefix": "1b27b58c",
+      "category_set": 0,
+      "parameter_count": 6432512,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#small-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.42,
+          "acc@5": 93.136
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_800mf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_800MF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_800mf-58fc7688.pth",
+      "sha256_prefix": "58fc7688",
+      "category_set": 0,
+      "parameter_count": 6432512,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.828,
+          "acc@5": 94.502
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_8gf",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "RegNet_Y_8GF_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/regnet_y_8gf-d0d0e4a8.pth",
+      "sha256_prefix": "d0d0e4a8",
+      "category_set": 0,
+      "parameter_count": 39381472,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#medium-models",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.032,
+          "acc@5": 95.048
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "regnet_y_8gf",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "RegNet_Y_8GF_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/regnet_y_8gf-dc2b1b54.pth",
+      "sha256_prefix": "dc2b1b54",
+      "category_set": 0,
+      "parameter_count": 39381472,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.828,
+          "acc@5": 96.33
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet101",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNet101_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/resnet101-63fe2227.pth",
+      "sha256_prefix": "63fe2227",
+      "category_set": 0,
+      "parameter_count": 44549160,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.374,
+          "acc@5": 93.546
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet101",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "ResNet101_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnet101-cd907fc2.pth",
+      "sha256_prefix": "cd907fc2",
+      "category_set": 0,
+      "parameter_count": 44549160,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.886,
+          "acc@5": 95.78
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet152",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNet152_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/resnet152-394f9c45.pth",
+      "sha256_prefix": "394f9c45",
+      "category_set": 0,
+      "parameter_count": 60192808,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.312,
+          "acc@5": 94.046
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet152",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "ResNet152_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnet152-f82ba261.pth",
+      "sha256_prefix": "f82ba261",
+      "category_set": 0,
+      "parameter_count": 60192808,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.284,
+          "acc@5": 96.002
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet18",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNet18_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnet18-f37072fd.pth",
+      "sha256_prefix": "f37072fd",
+      "category_set": 0,
+      "parameter_count": 11689512,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.758,
+          "acc@5": 89.078
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet34",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNet34_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnet34-b627a593.pth",
+      "sha256_prefix": "b627a593",
+      "category_set": 0,
+      "parameter_count": 21797672,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 73.314,
+          "acc@5": 91.42
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet50",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNet50_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/resnet50-0676ba61.pth",
+      "sha256_prefix": "0676ba61",
+      "category_set": 0,
+      "parameter_count": 25557032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnet",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.13,
+          "acc@5": 92.862
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnet50",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "ResNet50_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnet50-11ad3fa6.pth",
+      "sha256_prefix": "11ad3fa6",
+      "category_set": 0,
+      "parameter_count": 25557032,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#issuecomment-1013906621",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 80.858,
+          "acc@5": 95.434
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnext101_32x8d",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNeXt101_32X8D_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/resnext101_32x8d-8ba56ff5.pth",
+      "sha256_prefix": "8ba56ff5",
+      "category_set": 0,
+      "parameter_count": 88791336,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 79.312,
+          "acc@5": 94.526
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnext101_32x8d",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "ResNeXt101_32X8D_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnext101_32x8d-110c445d.pth",
+      "sha256_prefix": "110c445d",
+      "category_set": 0,
+      "parameter_count": 88791336,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-fixres",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.834,
+          "acc@5": 96.228
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnext101_64x4d",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNeXt101_64X4D_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnext101_64x4d-173b62eb.pth",
+      "sha256_prefix": "173b62eb",
+      "category_set": 0,
+      "parameter_count": 83455272,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5935",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.246,
+          "acc@5": 96.454
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnext50_32x4d",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ResNeXt50_32X4D_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/resnext50_32x4d-7cdf4587.pth",
+      "sha256_prefix": "7cdf4587",
+      "category_set": 0,
+      "parameter_count": 25028904,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#resnext",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 77.618,
+          "acc@5": 93.698
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "resnext50_32x4d",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "ResNeXt50_32X4D_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/resnext50_32x4d-1a0047aa.pth",
+      "sha256_prefix": "1a0047aa",
+      "category_set": 0,
+      "parameter_count": 25028904,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.198,
+          "acc@5": 95.34
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "retinanet_resnet50_fpn",
+      "version": "COCO_V1",
+      "enum_name": "RetinaNet_ResNet50_FPN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/retinanet_resnet50_fpn_coco-eeacb38b.pth",
+      "sha256_prefix": "eeacb38b",
+      "category_set": 2,
+      "parameter_count": 34014999,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#retinanet",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 36.4
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "retinanet_resnet50_fpn_v2",
+      "version": "COCO_V1",
+      "enum_name": "RetinaNet_ResNet50_FPN_V2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/retinanet_resnet50_fpn_v2_coco-5905b1c5.pth",
+      "sha256_prefix": "5905b1c5",
+      "category_set": 2,
+      "parameter_count": 38198935,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5756",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 41.5
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "s3d",
+      "version": "KINETICS400_V1",
+      "enum_name": "S3D_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/s3d-d76dad2f.pth",
+      "sha256_prefix": "d76dad2f",
+      "category_set": 4,
+      "parameter_count": 8320048,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/video_classification#s3d",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 68.368,
+          "acc@5": 88.05
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256,
+          256
+        ],
+        "mean": [
+          0.43216,
+          0.394666,
+          0.37645
+        ],
+        "std": [
+          0.22803,
+          0.22145,
+          0.216989
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "shufflenet_v2_x0_5",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ShuffleNet_V2_X0_5_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/shufflenetv2_x0.5-f707e7126e.pth",
+      "sha256_prefix": "f707e7126e",
+      "category_set": 0,
+      "parameter_count": 1366792,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/ericsun99/Shufflenet-v2-Pytorch",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 60.552,
+          "acc@5": 81.746
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x1_0",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ShuffleNet_V2_X1_0_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/shufflenetv2_x1-5666bf0f80.pth",
+      "sha256_prefix": "5666bf0f80",
+      "category_set": 0,
+      "parameter_count": 2278604,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/ericsun99/Shufflenet-v2-Pytorch",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.362,
+          "acc@5": 88.316
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x1_5",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ShuffleNet_V2_X1_5_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/shufflenetv2_x1_5-3c479a10.pth",
+      "sha256_prefix": "3c479a10",
+      "category_set": 0,
+      "parameter_count": 3503624,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5906",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 72.996,
+          "acc@5": 91.086
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "shufflenet_v2_x2_0",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ShuffleNet_V2_X2_0_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/shufflenetv2_x2_0-8be3c8ee.pth",
+      "sha256_prefix": "8be3c8ee",
+      "category_set": 0,
+      "parameter_count": 7393996,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5906",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.23,
+          "acc@5": 93.006
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "squeezenet1_0",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "SqueezeNet1_0_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/squeezenet1_0-b66bff10.pth",
+      "sha256_prefix": "b66bff10",
+      "category_set": 0,
+      "parameter_count": 1248424,
+      "min_size": [
+        21,
+        21
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/49#issuecomment-277560717",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 58.092,
+          "acc@5": 80.42
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "squeezenet1_1",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "SqueezeNet1_1_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/squeezenet1_1-b8a52dc0.pth",
+      "sha256_prefix": "b8a52dc0",
+      "category_set": 0,
+      "parameter_count": 1235496,
+      "min_size": [
+        17,
+        17
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/49#issuecomment-277560717",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 58.178,
+          "acc@5": 80.624
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "ssd300_vgg16",
+      "version": "COCO_V1",
+      "enum_name": "SSD300_VGG16_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/ssd300_vgg16_coco-b556d3b4.pth",
+      "sha256_prefix": "b556d3b4",
+      "category_set": 2,
+      "parameter_count": 35641826,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#ssd300-vgg16",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 25.1
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "ssdlite320_mobilenet_v3_large",
+      "version": "COCO_V1",
+      "enum_name": "SSDLite320_MobileNet_V3_Large_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/ssdlite320_mobilenet_v3_large_coco-a79551df.pth",
+      "sha256_prefix": "a79551df",
+      "category_set": 2,
+      "parameter_count": 3440060,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/detection#ssdlite320-mobilenetv3-large",
+      "metrics": {
+        "COCO-val2017": {
+          "box_map": 21.3
+        }
+      },
+      "preset": {
+        "kind": "ObjectDetection"
+      }
+    },
+    {
+      "model": "swin3d_b",
+      "version": "KINETICS400_V1",
+      "enum_name": "Swin3D_B_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin3d_b_1k-24f7c7c6.pth",
+      "sha256_prefix": "24f7c7c6",
+      "category_set": 4,
+      "parameter_count": 88048984,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/SwinTransformer/Video-Swin-Transformer#kinetics-400",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 79.427,
+          "acc@5": 94.386
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "swin3d_b",
+      "version": "KINETICS400_IMAGENET22K_V1",
+      "enum_name": "Swin3D_B_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/swin3d_b_22k-7c6ae6fa.pth",
+      "sha256_prefix": "7c6ae6fa",
+      "category_set": 4,
+      "parameter_count": 88048984,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/SwinTransformer/Video-Swin-Transformer#kinetics-400",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 81.643,
+          "acc@5": 95.574
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "swin3d_s",
+      "version": "KINETICS400_V1",
+      "enum_name": "Swin3D_S_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin3d_s-da41c237.pth",
+      "sha256_prefix": "da41c237",
+      "category_set": 4,
+      "parameter_count": 49816678,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/SwinTransformer/Video-Swin-Transformer#kinetics-400",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 79.521,
+          "acc@5": 94.158
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "swin3d_t",
+      "version": "KINETICS400_V1",
+      "enum_name": "Swin3D_T_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin3d_t-7615ae03.pth",
+      "sha256_prefix": "7615ae03",
+      "category_set": 4,
+      "parameter_count": 28158070,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/SwinTransformer/Video-Swin-Transformer#kinetics-400",
+      "metrics": {
+        "Kinetics-400": {
+          "acc@1": 77.715,
+          "acc@5": 93.519
+        }
+      },
+      "preset": {
+        "kind": "VideoClassification",
+        "crop_size": [
+          224,
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear"
+      }
+    },
+    {
+      "model": "swin_b",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_B_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_b-68c6b09e.pth",
+      "sha256_prefix": "68c6b09e",
+      "category_set": 0,
+      "parameter_count": 87768224,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.582,
+          "acc@5": 96.64
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          238
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "swin_s",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_S_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_s-5e29d889.pth",
+      "sha256_prefix": "5e29d889",
+      "category_set": 0,
+      "parameter_count": 49606258,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.196,
+          "acc@5": 96.36
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          246
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "swin_t",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_T_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_t-704ceda3.pth",
+      "sha256_prefix": "704ceda3",
+      "category_set": 0,
+      "parameter_count": 28288354,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.474,
+          "acc@5": 95.776
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "swin_v2_b",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_V2_B_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_v2_b-781e5279.pth",
+      "sha256_prefix": "781e5279",
+      "category_set": 0,
+      "parameter_count": 87930848,
+      "min_size": [
+        256,
+        256
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 84.112,
+          "acc@5": 96.864
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          256
+        ],
+        "resize_size": [
+          272
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "swin_v2_s",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_V2_S_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_v2_s-637d8ceb.pth",
+      "sha256_prefix": "637d8ceb",
+      "category_set": 0,
+      "parameter_count": 49737442,
+      "min_size": [
+        256,
+        256
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 83.712,
+          "acc@5": 96.816
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          256
+        ],
+        "resize_size": [
+          260
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "swin_v2_t",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Swin_V2_T_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/swin_v2_t-b137f0e2.pth",
+      "sha256_prefix": "b137f0e2",
+      "category_set": 0,
+      "parameter_count": 28351570,
+      "min_size": [
+        256,
+        256
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#swintransformer-v2",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.072,
+          "acc@5": 96.132
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          256
+        ],
+        "resize_size": [
+          260
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg11",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG11_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg11-8a719046.pth",
+      "sha256_prefix": "8a719046",
+      "category_set": 0,
+      "parameter_count": 132863336,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.02,
+          "acc@5": 88.628
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg11_bn",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG11_BN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg11_bn-6002323d.pth",
+      "sha256_prefix": "6002323d",
+      "category_set": 0,
+      "parameter_count": 132868840,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 70.37,
+          "acc@5": 89.81
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg13",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG13_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg13-19584684.pth",
+      "sha256_prefix": "19584684",
+      "category_set": 0,
+      "parameter_count": 133047848,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 69.928,
+          "acc@5": 89.246
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg13_bn",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG13_BN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg13_bn-abd245e5.pth",
+      "sha256_prefix": "abd245e5",
+      "category_set": 0,
+      "parameter_count": 133053736,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 71.586,
+          "acc@5": 90.374
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg16",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG16_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg16-397923af.pth",
+      "sha256_prefix": "397923af",
+      "category_set": 0,
+      "parameter_count": 138357544,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 71.592,
+          "acc@5": 90.382
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg16",
+      "version": "IMAGENET1K_FEATURES",
+      "enum_name": "VGG16_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vgg16_features-amdegroot-88682ab5.pth",
+      "sha256_prefix": "88682ab5",
+      "category_set": null,
+      "parameter_count": 138357544,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/amdegroot/ssd.pytorch#training-ssd",
+      "metrics": {
+        "ImageNet-1K": {}
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.48235,
+          0.45882,
+          0.40784
+        ],
+        "std": [
+          0.00392156862745098,
+          0.00392156862745098,
+          0.00392156862745098
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg16_bn",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG16_BN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg16_bn-6c64b313.pth",
+      "sha256_prefix": "6c64b313",
+      "category_set": 0,
+      "parameter_count": 138365992,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 73.36,
+          "acc@5": 91.516
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg19",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG19_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg19-dcbb9e9d.pth",
+      "sha256_prefix": "dcbb9e9d",
+      "category_set": 0,
+      "parameter_count": 143667240,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 72.376,
+          "acc@5": 90.876
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vgg19_bn",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "VGG19_BN_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vgg19_bn-c79401a0.pth",
+      "sha256_prefix": "c79401a0",
+      "category_set": 0,
+      "parameter_count": 143678248,
+      "min_size": [
+        32,
+        32
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#alexnet-and-vgg",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 74.218,
+          "acc@5": 91.842
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_b_16",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ViT_B_16_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vit_b_16-c867db91.pth",
+      "sha256_prefix": "c867db91",
+      "category_set": 0,
+      "parameter_count": 86567656,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#vit_b_16",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.072,
+          "acc@5": 95.318
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_b_16",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "ViT_B_16_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vit_b_16_swag-9ac1b537.pth",
+      "sha256_prefix": "9ac1b537",
+      "category_set": 0,
+      "parameter_count": 86859496,
+      "min_size": [
+        384,
+        384
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 85.304,
+          "acc@5": 97.65
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          384
+        ],
+        "resize_size": [
+          384
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_b_16",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "ViT_B_16_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vit_b_16_lc_swag-4e70ced5.pth",
+      "sha256_prefix": "4e70ced5",
+      "category_set": 0,
+      "parameter_count": 86567656,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.886,
+          "acc@5": 96.18
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_b_32",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ViT_B_32_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vit_b_32-d86f8d99.pth",
+      "sha256_prefix": "d86f8d99",
+      "category_set": 0,
+      "parameter_count": 88224232,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#vit_b_32",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 75.912,
+          "acc@5": 92.466
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_h_14",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "ViT_H_14_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vit_h_14_swag-80465313.pth",
+      "sha256_prefix": "80465313",
+      "category_set": 0,
+      "parameter_count": 633470440,
+      "min_size": [
+        518,
+        518
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 88.552,
+          "acc@5": 98.694
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          518
+        ],
+        "resize_size": [
+          518
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_h_14",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "ViT_H_14_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vit_h_14_lc_swag-c1eb923e.pth",
+      "sha256_prefix": "c1eb923e",
+      "category_set": 0,
+      "parameter_count": 632045800,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 85.708,
+          "acc@5": 97.73
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_l_16",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ViT_L_16_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vit_l_16-852ce7e3.pth",
+      "sha256_prefix": "852ce7e3",
+      "category_set": 0,
+      "parameter_count": 304326632,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#vit_l_16",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 79.662,
+          "acc@5": 94.638
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          242
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_l_16",
+      "version": "IMAGENET1K_SWAG_E2E_V1",
+      "enum_name": "ViT_L_16_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vit_l_16_swag-4f3808c9.pth",
+      "sha256_prefix": "4f3808c9",
+      "category_set": 0,
+      "parameter_count": 305174504,
+      "min_size": [
+        512,
+        512
+      ],
+      "backend": null,
+      "recipe": "https://github.com/facebookresearch/SWAG",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 88.064,
+          "acc@5": 98.512
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          512
+        ],
+        "resize_size": [
+          512
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_l_16",
+      "version": "IMAGENET1K_SWAG_LINEAR_V1",
+      "enum_name": "ViT_L_16_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/vit_l_16_lc_swag-4d563306.pth",
+      "sha256_prefix": "4d563306",
+      "category_set": 0,
+      "parameter_count": 304326632,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/5793",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 85.146,
+          "acc@5": 97.422
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          224
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bicubic",
+        "antialias": true
+      }
+    },
+    {
+      "model": "vit_l_32",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "ViT_L_32_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/vit_l_32-c7638314.pth",
+      "sha256_prefix": "c7638314",
+      "category_set": 0,
+      "parameter_count": 306535400,
+      "min_size": [
+        224,
+        224
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/tree/main/references/classification#vit_l_32",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 76.972,
+          "acc@5": 93.07
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "wide_resnet101_2",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Wide_ResNet101_2_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/wide_resnet101_2-32ee1156.pth",
+      "sha256_prefix": "32ee1156",
+      "category_set": 0,
+      "parameter_count": 126886696,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/912#issue-445437439",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.848,
+          "acc@5": 94.284
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "wide_resnet101_2",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "Wide_ResNet101_2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/wide_resnet101_2-d733dc28.pth",
+      "sha256_prefix": "d733dc28",
+      "category_set": 0,
+      "parameter_count": 126886696,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 82.51,
+          "acc@5": 96.02
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "wide_resnet50_2",
+      "version": "IMAGENET1K_V1",
+      "enum_name": "Wide_ResNet50_2_Weights",
+      "default": false,
+      "url": "https://download.pytorch.org/models/wide_resnet50_2-95faca4d.pth",
+      "sha256_prefix": "95faca4d",
+      "category_set": 0,
+      "parameter_count": 68883240,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/pull/912#issue-445437439",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 78.468,
+          "acc@5": 94.086
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          256
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    },
+    {
+      "model": "wide_resnet50_2",
+      "version": "IMAGENET1K_V2",
+      "enum_name": "Wide_ResNet50_2_Weights",
+      "default": true,
+      "url": "https://download.pytorch.org/models/wide_resnet50_2-9ba9bcbe.pth",
+      "sha256_prefix": "9ba9bcbe",
+      "category_set": 0,
+      "parameter_count": 68883240,
+      "min_size": [
+        1,
+        1
+      ],
+      "backend": null,
+      "recipe": "https://github.com/pytorch/vision/issues/3995#new-recipe-with-fixres",
+      "metrics": {
+        "ImageNet-1K": {
+          "acc@1": 81.602,
+          "acc@5": 95.758
+        }
+      },
+      "preset": {
+        "kind": "ImageClassification",
+        "crop_size": [
+          224
+        ],
+        "resize_size": [
+          232
+        ],
+        "mean": [
+          0.485,
+          0.456,
+          0.406
+        ],
+        "std": [
+          0.229,
+          0.224,
+          0.225
+        ],
+        "interpolation": "bilinear",
+        "antialias": true
+      }
+    }
+  ],
+  "categories": [
+    [
+      "tench",
+      "goldfish",
+      "great white shark",
+      "tiger shark",
+      "hammerhead",
+      "electric ray",
+      "stingray",
+      "cock",
+      "hen",
+      "ostrich",
+      "brambling",
+      "goldfinch",
+      "house finch",
+      "junco",
+      "indigo bunting",
+      "robin",
+      "bulbul",
+      "jay",
+      "magpie",
+      "chickadee",
+      "water ouzel",
+      "kite",
+      "bald eagle",
+      "vulture",
+      "great grey owl",
+      "European fire salamander",
+      "common newt",
+      "eft",
+      "spotted salamander",
+      "axolotl",
+      "bullfrog",
+      "tree frog",
+      "tailed frog",
+      "loggerhead",
+      "leatherback turtle",
+      "mud turtle",
+      "terrapin",
+      "box turtle",
+      "banded gecko",
+      "common iguana",
+      "American chameleon",
+      "whiptail",
+      "agama",
+      "frilled lizard",
+      "alligator lizard",
+      "Gila monster",
+      "green lizard",
+      "African chameleon",
+      "Komodo dragon",
+      "African crocodile",
+      "American alligator",
+      "triceratops",
+      "thunder snake",
+      "ringneck snake",
+      "hognose snake",
+      "green snake",
+      "king snake",
+      "garter snake",
+      "water snake",
+      "vine snake",
+      "night snake",
+      "boa constrictor",
+      "rock python",
+      "Indian cobra",
+      "green mamba",
+      "sea snake",
+      "horned viper",
+      "diamondback",
+      "sidewinder",
+      "trilobite",
+      "harvestman",
+      "scorpion",
+      "black and gold garden spider",
+      "barn spider",
+      "garden spider",
+      "black widow",
+      "tarantula",
+      "wolf spider",
+      "tick",
+      "centipede",
+      "black grouse",
+      "ptarmigan",
+      "ruffed grouse",
+      "prairie chicken",
+      "peacock",
+      "quail",
+      "partridge",
+      "African grey",
+      "macaw",
+      "sulphur-crested cockatoo",
+      "lorikeet",
+      "coucal",
+      "bee eater",
+      "hornbill",
+      "hummingbird",
+      "jacamar",
+      "toucan",
+      "drake",
+      "red-breasted merganser",
+      "goose",
+      "black swan",
+      "tusker",
+      "echidna",
+      "platypus",
+      "wallaby",
+      "koala",
+      "wombat",
+      "jellyfish",
+      "sea anemone",
+      "brain coral",
+      "flatworm",
+      "nematode",
+      "conch",
+      "snail",
+      "slug",
+      "sea slug",
+      "chiton",
+      "chambered nautilus",
+      "Dungeness crab",
+      "rock crab",
+      "fiddler crab",
+      "king crab",
+      "American lobster",
+      "spiny lobster",
+      "crayfish",
+      "hermit crab",
+      "isopod",
+      "white stork",
+      "black stork",
+      "spoonbill",
+      "flamingo",
+      "little blue heron",
+      "American egret",
+      "bittern",
+      "crane bird",
+      "limpkin",
+      "European gallinule",
+      "American coot",
+      "bustard",
+      "ruddy turnstone",
+      "red-backed sandpiper",
+      "redshank",
+      "dowitcher",
+      "oystercatcher",
+      "pelican",
+      "king penguin",
+      "albatross",
+      "grey whale",
+      "killer whale",
+      "dugong",
+      "sea lion",
+      "Chihuahua",
+      "Japanese spaniel",
+      "Maltese dog",
+      "Pekinese",
+      "Shih-Tzu",
+      "Blenheim spaniel",
+      "papillon",
+      "toy terrier",
+      "Rhodesian ridgeback",
+      "Afghan hound",
+      "basset",
+      "beagle",
+      "bloodhound",
+      "bluetick",
+      "black-and-tan coonhound",
+      "Walker hound",
+      "English foxhound",
+      "redbone",
+      "borzoi",
+      "Irish wolfhound",
+      "Italian greyhound",
+      "whippet",
+      "Ibizan hound",
+      "Norwegian elkhound",
+      "otterhound",
+      "Saluki",
+      "Scottish deerhound",
+      "Weimaraner",
+      "Staffordshire bullterrier",
+      "American Staffordshire terrier",
+      "Bedlington terrier",
+      "Border terrier",
+      "Kerry blue terrier",
+      "Irish terrier",
+      "Norfolk terrier",
+      "Norwich terrier",
+      "Yorkshire terrier",
+      "wire-haired fox terrier",
+      "Lakeland terrier",
+      "Sealyham terrier",
+      "Airedale",
+      "cairn",
+      "Australian terrier",
+      "Dandie Dinmont",
+      "Boston bull",
+      "miniature schnauzer",
+      "giant schnauzer",
+      "standard schnauzer",
+      "Scotch terrier",
+      "Tibetan terrier",
+      "silky terrier",
+      "soft-coated wheaten terrier",
+      "West Highland white terrier",
+      "Lhasa",
+      "flat-coated retriever",
+      "curly-coated retriever",
+      "golden retriever",
+      "Labrador retriever",
+      "Chesapeake Bay retriever",
+      "German short-haired pointer",
+      "vizsla",
+      "English setter",
+      "Irish setter",
+      "Gordon setter",
+      "Brittany spaniel",
+      "clumber",
+      "English springer",
+      "Welsh springer spaniel",
+      "cocker spaniel",
+      "Sussex spaniel",
+      "Irish water spaniel",
+      "kuvasz",
+      "schipperke",
+      "groenendael",
+      "malinois",
+      "briard",
+      "kelpie",
+      "komondor",
+      "Old English sheepdog",
+      "Shetland sheepdog",
+      "collie",
+      "Border collie",
+      "Bouvier des Flandres",
+      "Rottweiler",
+      "German shepherd",
+      "Doberman",
+      "miniature pinscher",
+      "Greater Swiss Mountain dog",
+      "Bernese mountain dog",
+      "Appenzeller",
+      "EntleBucher",
+      "boxer",
+      "bull mastiff",
+      "Tibetan mastiff",
+      "French bulldog",
+      "Great Dane",
+      "Saint Bernard",
+      "Eskimo dog",
+      "malamute",
+      "Siberian husky",
+      "dalmatian",
+      "affenpinscher",
+      "basenji",
+      "pug",
+      "Leonberg",
+      "Newfoundland",
+      "Great Pyrenees",
+      "Samoyed",
+      "Pomeranian",
+      "chow",
+      "keeshond",
+      "Brabancon griffon",
+      "Pembroke",
+      "Cardigan",
+      "toy poodle",
+      "miniature poodle",
+      "standard poodle",
+      "Mexican hairless",
+      "timber wolf",
+      "white wolf",
+      "red wolf",
+      "coyote",
+      "dingo",
+      "dhole",
+      "African hunting dog",
+      "hyena",
+      "red fox",
+      "kit fox",
+      "Arctic fox",
+      "grey fox",
+      "tabby",
+      "tiger cat",
+      "Persian cat",
+      "Siamese cat",
+      "Egyptian cat",
+      "cougar",
+      "lynx",
+      "leopard",
+      "snow leopard",
+      "jaguar",
+      "lion",
+      "tiger",
+      "cheetah",
+      "brown bear",
+      "American black bear",
+      "ice bear",
+      "sloth bear",
+      "mongoose",
+      "meerkat",
+      "tiger beetle",
+      "ladybug",
+      "ground beetle",
+      "long-horned beetle",
+      "leaf beetle",
+      "dung beetle",
+      "rhinoceros beetle",
+      "weevil",
+      "fly",
+      "bee",
+      "ant",
+      "grasshopper",
+      "cricket",
+      "walking stick",
+      "cockroach",
+      "mantis",
+      "cicada",
+      "leafhopper",
+      "lacewing",
+      "dragonfly",
+      "damselfly",
+      "admiral",
+      "ringlet",
+      "monarch",
+      "cabbage butterfly",
+      "sulphur butterfly",
+      "lycaenid",
+      "starfish",
+      "sea urchin",
+      "sea cucumber",
+      "wood rabbit",
+      "hare",
+      "Angora",
+      "hamster",
+      "porcupine",
+      "fox squirrel",
+      "marmot",
+      "beaver",
+      "guinea pig",
+      "sorrel",
+      "zebra",
+      "hog",
+      "wild boar",
+      "warthog",
+      "hippopotamus",
+      "ox",
+      "water buffalo",
+      "bison",
+      "ram",
+      "bighorn",
+      "ibex",
+      "hartebeest",
+      "impala",
+      "gazelle",
+      "Arabian camel",
+      "llama",
+      "weasel",
+      "mink",
+      "polecat",
+      "black-footed ferret",
+      "otter",
+      "skunk",
+      "badger",
+      "armadillo",
+      "three-toed sloth",
+      "orangutan",
+      "gorilla",
+      "chimpanzee",
+      "gibbon",
+      "siamang",
+      "guenon",
+      "patas",
+      "baboon",
+      "macaque",
+      "langur",
+      "colobus",
+      "proboscis monkey",
+      "marmoset",
+      "capuchin",
+      "howler monkey",
+      "titi",
+      "spider monkey",
+      "squirrel monkey",
+      "Madagascar cat",
+      "indri",
+      "Indian elephant",
+      "African elephant",
+      "lesser panda",
+      "giant panda",
+      "barracouta",
+      "eel",
+      "coho",
+      "rock beauty",
+      "anemone fish",
+      "sturgeon",
+      "gar",
+      "lionfish",
+      "puffer",
+      "abacus",
+      "abaya",
+      "academic gown",
+      "accordion",
+      "acoustic guitar",
+      "aircraft carrier",
+      "airliner",
+      "airship",
+      "altar",
+      "ambulance",
+      "amphibian",
+      "analog clock",
+      "apiary",
+      "apron",
+      "ashcan",
+      "assault rifle",
+      "backpack",
+      "bakery",
+      "balance beam",
+      "balloon",
+      "ballpoint",
+      "Band Aid",
+      "banjo",
+      "bannister",
+      "barbell",
+      "barber chair",
+      "barbershop",
+      "barn",
+      "barometer",
+      "barrel",
+      "barrow",
+      "baseball",
+      "basketball",
+      "bassinet",
+      "bassoon",
+      "bathing cap",
+      "bath towel",
+      "bathtub",
+      "beach wagon",
+      "beacon",
+      "beaker",
+      "bearskin",
+      "beer bottle",
+      "beer glass",
+      "bell cote",
+      "bib",
+      "bicycle-built-for-two",
+      "bikini",
+      "binder",
+      "binoculars",
+      "birdhouse",
+      "boathouse",
+      "bobsled",
+      "bolo tie",
+      "bonnet",
+      "bookcase",
+      "bookshop",
+      "bottlecap",
+      "bow",
+      "bow tie",
+      "brass",
+      "brassiere",
+      "breakwater",
+      "breastplate",
+      "broom",
+      "bucket",
+      "buckle",
+      "bulletproof vest",
+      "bullet train",
+      "butcher shop",
+      "cab",
+      "caldron",
+      "candle",
+      "cannon",
+      "canoe",
+      "can opener",
+      "cardigan",
+      "car mirror",
+      "carousel",
+      "carpenter's kit",
+      "carton",
+      "car wheel",
+      "cash machine",
+      "cassette",
+      "cassette player",
+      "castle",
+      "catamaran",
+      "CD player",
+      "cello",
+      "cellular telephone",
+      "chain",
+      "chainlink fence",
+      "chain mail",
+      "chain saw",
+      "chest",
+      "chiffonier",
+      "chime",
+      "china cabinet",
+      "Christmas stocking",
+      "church",
+      "cinema",
+      "cleaver",
+      "cliff dwelling",
+      "cloak",
+      "clog",
+      "cocktail shaker",
+      "coffee mug",
+      "coffeepot",
+      "coil",
+      "combination lock",
+      "computer keyboard",
+      "confectionery",
+      "container ship",
+      "convertible",
+      "corkscrew",
+      "cornet",
+      "cowboy boot",
+      "cowboy hat",
+      "cradle",
+      "crane",
+      "crash helmet",
+      "crate",
+      "crib",
+      "Crock Pot",
+      "croquet ball",
+      "crutch",
+      "cuirass",
+      "dam",
+      "desk",
+      "desktop computer",
+      "dial telephone",
+      "diaper",
+      "digital clock",
+      "digital watch",
+      "dining table",
+      "dishrag",
+      "dishwasher",
+      "disk brake",
+      "dock",
+      "dogsled",
+      "dome",
+      "doormat",
+      "drilling platform",
+      "drum",
+      "drumstick",
+      "dumbbell",
+      "Dutch oven",
+      "electric fan",
+      "electric guitar",
+      "electric locomotive",
+      "entertainment center",
+      "envelope",
+      "espresso maker",
+      "face powder",
+      "feather boa",
+      "file",
+      "fireboat",
+      "fire engine",
+      "fire screen",
+      "flagpole",
+      "flute",
+      "folding chair",
+      "football helmet",
+      "forklift",
+      "fountain",
+      "fountain pen",
+      "four-poster",
+      "freight car",
+      "French horn",
+      "frying pan",
+      "fur coat",
+      "garbage truck",
+      "gasmask",
+      "gas pump",
+      "goblet",
+      "go-kart",
+      "golf ball",
+      "golfcart",
+      "gondola",
+      "gong",
+      "gown",
+      "grand piano",
+      "greenhouse",
+      "grille",
+      "grocery store",
+      "guillotine",
+      "hair slide",
+      "hair spray",
+      "half track",
+      "hammer",
+      "hamper",
+      "hand blower",
+      "hand-held computer",
+      "handkerchief",
+      "hard disc",
+      "harmonica",
+      "harp",
+      "harvester",
+      "hatchet",
+      "holster",
+      "home theater",
+      "honeycomb",
+      "hook",
+      "hoopskirt",
+      "horizontal bar",
+      "horse cart",
+      "hourglass",
+      "iPod",
+      "iron",
+      "jack-o'-lantern",
+      "jean",
+      "jeep",
+      "jersey",
+      "jigsaw puzzle",
+      "jinrikisha",
+      "joystick",
+      "kimono",
+      "knee pad",
+      "knot",
+      "lab coat",
+      "ladle",
+      "lampshade",
+      "laptop",
+      "lawn mower",
+      "lens cap",
+      "letter opener",
+      "library",
+      "lifeboat",
+      "lighter",
+      "limousine",
+      "liner",
+      "lipstick",
+      "Loafer",
+      "lotion",
+      "loudspeaker",
+      "loupe",
+      "lumbermill",
+      "magnetic compass",
+      "mailbag",
+      "mailbox",
+      "maillot",
+      "maillot tank suit",
+      "manhole cover",
+      "maraca",
+      "marimba",
+      "mask",
+      "matchstick",
+      "maypole",
+      "maze",
+      "measuring cup",
+      "medicine chest",
+      "megalith",
+      "microphone",
+      "microwave",
+      "military uniform",
+      "milk can",
+      "minibus",
+      "miniskirt",
+      "minivan",
+      "missile",
+      "mitten",
+      "mixing bowl",
+      "mobile home",
+      "Model T",
+      "modem",
+      "monastery",
+      "monitor",
+      "moped",
+      "mortar",
+      "mortarboard",
+      "mosque",
+      "mosquito net",
+      "motor scooter",
+      "mountain bike",
+      "mountain tent",
+      "mouse",
+      "mousetrap",
+      "moving van",
+      "muzzle",
+      "nail",
+      "neck brace",
+      "necklace",
+      "nipple",
+      "notebook",
+      "obelisk",
+      "oboe",
+      "ocarina",
+      "odometer",
+      "oil filter",
+      "organ",
+      "oscilloscope",
+      "overskirt",
+      "oxcart",
+      "oxygen mask",
+      "packet",
+      "paddle",
+      "paddlewheel",
+      "padlock",
+      "paintbrush",
+      "pajama",
+      "palace",
+      "panpipe",
+      "paper towel",
+      "parachute",
+      "parallel bars",
+      "park bench",
+      "parking meter",
+      "passenger car",
+      "patio",
+      "pay-phone",
+      "pedestal",
+      "pencil box",
+      "pencil sharpener",
+      "perfume",
+      "Petri dish",
+      "photocopier",
+      "pick",
+      "pickelhaube",
+      "picket fence",
+      "pickup",
+      "pier",
+      "piggy bank",
+      "pill bottle",
+      "pillow",
+      "ping-pong ball",
+      "pinwheel",
+      "pirate",
+      "pitcher",
+      "plane",
+      "planetarium",
+      "plastic bag",
+      "plate rack",
+      "plow",
+      "plunger",
+      "Polaroid camera",
+      "pole",
+      "police van",
+      "poncho",
+      "pool table",
+      "pop bottle",
+      "pot",
+      "potter's wheel",
+      "power drill",
+      "prayer rug",
+      "printer",
+      "prison",
+      "projectile",
+      "projector",
+      "puck",
+      "punching bag",
+      "purse",
+      "quill",
+      "quilt",
+      "racer",
+      "racket",
+      "radiator",
+      "radio",
+      "radio telescope",
+      "rain barrel",
+      "recreational vehicle",
+      "reel",
+      "reflex camera",
+      "refrigerator",
+      "remote control",
+      "restaurant",
+      "revolver",
+      "rifle",
+      "rocking chair",
+      "rotisserie",
+      "rubber eraser",
+      "rugby ball",
+      "rule",
+      "running shoe",
+      "safe",
+      "safety pin",
+      "saltshaker",
+      "sandal",
+      "sarong",
+      "sax",
+      "scabbard",
+      "scale",
+      "school bus",
+      "schooner",
+      "scoreboard",
+      "screen",
+      "screw",
+      "screwdriver",
+      "seat belt",
+      "sewing machine",
+      "shield",
+      "shoe shop",
+      "shoji",
+      "shopping basket",
+      "shopping cart",
+      "shovel",
+      "shower cap",
+      "shower curtain",
+      "ski",
+      "ski mask",
+      "sleeping bag",
+      "slide rule",
+      "sliding door",
+      "slot",
+      "snorkel",
+      "snowmobile",
+      "snowplow",
+      "soap dispenser",
+      "soccer ball",
+      "sock",
+      "solar dish",
+      "sombrero",
+      "soup bowl",
+      "space bar",
+      "space heater",
+      "space shuttle",
+      "spatula",
+      "speedboat",
+      "spider web",
+      "spindle",
+      "sports car",
+      "spotlight",
+      "stage",
+      "steam locomotive",
+      "steel arch bridge",
+      "steel drum",
+      "stethoscope",
+      "stole",
+      "stone wall",
+      "stopwatch",
+      "stove",
+      "strainer",
+      "streetcar",
+      "stretcher",
+      "studio couch",
+      "stupa",
+      "submarine",
+      "suit",
+      "sundial",
+      "sunglass",
+      "sunglasses",
+      "sunscreen",
+      "suspension bridge",
+      "swab",
+      "sweatshirt",
+      "swimming trunks",
+      "swing",
+      "switch",
+      "syringe",
+      "table lamp",
+      "tank",
+      "tape player",
+      "teapot",
+      "teddy",
+      "television",
+      "tennis ball",
+      "thatch",
+      "theater curtain",
+      "thimble",
+      "thresher",
+      "throne",
+      "tile roof",
+      "toaster",
+      "tobacco shop",
+      "toilet seat",
+      "torch",
+      "totem pole",
+      "tow truck",
+      "toyshop",
+      "tractor",
+      "trailer truck",
+      "tray",
+      "trench coat",
+      "tricycle",
+      "trimaran",
+      "tripod",
+      "triumphal arch",
+      "trolleybus",
+      "trombone",
+      "tub",
+      "turnstile",
+      "typewriter keyboard",
+      "umbrella",
+      "unicycle",
+      "upright",
+      "vacuum",
+      "vase",
+      "vault",
+      "velvet",
+      "vending machine",
+      "vestment",
+      "viaduct",
+      "violin",
+      "volleyball",
+      "waffle iron",
+      "wall clock",
+      "wallet",
+      "wardrobe",
+      "warplane",
+      "washbasin",
+      "washer",
+      "water bottle",
+      "water jug",
+      "water tower",
+      "whiskey jug",
+      "whistle",
+      "wig",
+      "window screen",
+      "window shade",
+      "Windsor tie",
+      "wine bottle",
+      "wing",
+      "wok",
+      "wooden spoon",
+      "wool",
+      "worm fence",
+      "wreck",
+      "yawl",
+      "yurt",
+      "web site",
+      "comic book",
+      "crossword puzzle",
+      "street sign",
+      "traffic light",
+      "book jacket",
+      "menu",
+      "plate",
+      "guacamole",
+      "consomme",
+      "hot pot",
+      "trifle",
+      "ice cream",
+      "ice lolly",
+      "French loaf",
+      "bagel",
+      "pretzel",
+      "cheeseburger",
+      "hotdog",
+      "mashed potato",
+      "head cabbage",
+      "broccoli",
+      "cauliflower",
+      "zucchini",
+      "spaghetti squash",
+      "acorn squash",
+      "butternut squash",
+      "cucumber",
+      "artichoke",
+      "bell pepper",
+      "cardoon",
+      "mushroom",
+      "Granny Smith",
+      "strawberry",
+      "orange",
+      "lemon",
+      "fig",
+      "pineapple",
+      "banana",
+      "jackfruit",
+      "custard apple",
+      "pomegranate",
+      "hay",
+      "carbonara",
+      "chocolate sauce",
+      "dough",
+      "meat loaf",
+      "pizza",
+      "potpie",
+      "burrito",
+      "red wine",
+      "espresso",
+      "cup",
+      "eggnog",
+      "alp",
+      "bubble",
+      "cliff",
+      "coral reef",
+      "geyser",
+      "lakeside",
+      "promontory",
+      "sandbar",
+      "seashore",
+      "valley",
+      "volcano",
+      "ballplayer",
+      "groom",
+      "scuba diver",
+      "rapeseed",
+      "daisy",
+      "yellow lady's slipper",
+      "corn",
+      "acorn",
+      "hip",
+      "buckeye",
+      "coral fungus",
+      "agaric",
+      "gyromitra",
+      "stinkhorn",
+      "earthstar",
+      "hen-of-the-woods",
+      "bolete",
+      "ear",
+      "toilet tissue"
+    ],
+    [
+      "__background__",
+      "aeroplane",
+      "bicycle",
+      "bird",
+      "boat",
+      "bottle",
+      "bus",
+      "car",
+      "cat",
+      "chair",
+      "cow",
+      "diningtable",
+      "dog",
+      "horse",
+      "motorbike",
+      "person",
+      "pottedplant",
+      "sheep",
+      "sofa",
+      "train",
+      "tvmonitor"
+    ],
+    [
+      "__background__",
+      "person",
+      "bicycle",
+      "car",
+      "motorcycle",
+      "airplane",
+      "bus",
+      "train",
+      "truck",
+      "boat",
+      "traffic light",
+      "fire hydrant",
+      "N/A",
+      "stop sign",
+      "parking meter",
+      "bench",
+      "bird",
+      "cat",
+      "dog",
+      "horse",
+      "sheep",
+      "cow",
+      "elephant",
+      "bear",
+      "zebra",
+      "giraffe",
+      "N/A",
+      "backpack",
+      "umbrella",
+      "N/A",
+      "N/A",
+      "handbag",
+      "tie",
+      "suitcase",
+      "frisbee",
+      "skis",
+      "snowboard",
+      "sports ball",
+      "kite",
+      "baseball bat",
+      "baseball glove",
+      "skateboard",
+      "surfboard",
+      "tennis racket",
+      "bottle",
+      "N/A",
+      "wine glass",
+      "cup",
+      "fork",
+      "knife",
+      "spoon",
+      "bowl",
+      "banana",
+      "apple",
+      "sandwich",
+      "orange",
+      "broccoli",
+      "carrot",
+      "hot dog",
+      "pizza",
+      "donut",
+      "cake",
+      "chair",
+      "couch",
+      "potted plant",
+      "bed",
+      "N/A",
+      "dining table",
+      "N/A",
+      "N/A",
+      "toilet",
+      "N/A",
+      "tv",
+      "laptop",
+      "mouse",
+      "remote",
+      "keyboard",
+      "cell phone",
+      "microwave",
+      "oven",
+      "toaster",
+      "sink",
+      "refrigerator",
+      "N/A",
+      "book",
+      "clock",
+      "vase",
+      "scissors",
+      "teddy bear",
+      "hair drier",
+      "toothbrush"
+    ],
+    [
+      "no person",
+      "person"
+    ],
+    [
+      "abseiling",
+      "air drumming",
+      "answering questions",
+      "applauding",
+      "applying cream",
+      "archery",
+      "arm wrestling",
+      "arranging flowers",
+      "assembling computer",
+      "auctioning",
+      "baby waking up",
+      "baking cookies",
+      "balloon blowing",
+      "bandaging",
+      "barbequing",
+      "bartending",
+      "beatboxing",
+      "bee keeping",
+      "belly dancing",
+      "bench pressing",
+      "bending back",
+      "bending metal",
+      "biking through snow",
+      "blasting sand",
+      "blowing glass",
+      "blowing leaves",
+      "blowing nose",
+      "blowing out candles",
+      "bobsledding",
+      "bookbinding",
+      "bouncing on trampoline",
+      "bowling",
+      "braiding hair",
+      "breading or breadcrumbing",
+      "breakdancing",
+      "brush painting",
+      "brushing hair",
+      "brushing teeth",
+      "building cabinet",
+      "building shed",
+      "bungee jumping",
+      "busking",
+      "canoeing or kayaking",
+      "capoeira",
+      "carrying baby",
+      "cartwheeling",
+      "carving pumpkin",
+      "catching fish",
+      "catching or throwing baseball",
+      "catching or throwing frisbee",
+      "catching or throwing softball",
+      "celebrating",
+      "changing oil",
+      "changing wheel",
+      "checking tires",
+      "cheerleading",
+      "chopping wood",
+      "clapping",
+      "clay pottery making",
+      "clean and jerk",
+      "cleaning floor",
+      "cleaning gutters",
+      "cleaning pool",
+      "cleaning shoes",
+      "cleaning toilet",
+      "cleaning windows",
+      "climbing a rope",
+      "climbing ladder",
+      "climbing tree",
+      "contact juggling",
+      "cooking chicken",
+      "cooking egg",
+      "cooking on campfire",
+      "cooking sausages",
+      "counting money",
+      "country line dancing",
+      "cracking neck",
+      "crawling baby",
+      "crossing river",
+      "crying",
+      "curling hair",
+      "cutting nails",
+      "cutting pineapple",
+      "cutting watermelon",
+      "dancing ballet",
+      "dancing charleston",
+      "dancing gangnam style",
+      "dancing macarena",
+      "deadlifting",
+      "decorating the christmas tree",
+      "digging",
+      "dining",
+      "disc golfing",
+      "diving cliff",
+      "dodgeball",
+      "doing aerobics",
+      "doing laundry",
+      "doing nails",
+      "drawing",
+      "dribbling basketball",
+      "drinking",
+      "drinking beer",
+      "drinking shots",
+      "driving car",
+      "driving tractor",
+      "drop kicking",
+      "drumming fingers",
+      "dunking basketball",
+      "dying hair",
+      "eating burger",
+      "eating cake",
+      "eating carrots",
+      "eating chips",
+      "eating doughnuts",
+      "eating hotdog",
+      "eating ice cream",
+      "eating spaghetti",
+      "eating watermelon",
+      "egg hunting",
+      "exercising arm",
+      "exercising with an exercise ball",
+      "extinguishing fire",
+      "faceplanting",
+      "feeding birds",
+      "feeding fish",
+      "feeding goats",
+      "filling eyebrows",
+      "finger snapping",
+      "fixing hair",
+      "flipping pancake",
+      "flying kite",
+      "folding clothes",
+      "folding napkins",
+      "folding paper",
+      "front raises",
+      "frying vegetables",
+      "garbage collecting",
+      "gargling",
+      "getting a haircut",
+      "getting a tattoo",
+      "giving or receiving award",
+      "golf chipping",
+      "golf driving",
+      "golf putting",
+      "grinding meat",
+      "grooming dog",
+      "grooming horse",
+      "gymnastics tumbling",
+      "hammer throw",
+      "headbanging",
+      "headbutting",
+      "high jump",
+      "high kick",
+      "hitting baseball",
+      "hockey stop",
+      "holding snake",
+      "hopscotch",
+      "hoverboarding",
+      "hugging",
+      "hula hooping",
+      "hurdling",
+      "hurling (sport)",
+      "ice climbing",
+      "ice fishing",
+      "ice skating",
+      "ironing",
+      "javelin throw",
+      "jetskiing",
+      "jogging",
+      "juggling balls",
+      "juggling fire",
+      "juggling soccer ball",
+      "jumping into pool",
+      "jumpstyle dancing",
+      "kicking field goal",
+      "kicking soccer ball",
+      "kissing",
+      "kitesurfing",
+      "knitting",
+      "krumping",
+      "laughing",
+      "laying bricks",
+      "long jump",
+      "lunge",
+      "making a cake",
+      "making a sandwich",
+      "making bed",
+      "making jewelry",
+      "making pizza",
+      "making snowman",
+      "making sushi",
+      "making tea",
+      "marching",
+      "massaging back",
+      "massaging feet",
+      "massaging legs",
+      "massaging person's head",
+      "milking cow",
+      "mopping floor",
+      "motorcycling",
+      "moving furniture",
+      "mowing lawn",
+      "news anchoring",
+      "opening bottle",
+      "opening present",
+      "paragliding",
+      "parasailing",
+      "parkour",
+      "passing American football (in game)",
+      "passing American football (not in game)",
+      "peeling apples",
+      "peeling potatoes",
+      "petting animal (not cat)",
+      "petting cat",
+      "picking fruit",
+      "planting trees",
+      "plastering",
+      "playing accordion",
+      "playing badminton",
+      "playing bagpipes",
+      "playing basketball",
+      "playing bass guitar",
+      "playing cards",
+      "playing cello",
+      "playing chess",
+      "playing clarinet",
+      "playing controller",
+      "playing cricket",
+      "playing cymbals",
+      "playing didgeridoo",
+      "playing drums",
+      "playing flute",
+      "playing guitar",
+      "playing harmonica",
+      "playing harp",
+      "playing ice hockey",
+      "playing keyboard",
+      "playing kickball",
+      "playing monopoly",
+      "playing organ",
+      "playing paintball",
+      "playing piano",
+      "playing poker",
+      "playing recorder",
+      "playing saxophone",
+      "playing squash or racquetball",
+      "playing tennis",
+      "playing trombone",
+      "playing trumpet",
+      "playing ukulele",
+      "playing violin",
+      "playing volleyball",
+      "playing xylophone",
+      "pole vault",
+      "presenting weather forecast",
+      "pull ups",
+      "pumping fist",
+      "pumping gas",
+      "punching bag",
+      "punching person (boxing)",
+      "push up",
+      "pushing car",
+      "pushing cart",
+      "pushing wheelchair",
+      "reading book",
+      "reading newspaper",
+      "recording music",
+      "riding a bike",
+      "riding camel",
+      "riding elephant",
+      "riding mechanical bull",
+      "riding mountain bike",
+      "riding mule",
+      "riding or walking with horse",
+      "riding scooter",
+      "riding unicycle",
+      "ripping paper",
+      "robot dancing",
+      "rock climbing",
+      "rock scissors paper",
+      "roller skating",
+      "running on treadmill",
+      "sailing",
+      "salsa dancing",
+      "sanding floor",
+      "scrambling eggs",
+      "scuba diving",
+      "setting table",
+      "shaking hands",
+      "shaking head",
+      "sharpening knives",
+      "sharpening pencil",
+      "shaving head",
+      "shaving legs",
+      "shearing sheep",
+      "shining shoes",
+      "shooting basketball",
+      "shooting goal (soccer)",
+      "shot put",
+      "shoveling snow",
+      "shredding paper",
+      "shuffling cards",
+      "side kick",
+      "sign language interpreting",
+      "singing",
+      "situp",
+      "skateboarding",
+      "ski jumping",
+      "skiing (not slalom or crosscountry)",
+      "skiing crosscountry",
+      "skiing slalom",
+      "skipping rope",
+      "skydiving",
+      "slacklining",
+      "slapping",
+      "sled dog racing",
+      "smoking",
+      "smoking hookah",
+      "snatch weight lifting",
+      "sneezing",
+      "sniffing",
+      "snorkeling",
+      "snowboarding",
+      "snowkiting",
+      "snowmobiling",
+      "somersaulting",
+      "spinning poi",
+      "spray painting",
+      "spraying",
+      "springboard diving",
+      "squat",
+      "sticking tongue out",
+      "stomping grapes",
+      "stretching arm",
+      "stretching leg",
+      "strumming guitar",
+      "surfing crowd",
+      "surfing water",
+      "sweeping floor",
+      "swimming backstroke",
+      "swimming breast stroke",
+      "swimming butterfly stroke",
+      "swing dancing",
+      "swinging legs",
+      "swinging on something",
+      "sword fighting",
+      "tai chi",
+      "taking a shower",
+      "tango dancing",
+      "tap dancing",
+      "tapping guitar",
+      "tapping pen",
+      "tasting beer",
+      "tasting food",
+      "testifying",
+      "texting",
+      "throwing axe",
+      "throwing ball",
+      "throwing discus",
+      "tickling",
+      "tobogganing",
+      "tossing coin",
+      "tossing salad",
+      "training dog",
+      "trapezing",
+      "trimming or shaving beard",
+      "trimming trees",
+      "triple jump",
+      "tying bow tie",
+      "tying knot (not on a tie)",
+      "tying tie",
+      "unboxing",
+      "unloading truck",
+      "using computer",
+      "using remote controller (not gaming)",
+      "using segway",
+      "vault",
+      "waiting in line",
+      "walking the dog",
+      "washing dishes",
+      "washing feet",
+      "washing hair",
+      "washing hands",
+      "water skiing",
+      "water sliding",
+      "watering plants",
+      "waxing back",
+      "waxing chest",
+      "waxing eyebrows",
+      "waxing legs",
+      "weaving basket",
+      "welding",
+      "whistling",
+      "windsurfing",
+      "wrapping present",
+      "wrestling",
+      "writing",
+      "yawning",
+      "yoga",
+      "zumba"
+    ]
+  ]
+}
