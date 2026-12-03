@@ -18,8 +18,6 @@ pub mod interop;
 pub mod jit;
 pub mod nn;
 pub mod parallel;
-#[cfg(feature = "python-extension")]
-pub mod python;
 pub mod random;
 pub mod scalar;
 pub mod serialization;

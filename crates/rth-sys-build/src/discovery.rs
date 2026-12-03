@@ -56,7 +56,6 @@ fn installed_cxx_standard(lib_dir: &Path) -> Option<u16> {
 /// ```
 pub struct Builder<'a> {
     release: &'a LibTorch,
-    python_extension: bool,
     root: Option<PathBuf>,
     include_dirs: Option<Vec<PathBuf>>,
     lib_dir: Option<PathBuf>,
@@ -70,7 +69,6 @@ impl<'a> Builder<'a> {
     pub fn new(release: &'a LibTorch) -> Self {
         Self {
             release,
-            python_extension: false,
             root: None,
             include_dirs: None,
             lib_dir: None,
@@ -86,12 +84,6 @@ impl<'a> Builder<'a> {
         self.root = None;
         self.include_dirs = None;
         self.lib_dir = None;
-        self
-    }
-
-    /// Add the active Python interpreter's headers.
-    pub fn python_extension(mut self, enabled: bool) -> Self {
-        self.python_extension = enabled;
         self
     }
 
@@ -150,7 +142,7 @@ impl<'a> Builder<'a> {
             if self.root.is_some() || self.include_dirs.is_some() || self.lib_dir.is_some() {
                 self.manual_installation(os)?
             } else {
-                discover_installation(release, self.python_extension, target_os, os)?
+                discover_installation(release, target_os, os)?
             };
         if let Some(enabled) = self.cxx11_abi {
             installation.cxx11_abi = u8::from(enabled).to_string();
@@ -173,7 +165,7 @@ impl<'a> Builder<'a> {
             .take()
             .or_else(|| root.map(|dir| dir.join("lib")))
             .context("manual LibTorch configuration requires libtorch_root or lib_dir")?;
-        let includes = self
+        let libtorch_include_dirs = self
             .include_dirs
             .take()
             .or_else(|| root.map(libtorch_includes))
@@ -181,13 +173,6 @@ impl<'a> Builder<'a> {
         if let Some(root) = root {
             check_root_version(root, self.release.number)?;
         }
-        let mut libtorch_include_dirs = if self.python_extension {
-            let interpreter = python::virtualenv_python();
-            python::probe(interpreter.as_deref(), true, false, self.release.number)?.include_dirs
-        } else {
-            Vec::new()
-        };
-        libtorch_include_dirs.extend(includes);
         Ok(LibTorchInstallation {
             os,
             cxx11_abi: "1".to_owned(),
@@ -216,7 +201,6 @@ fn check_root_version(root: &Path, expected_version: &str) -> Result<()> {
 
 fn discover_installation(
     release: &LibTorch,
-    python_extension: bool,
     target_os: &str,
     os: LibTorchOs,
 ) -> Result<LibTorchInstallation> {
@@ -224,8 +208,8 @@ fn discover_installation(
     let standalone_root = env_var_rerun("LIBTORCH").ok().map(PathBuf::from);
     let interpreter = python::virtualenv_python();
     let use_pytorch = explicit_pytorch || (standalone_root.is_none() && interpreter.is_some());
-    let python = if python_extension || use_pytorch {
-        python::probe(interpreter.as_deref(), python_extension, use_pytorch, release.number)?
+    let python = if use_pytorch {
+        python::probe(interpreter.as_deref(), release.number)?
     } else {
         python::PythonProbe::default()
     };
@@ -330,13 +314,11 @@ mod tests {
             .libtorch_root("libtorch")
             .include_dirs(["headers"])
             .lib_dir("libraries")
-            .python_extension(true)
             .static_link(true)
             .auto();
         assert!(builder.root.is_none());
         assert!(builder.include_dirs.is_none());
         assert!(builder.lib_dir.is_none());
-        assert!(builder.python_extension);
         assert_eq!(builder.static_link, Some(true));
     }
 }

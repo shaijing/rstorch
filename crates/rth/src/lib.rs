@@ -26,8 +26,6 @@ mod memory_format;
 pub mod nested;
 pub mod nn;
 pub mod optim;
-#[cfg(feature = "python-extension")]
-pub mod python;
 pub mod quantization;
 pub mod random;
 mod scalar;

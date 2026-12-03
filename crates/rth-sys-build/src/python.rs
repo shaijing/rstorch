@@ -7,25 +7,18 @@ use std::{
 };
 
 const PYTHON_PROBE: &str = r"
-import sys
-
-if 'headers' in sys.argv:
-    import sysconfig
-    print('INCLUDE:', sysconfig.get_path('include'))
-
-if 'torch' in sys.argv:
-    import re
-    import torch
-    from torch.utils import cpp_extension
-    print('VERSION:', torch.__version__)
-    print('ABI:', int(torch._C._GLIBCXX_USE_CXX11_ABI))
-    standard = re.search(r'(?m)^\s*- C\+\+ Version:\s*(\d+)', torch.__config__.show())
-    if standard is not None:
-        print('CXX_VERSION:', standard.group(1))
-    for path in cpp_extension.include_paths():
-        print('INCLUDE:', path)
-    for path in cpp_extension.library_paths():
-        print('LIB:', path)
+import re
+import torch
+from torch.utils import cpp_extension
+print('VERSION:', torch.__version__)
+print('ABI:', int(torch._C._GLIBCXX_USE_CXX11_ABI))
+standard = re.search(r'(?m)^\s*- C\+\+ Version:\s*(\d+)', torch.__config__.show())
+if standard is not None:
+    print('CXX_VERSION:', standard.group(1))
+for path in cpp_extension.include_paths():
+    print('INCLUDE:', path)
+for path in cpp_extension.library_paths():
+    print('LIB:', path)
 ";
 
 fn cxx_standard_from_version(version: &str) -> Option<u16> {
@@ -60,26 +53,16 @@ pub(super) fn virtualenv_python() -> Option<PathBuf> {
     Some(python)
 }
 
-pub(super) fn probe(
-    python: Option<&Path>,
-    python_extension: bool,
-    use_pytorch: bool,
-    expected_version: &str,
-) -> Result<PythonProbe> {
+pub(super) fn probe(python: Option<&Path>, expected_version: &str) -> Result<PythonProbe> {
     let python =
         python.unwrap_or_else(|| Path::new(if cfg!(windows) { "python.exe" } else { "python3" }));
-    let mut command = Command::new(python);
-    command.args(["-c", PYTHON_PROBE]);
-    if python_extension {
-        command.arg("headers");
-    }
-    if use_pytorch {
-        command.arg("torch");
-    }
-    let output = command.output().with_context(|| format!("error running {python:?}"))?;
+    let output = Command::new(python)
+        .args(["-c", PYTHON_PROBE])
+        .output()
+        .with_context(|| format!("error running {python:?}"))?;
     anyhow::ensure!(
         output.status.success(),
-        "{:?} failed to probe LibTorch or Python headers: {}",
+        "{:?} failed to probe LibTorch: {}",
         python,
         String::from_utf8_lossy(&output.stderr).trim()
     );

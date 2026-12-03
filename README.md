@@ -21,7 +21,6 @@ The original code generation rules for the C API on top of LibTorch come from
   `DynamicImage` and `to_pil_image` with `PilImageMode::Rgb` for byte RGB
   tensors or `PilImageMode::Rgb32F` for unscaled float RGB tensors.
 - `crates/rth-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
-- `crates/rth-pyo3` contains the PyO3 integration.
 
 `rth_vision::datasets::official::OfficialDataset` downloads and extracts
 supported public releases into the layout used by the existing loaders.
@@ -402,11 +401,6 @@ Check this [issue](https://github.com/LaurentMazare/tch-rs/issues/488).
 See this [issue](https://github.com/LaurentMazare/tch-rs/issues/596), this could
 be caused by rust-analyzer not knowing about the proper environment variables
 like `LIBTORCH` and `LD_LIBRARY_PATH`.
-
-### Using rth from Python
-
-The [rth-ext example](crates/rth/examples/python-extension/) shows how to use
-`rth` through PyO3 to manipulate PyTorch tensors.
 
 ### Error loading shared libraries. 
 

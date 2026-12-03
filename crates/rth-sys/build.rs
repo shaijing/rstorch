@@ -69,8 +69,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         return Ok(());
     }
 
-    let python_extension = cfg!(feature = "python-extension");
-    let libtorch = Builder::new(release).auto().python_extension(python_extension).build()?;
+    let libtorch = Builder::new(release).auto().build()?;
     let installation = libtorch.installation.as_ref().ok_or("missing LibTorch installation")?;
     println!("cargo:rerun-if-changed=cpp");
     let mut build = cpp_build(installation);
@@ -115,9 +114,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         } else {
             false
         };
-    if python_extension {
-        build.file("cpp/torch/python/torch_python.cpp");
-    }
     if let Some(path) = env::var_os("RTH_COMPILE_COMMANDS").map(PathBuf::from) {
         let (collector, commands) = CompileCommandCollector::new();
         build.message_logger(Some(Arc::new(collector)));
@@ -137,9 +133,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
     if cuda_runtime {
         link(installation, "c10_cuda");
-    }
-    if python_extension {
-        link(installation, "torch_python");
     }
     if installation.static_link {
         for name in STATIC_DEPENDENCIES {

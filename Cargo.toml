@@ -7,8 +7,6 @@ members = [
     "crates/rth-gen-declarations",
     "crates/rth-sys",
     "crates/rth-sys-build",
-    "crates/rth-pyo3",
-    "crates/rth/examples/python-extension",
 ]
 default-members = ["crates/rth", "crates/rth-vision"]
 

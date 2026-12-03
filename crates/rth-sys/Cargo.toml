@@ -20,7 +20,6 @@ download-libtorch = ["serde", "serde_json", "ureq", "rth-sys-build/download-libt
 serde = ["rth-sys-build/serde"]
 serde_json = ["rth-sys-build/serde_json"]
 ureq = ["rth-sys-build/ureq"]
-python-extension = []
 
 [dependencies]
 libc = "0.2.191"
