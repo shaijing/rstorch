@@ -16,6 +16,10 @@ The original code generation rules for the C API on top of LibTorch come from
 - `crates/rth-vision` contains computer vision models, datasets, and image utilities
   corresponding to torchvision. Add `rth-vision` as a dependency and import its
   modules through `rth_vision`, for example `rth_vision::models::resnet`.
+  For conversions formerly provided by the `rth/image` feature, use
+  `rth_vision::transforms::functional::pil_to_tensor` with a
+  `DynamicImage` and `to_pil_image` with `PilImageMode::Rgb` for byte RGB
+  tensors or `PilImageMode::Rgb32F` for unscaled float RGB tensors.
 - `crates/rth-sys` contains the LibTorch C++ bridge and Rust FFI declarations.
 - `crates/rth-pyo3` contains the PyO3 integration.
 

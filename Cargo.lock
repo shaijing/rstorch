@@ -1264,7 +1264,6 @@ dependencies = [
  "clap",
  "cpython",
  "half",
- "image",
  "lazy_static",
  "libc",
  "memmap2",
