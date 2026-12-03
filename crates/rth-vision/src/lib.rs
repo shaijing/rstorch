@@ -1,4 +1,6 @@
 //! Computer vision models, datasets, and image utilities for rstorch.
+pub mod data;
+
 pub mod dataset;
 
 pub mod image;

@@ -13,6 +13,22 @@ pub struct Dataset {
 }
 
 impl Dataset {
+    /// Adapts the training split for use with the generic data loader.
+    pub fn train_dataset(&self) -> rth::Result<crate::data::TensorDataset> {
+        crate::data::TensorDataset::new(
+            self.train_images.shallow_clone(),
+            self.train_labels.shallow_clone(),
+        )
+    }
+
+    /// Adapts the test split for use with the generic data loader.
+    pub fn test_dataset(&self) -> rth::Result<crate::data::TensorDataset> {
+        crate::data::TensorDataset::new(
+            self.test_images.shallow_clone(),
+            self.test_labels.shallow_clone(),
+        )
+    }
+
     pub fn train_iter(&self, batch_size: i64) -> Iter2 {
         Iter2::new(&self.train_images, &self.train_labels, batch_size)
     }
