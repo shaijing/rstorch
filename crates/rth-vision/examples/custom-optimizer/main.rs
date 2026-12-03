@@ -3,6 +3,7 @@
 mod sparse_adam;
 
 use anyhow::Result;
+use rth::optim::{OptimizerConfig, OptimizerStep};
 use rth::{nn, nn::Module, Device};
 
 const IMAGE_DIM: i64 = 784;
@@ -24,15 +25,14 @@ pub fn run() -> Result<()> {
     // force a sparse update step (in order to test on dense problem)
     let force_sparse = false;
     // create a custom optimizer with learning rate `0.005`, beta_1 `0.9` and beta2 `0.999`
-    let mut opt = sparse_adam::SparseAdam::new(&vs, 5e-3, 0.9, 0.999, 1e-8, force_sparse);
+    let mut opt =
+        sparse_adam::SparseAdam { force_sparse, ..Default::default() }.build(&vs, 5e-3)?;
 
     for epoch in 1..200 {
         let loss = net.forward(&m.train_images).cross_entropy_for_logits(&m.train_labels);
 
         // call custom optimizer
-        opt.zero_grad();
-        loss.backward();
-        opt.step();
+        opt.f_backward_step(&loss)?;
 
         let test_accuracy = net.forward(&m.test_images).accuracy_for_logits(&m.test_labels);
         println!(
