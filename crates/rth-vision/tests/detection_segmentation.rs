@@ -301,9 +301,11 @@ fn deterministic_detection_and_segmentation_match_torchvision_forward() -> rth::
     fn compare_logits(output: Tensor, expected: [f32; 7]) -> rth::Result<()> {
         let sites = Tensor::from_slice(&[0i64, 32, 2016, 4095, 5444, 10000, 12287]);
         let output = output.flatten(0, -1).index_select(0, &sites);
+        // CPU convolution kernels can accumulate FP32 values in different orders
+        // across machines. Allow the resulting drift through the deep backbone.
         assert!(
-            output.allclose(&Tensor::from_slice(&expected), 1e-5, 2e-6, false),
-            "segmentation fixture differed: {:?}",
+            output.allclose(&Tensor::from_slice(&expected), 5e-5, 2e-6, false),
+            "segmentation fixture differed: expected {expected:?}, got {:?}",
             Vec::<f32>::try_from(&output)?
         );
         Ok(())
