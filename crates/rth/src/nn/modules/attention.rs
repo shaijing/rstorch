@@ -1,10 +1,10 @@
 //! Multi-head attention with PyTorch-compatible projection parameter names.
 
-use super::{linear, Linear, LinearConfig, ModuleT};
-use crate::nn::functional::{scaled_dot_product_attention, ScaledDotProductAttentionOptions};
+use super::{Linear, LinearConfig, ModuleT, linear};
+use crate::nn::functional::{ScaledDotProductAttentionOptions, scaled_dot_product_attention};
 use crate::{
-    nn::{Init, Path},
     Kind, Result, RthError, Tensor,
+    nn::{Init, Path},
 };
 use std::borrow::Borrow;
 
@@ -323,7 +323,7 @@ impl MultiheadAttention {
                 _ => {
                     return Err(RthError::Shape(
                         "attention mask must have shape (L, S) or (N*heads, L, S)".into(),
-                    ))
+                    ));
                 }
             });
         }

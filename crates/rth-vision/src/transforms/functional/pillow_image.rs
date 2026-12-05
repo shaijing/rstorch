@@ -4,7 +4,7 @@ use image::{DynamicImage, GrayImage, ImageBuffer, Luma, RgbImage, RgbaImage};
 use rth::{Kind, Result, Tensor};
 
 use super::type_conversion::{raw_chw, tensor_pixels};
-use super::{invalid, to_pil_image, PilImageMode};
+use super::{PilImageMode, invalid, to_pil_image};
 
 /// An indexed image with an RGBA palette. The tensor representation contains
 /// the original one-channel indices, including entries with transparency.

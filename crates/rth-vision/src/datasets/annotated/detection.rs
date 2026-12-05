@@ -9,7 +9,7 @@ use serde_json::Value;
 
 use crate::error::{external_error, with_path};
 
-use super::{checked_path, entries, fields, has_extension, invalid, number, numbers, ImageTargets};
+use super::{ImageTargets, checked_path, entries, fields, has_extension, invalid, number, numbers};
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct CocoObject {
@@ -251,20 +251,41 @@ pub fn kitti(
     Ok(ImageTargets::new(samples, |source| {
         let Some(path) = source else { return Ok(None) };
         let content = fs::read_to_string(path)?;
-        let objects = content.lines().map(str::trim).filter(|line| !line.is_empty()).map(|line| {
-            let [class, truncated, occluded, alpha, x1, y1, x2, y2, h, w, l, x, y, z, rotation] =
-                fields(line, "KITTI object")?;
-            Ok(KittiObject {
-                class: class.to_owned(),
-                truncated: number(truncated, "KITTI truncation")?,
-                occluded: number(occluded, "KITTI occlusion")?,
-                alpha: number(alpha, "KITTI alpha")?,
-                bbox: numbers([x1, y1, x2, y2], "KITTI bbox")?,
-                dimensions: numbers([h, w, l], "KITTI dimensions")?,
-                location: numbers([x, y, z], "KITTI location")?,
-                rotation_y: number(rotation, "KITTI rotation")?,
-            })
-        }).collect::<Result<Vec<_>>>()?;
+        let objects =
+            content
+                .lines()
+                .map(str::trim)
+                .filter(|line| !line.is_empty())
+                .map(|line| {
+                    let [
+                        class,
+                        truncated,
+                        occluded,
+                        alpha,
+                        x1,
+                        y1,
+                        x2,
+                        y2,
+                        h,
+                        w,
+                        l,
+                        x,
+                        y,
+                        z,
+                        rotation,
+                    ] = fields(line, "KITTI object")?;
+                    Ok(KittiObject {
+                        class: class.to_owned(),
+                        truncated: number(truncated, "KITTI truncation")?,
+                        occluded: number(occluded, "KITTI occlusion")?,
+                        alpha: number(alpha, "KITTI alpha")?,
+                        bbox: numbers([x1, y1, x2, y2], "KITTI bbox")?,
+                        dimensions: numbers([h, w, l], "KITTI dimensions")?,
+                        location: numbers([x, y, z], "KITTI location")?,
+                        rotation_y: number(rotation, "KITTI rotation")?,
+                    })
+                })
+                .collect::<Result<Vec<_>>>()?;
         Ok(Some(objects))
     }))
 }

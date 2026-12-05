@@ -6,7 +6,7 @@ use std::{
 use image::ImageOutputFormat;
 use rth::{Kind, Result, Tensor};
 
-use crate::transforms::functional::{to_pil_image, PilImageMode};
+use crate::transforms::functional::{PilImageMode, to_pil_image};
 
 use super::invalid;
 

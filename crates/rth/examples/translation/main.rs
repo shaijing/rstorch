@@ -12,7 +12,7 @@
 use anyhow::Result;
 use rand::prelude::*;
 use rth::nn::{GRUState, Module, OptimizerConfig, RNN};
-use rth::{nn, Device, Kind, Tensor};
+use rth::{Device, Kind, Tensor, nn};
 
 mod dataset;
 use dataset::Dataset;

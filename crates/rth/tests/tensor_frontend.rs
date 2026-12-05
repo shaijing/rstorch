@@ -2,10 +2,10 @@ use rth::distributions::{self as d, Distribution};
 use rth::quantization::{
     self as q, LinearQuantizationConfig, MinMaxObserver, ObserverConfig, QuantizationMode,
 };
-use rth::random::{fork_rng, SobolEngine, SobolScramble};
+use rth::random::{SobolEngine, SobolScramble, fork_rng};
 use rth::signal::windows as w;
 use rth::{
-    masked, nested::JaggedTensor, nn, sparse, Device, Generator, Kind, Layout, Result, Tensor,
+    Device, Generator, Kind, Layout, Result, Tensor, masked, nested::JaggedTensor, nn, sparse,
 };
 
 const DOUBLE: (Kind, Device) = (Kind::Double, Device::Cpu);
@@ -111,14 +111,10 @@ fn native_sparse_invariants_validate_coo_and_compressed_indices() -> Result<()> 
     let rowptr = Tensor::from_slice(&[0i64, 1, 2]);
     let cols = Tensor::from_slice(&[1i64, 0]);
     sparse::check_compressed_invariants(&rowptr, &cols, &values, &[2, 2], Layout::SparseCsr)?;
-    assert!(sparse::check_compressed_invariants(
-        &rowptr,
-        &cols,
-        &values,
-        &[2, 1],
-        Layout::SparseCsr
-    )
-    .is_err());
+    assert!(
+        sparse::check_compressed_invariants(&rowptr, &cols, &values, &[2, 1], Layout::SparseCsr)
+            .is_err()
+    );
     assert!(sparse::to_sparse_semi_structured(&Tensor::zeros([32, 64], FLOAT)).is_err());
     Ok(())
 }

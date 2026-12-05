@@ -1,12 +1,12 @@
-use std::sync::{
-    atomic::{AtomicUsize, Ordering},
-    Arc,
-};
 use rth::autograd::{
-    apply, detect_anomaly, grad, inference_mode, is_inference_mode_enabled, saved_tensors_hooks,
-    AutogradFunction, BackwardContext, ForwardContext, GradOptions,
+    AutogradFunction, BackwardContext, ForwardContext, GradOptions, apply, detect_anomaly, grad,
+    inference_mode, is_inference_mode_enabled, saved_tensors_hooks,
 };
 use rth::{Result, RthError, Tensor};
+use std::sync::{
+    Arc,
+    atomic::{AtomicUsize, Ordering},
+};
 
 #[test]
 fn grad_accepts_upstream_and_preserves_higher_order_graph() -> Result<()> {

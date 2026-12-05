@@ -99,13 +99,10 @@ fn affine_and_sample_support_images_and_volumes() -> Result<()> {
         .double_value(&[0, 0, 0, 0]),
         4.0
     );
-    assert!(f::fold(
-        &f::unfold(&input, [2, 2], Default::default()),
-        [2, 2],
-        [2, 2],
-        Default::default()
-    )
-    .equal(&input));
+    assert!(
+        f::fold(&f::unfold(&input, [2, 2], Default::default()), [2, 2], [2, 2], Default::default())
+            .equal(&input)
+    );
     Ok(())
 }
 

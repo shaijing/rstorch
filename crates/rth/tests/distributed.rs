@@ -1,5 +1,5 @@
 use rth::distributed::{ProcessGroup, ReduceOp, Store, TcpStoreOptions};
-use rth::{nn, Device, Kind, Result, Tensor};
+use rth::{Device, Kind, Result, Tensor, nn};
 use std::{
     process::{Command, Stdio},
     time::Duration,

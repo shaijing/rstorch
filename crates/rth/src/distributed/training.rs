@@ -1,9 +1,9 @@
-use super::{error, ProcessGroup, ReduceOp};
+use super::{ProcessGroup, ReduceOp, error};
 use crate::{
+    Kind, Result, Tensor,
     func::NamedTensors,
     nn::{ModuleT, VarStore},
     optim::OptimizerStep,
-    Kind, Result, Tensor,
 };
 use rth_sys::distributed as ffi;
 use std::collections::{HashMap, HashSet};
@@ -117,11 +117,7 @@ fn dense_grad(group: &ProcessGroup, parameter: &Tensor) -> Result<Option<Tensor>
     if trainable == 0 || info.f_int64_value(&[0])? == 0 {
         return Ok(None);
     }
-    if present {
-        Ok(Some(grad))
-    } else {
-        Ok(Some(parameter.f_zeros_like()?))
-    }
+    if present { Ok(Some(grad)) } else { Ok(Some(parameter.f_zeros_like()?)) }
 }
 
 fn broadcast_entries(entries: &[Entry], group: &ProcessGroup, buffers_only: bool) -> Result<()> {

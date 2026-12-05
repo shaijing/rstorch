@@ -27,8 +27,8 @@ mod plateau;
 mod schedule;
 
 use super::{
-    optimizer::{error, nonnegative},
     ParameterGroups,
+    optimizer::{error, nonnegative},
 };
 use crate::Result;
 

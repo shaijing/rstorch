@@ -30,14 +30,10 @@ fn generated_sparse_coo_validation() -> rth::Result<()> {
     let indices = Tensor::from_slice(&[0i64, 1]).reshape([1, 2]);
     let values = Tensor::from_slice(&[1f32, 2.]);
     Tensor::f_internal_validate_sparse_coo_tensor_args(&indices, &values, [2], true, false)?;
-    assert!(Tensor::f_internal_validate_sparse_coo_tensor_args(
-        &indices,
-        &values,
-        [1],
-        true,
-        false,
-    )
-    .is_err());
+    assert!(
+        Tensor::f_internal_validate_sparse_coo_tensor_args(&indices, &values, [1], true, false,)
+            .is_err()
+    );
     Ok(())
 }
 
@@ -222,7 +218,9 @@ fn generated_nested_and_jagged_ops() -> rth::Result<()> {
     let offsets = [Tensor::from_slice(&[0i64, 1, 3])];
     let padded = Tensor::f_internal_jagged_to_padded_dense_forward(&values, &offsets, [2], -1.)?;
     assert!(padded.equal(&Tensor::from_slice(&[1f32, -1., 2., 3.]).view([2, 2])));
-    assert!(Tensor::f_internal_padded_dense_to_jagged_forward(&padded, &offsets, 3)?.equal(&values));
+    assert!(
+        Tensor::f_internal_padded_dense_to_jagged_forward(&padded, &offsets, 3)?.equal(&values)
+    );
     Ok(())
 }
 

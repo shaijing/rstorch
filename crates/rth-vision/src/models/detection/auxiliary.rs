@@ -1,10 +1,9 @@
 use super::{
-    invalid,
-    transform::{resize_boxes, Target},
-    Detection, FasterRcnn, FasterRcnnConfig,
+    Detection, FasterRcnn, FasterRcnnConfig, invalid,
+    transform::{Target, resize_boxes},
 };
-use crate::ops::{roi_align, MultiScaleRoIAlign};
-use rth::{nn, nn::ModuleT, Device, Kind, Reduction, Result, Tensor};
+use crate::ops::{MultiScaleRoIAlign, roi_align};
+use rth::{Device, Kind, Reduction, Result, Tensor, nn, nn::ModuleT};
 
 #[derive(Debug)]
 pub(crate) enum Auxiliary {

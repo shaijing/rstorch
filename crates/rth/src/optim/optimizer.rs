@@ -654,7 +654,9 @@ where
             }
             for ((param, _), (spec, state)) in group.params.iter().zip(&saved.params) {
                 if ParameterSpec::new(param) != *spec {
-                    return Err(error(format!("optimizer checkpoint parameter shape, kind or device differs in group {id}")));
+                    return Err(error(format!(
+                        "optimizer checkpoint parameter shape, kind or device differs in group {id}"
+                    )));
                 }
                 states.push(state.copy_state()?);
             }

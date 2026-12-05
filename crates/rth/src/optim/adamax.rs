@@ -2,7 +2,7 @@
 
 use crate::{Result, Tensor};
 
-use super::adaptive::{betas, gradient, nonnegative, zeros, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, betas, gradient, nonnegative, zeros};
 
 /// Configuration for the Adamax optimizer.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

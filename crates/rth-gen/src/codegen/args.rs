@@ -13,11 +13,7 @@ pub(crate) fn rust_name(name: &str) -> String {
         _ => name,
     };
     let name = mapped.to_ascii_lowercase().replace("__", "_");
-    if name.starts_with('_') {
-        format!("internal{name}")
-    } else {
-        name
-    }
+    if name.starts_with('_') { format!("internal{name}") } else { name }
 }
 
 impl Arg {
@@ -32,33 +28,74 @@ impl Arg {
             Scalar | Tensor => format!("*{n}"),
             ScalarOption => format!("({n} ? std::optional<at::Scalar>(*{n}) : std::nullopt)"),
             Layout => format!("static_cast<at::Layout>({n})"),
-            LayoutOption => format!("({n} == -1 ? c10::nullopt : c10::optional<at::Layout>(static_cast<at::Layout>({n})))"),
+            LayoutOption => format!(
+                "({n} == -1 ? c10::nullopt : c10::optional<at::Layout>(static_cast<at::Layout>({n})))"
+            ),
             TensorOption => format!("({n} ? ::std::optional<at::Tensor>(*{n}) : ::std::nullopt)"),
             Bool => format!("(bool){n}"),
             BoolOption => format!("({n} < 0 ? std::nullopt : std::optional<bool>({n} != 0))"),
-            DeviceOption => format!("({n} == INT32_MIN ? std::nullopt : std::optional<at::Device>(device_of_int({n})))"),
+            DeviceOption => format!(
+                "({n} == INT32_MIN ? std::nullopt : std::optional<at::Device>(device_of_int({n})))"
+            ),
             DeviceIndex => format!("static_cast<at::DeviceIndex>({n})"),
             Storage => format!("*{n}"),
             BoolArray(len) => {
-                let entries = (0..len).map(|i| format!("{n}[{i}] != 0")).collect::<Vec<_>>().join(", ");
+                let entries =
+                    (0..len).map(|i| format!("{n}[{i}] != 0")).collect::<Vec<_>>().join(", ");
                 format!("std::array<bool, {len}>{{{entries}}}")
             }
-            MemoryFormat => format!("({n} < 0 ? std::nullopt : std::optional<at::MemoryFormat>(static_cast<at::MemoryFormat>({n})))"),
+            MemoryFormat => format!(
+                "({n} < 0 ? std::nullopt : std::optional<at::MemoryFormat>(static_cast<at::MemoryFormat>({n})))"
+            ),
             RequiredMemoryFormat => format!("static_cast<at::MemoryFormat>({n})"),
             Generator => format!("({n} ? std::optional<at::Generator>(*{n}) : std::nullopt)"),
             Stream => format!("*{n}"),
-            IntList => { let (data, len) = pair(); format!("torch::IntArrayRef({data}, {len})") }
-            IntListOption => { let (data, len) = pair(); format!("{data} == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef({data}, {len}))") }
-            DoubleList => { let (data, len) = pair(); format!("at::ArrayRef<double>({data}, {len})") }
-            Str => { let (ptr, len) = pair(); format!("std::string({ptr}, {len})") }
-            TensorOptList => { let (data, len) = pair(); format!("of_carray_tensor_opt({data}, {len})") }
-            ScalarList => { let (data, len) = pair(); format!("of_carray_scalar({data}, {len})") }
-            TensorList => { let (data, len) = pair(); format!("of_carray_tensor({data}, {len})") }
-            TensorOptions => { let (device, kind) = pair(); format!("at::device(device_of_int({device})).dtype(at::ScalarType({kind}))") }
-            Int64Option => { let (null, value) = pair(); format!("{null} ? c10::nullopt : c10::optional<int64_t>({value})") }
-            DoubleOption => { let (null, value) = pair(); format!("{null} ? c10::nullopt : c10::optional<double>({value})") }
+            IntList => {
+                let (data, len) = pair();
+                format!("torch::IntArrayRef({data}, {len})")
+            }
+            IntListOption => {
+                let (data, len) = pair();
+                format!(
+                    "{data} == nullptr ? c10::nullopt : c10::optional<torch::IntArrayRef>(torch::IntArrayRef({data}, {len}))"
+                )
+            }
+            DoubleList => {
+                let (data, len) = pair();
+                format!("at::ArrayRef<double>({data}, {len})")
+            }
+            Str => {
+                let (ptr, len) = pair();
+                format!("std::string({ptr}, {len})")
+            }
+            TensorOptList => {
+                let (data, len) = pair();
+                format!("of_carray_tensor_opt({data}, {len})")
+            }
+            ScalarList => {
+                let (data, len) = pair();
+                format!("of_carray_scalar({data}, {len})")
+            }
+            TensorList => {
+                let (data, len) = pair();
+                format!("of_carray_tensor({data}, {len})")
+            }
+            TensorOptions => {
+                let (device, kind) = pair();
+                format!("at::device(device_of_int({device})).dtype(at::ScalarType({kind}))")
+            }
+            Int64Option => {
+                let (null, value) = pair();
+                format!("{null} ? c10::nullopt : c10::optional<int64_t>({value})")
+            }
+            DoubleOption => {
+                let (null, value) = pair();
+                format!("{null} ? c10::nullopt : c10::optional<double>({value})")
+            }
             ScalarType => format!("at::ScalarType({n})"),
-            ScalarTypeOption => format!("{n} < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType({n}))"),
+            ScalarTypeOption => format!(
+                "{n} < 0 ? c10::nullopt : c10::optional<at::ScalarType>(at::ScalarType({n}))"
+            ),
             Device => format!("device_of_int({n})"),
             Int64 | Double => n.clone(),
         }
@@ -119,7 +156,7 @@ impl Arg {
                         format!("{n}.iter().map(|s| s.c_scalar).collect::<Vec<_>>().as_ptr()"),
                     ),
                     (SlotRole::Length, format!("{n}.len() as i32")),
-                ]
+                ];
             }
             Bool => format!("if {n} {{ 1 }} else {{ 0 }}"),
             BoolOption => format!("{n}.map_or(-1, i32::from)"),
@@ -139,43 +176,43 @@ impl Arg {
                 return vec![
                     (SlotRole::Kind, format!("{n}.0.c_int()")),
                     (SlotRole::Device, format!("{n}.1.c_int()")),
-                ]
+                ];
             }
             Int64Option => {
                 return vec![
                     (SlotRole::ScalarValue, format!("{n}.unwrap_or(0i64)")),
                     (SlotRole::IsNull, format!("{n}.is_none() as i8")),
-                ]
+                ];
             }
             DoubleOption => {
                 return vec![
                     (SlotRole::ScalarValue, format!("{n}.unwrap_or(f64::NAN)")),
                     (SlotRole::IsNull, format!("{n}.is_none() as i8")),
-                ]
+                ];
             }
             Str => {
                 return vec![
                     (SlotRole::StringPointer, format!("{n}.as_ptr()")),
                     (SlotRole::Length, format!("{n}.len() as i32")),
-                ]
+                ];
             }
             IntList | IntListOption | DoubleList => {
                 return vec![
                     (SlotRole::Data, format!("{n}.as_ptr()")),
                     (SlotRole::Length, format!("{n}.len_i32()")),
-                ]
+                ];
             }
             TensorOptList => {
                 return vec![
                     (SlotRole::Data, format!("ptr_list_opt({n}).as_ptr()")),
                     (SlotRole::Length, format!("{n}.len() as i32")),
-                ]
+                ];
             }
             TensorList => {
                 return vec![
                     (SlotRole::Data, format!("ptr_list({n}).as_ptr()")),
                     (SlotRole::Length, format!("{n}.len() as i32")),
-                ]
+                ];
             }
             TensorOption => {
                 format!("{n}.as_ref().map_or(std::ptr::null_mut(), |t| t.borrow().c_tensor)")
@@ -263,11 +300,7 @@ impl Function {
         if self.args().any(|arg| arg.ty == Scalar) {
             bounds.push("S: Into<Scalar>");
         }
-        if bounds.is_empty() {
-            String::new()
-        } else {
-            format!("<{}>", bounds.join(", "))
-        }
+        if bounds.is_empty() { String::new() } else { format!("<{}>", bounds.join(", ")) }
     }
 
     pub fn receiver(&self) -> Option<usize> {

@@ -38,10 +38,10 @@ mod tensor_ops;
 pub use adadelta::Adadelta;
 pub use adafactor::Adafactor;
 pub use adagrad::Adagrad;
-pub use adam::{adam, Adam};
+pub use adam::{Adam, adam};
 pub use adam_update::AdamState;
 pub use adamax::Adamax;
-pub use adamw::{adamw, AdamW};
+pub use adamw::{AdamW, adamw};
 pub use adaptive::AdaptiveState;
 pub use asgd::Asgd;
 pub use lbfgs::{Lbfgs, LbfgsConfig, LbfgsState, LineSearch};
@@ -52,7 +52,7 @@ pub use optimizer::{
     OptimizerParameter, OptimizerParameterState, OptimizerState, OptimizerStep, ParameterGroups,
 };
 pub use radam::RAdam;
-pub use rmsprop::{rms_prop, RmsProp, RmsPropState};
+pub use rmsprop::{RmsProp, RmsPropState, rms_prop};
 pub use rprop::Rprop;
-pub use sgd::{sgd, Sgd, SgdState};
+pub use sgd::{Sgd, SgdState, sgd};
 pub use sparse_adam::SparseAdam;

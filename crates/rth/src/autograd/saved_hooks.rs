@@ -1,9 +1,9 @@
 use super::callback::{clone_tensor, error, release, run_callback, take_tensor};
 use crate::{Result, Tensor};
 use libc::c_void;
+use rth_sys::CTensor;
 use std::ptr;
 use std::sync::Mutex;
-use rth_sys::CTensor;
 
 struct Guard(*mut c_void);
 

@@ -1,6 +1,6 @@
 use super::optimizer::error;
 use super::{OptimizerExecution, OptimizerParameter};
-use crate::{Device, Kind, MemoryFormat, Result, Tensor};
+use crate::{Device, Kind, Result, Tensor};
 use std::collections::HashMap;
 
 pub(super) fn update_batches<S>(
@@ -34,14 +34,12 @@ pub(super) fn update_batches<S>(
                 || !matches!(device, Device::Cpu | Device::Cuda(_))
                 || !matches!(kind, Kind::Half | Kind::BFloat16 | Kind::Float | Kind::Double)
                 || (!empty
-                    && (!entry
-                        .parameter
-                        .f_is_contiguous_with_memory_format(MemoryFormat::Contiguous)?
-                        || !entry
-                            .gradient
-                            .f_is_contiguous_with_memory_format(MemoryFormat::Contiguous)?)))
+                    && (!entry.parameter.f_is_contiguous()?
+                        || !entry.gradient.f_is_contiguous()?)))
         {
-            return Err(error("fused optimizer requires contiguous real floating-point parameters and gradients on CPU or CUDA"));
+            return Err(error(
+                "fused optimizer requires contiguous real floating-point parameters and gradients on CPU or CUDA",
+            ));
         }
         if mode == OptimizerExecution::Fused && empty {
             singles.push(entry);

@@ -2,8 +2,8 @@
 
 use super::{Module, ModuleT};
 use crate::{
-    nn::{Init, Path},
     Tensor,
+    nn::{Init, Path},
 };
 use std::borrow::Borrow;
 
@@ -105,11 +105,7 @@ impl ModuleT for InstanceNorm {
             self.config.eps,
             self.config.cudnn_enabled,
         );
-        if unbatched {
-            output.squeeze_dim(0)
-        } else {
-            output
-        }
+        if unbatched { output.squeeze_dim(0) } else { output }
     }
 }
 

@@ -2,10 +2,10 @@ use rth::{Device, Kind, Result, Tensor};
 use rth_vision::{
     datasets::{
         annotated::CocoObject,
-        data::{collate_vec, DataLoader, DatasetExt},
+        data::{DataLoader, DatasetExt, collate_vec},
     },
     transforms::v2::structured::coco_sample,
-    transforms::{functional::Affine, InterpolationMode, PaddingMode, Size},
+    transforms::{InterpolationMode, PaddingMode, Size, functional::Affine},
     tv_tensors::{BoundingBoxes, BoxFormat, ClampingMode, Image, KeyPoints, Mask, Sample},
 };
 
@@ -111,10 +111,12 @@ fn rotated_conversion_roundtrips_and_hard_clamp_keeps_corners_inside() -> Result
     let corners = boxes.convert(BoxFormat::Xyxyxyxy)?;
     let roundtrip = corners.convert(BoxFormat::Cxcywhr)?;
     let values = Vec::<f64>::try_from(roundtrip.tensor().f_reshape([-1])?)?;
-    assert!(values
-        .iter()
-        .zip([1.0, 2.0, 3.0, 2.0, 30.0])
-        .all(|(&actual, expected)| (actual - expected).abs() < 1e-9));
+    assert!(
+        values
+            .iter()
+            .zip([1.0, 2.0, 3.0, 2.0, 30.0])
+            .all(|(&actual, expected)| (actual - expected).abs() < 1e-9)
+    );
     let hard =
         boxes.with_clamping_mode(ClampingMode::Hard).clamp()?.convert(BoxFormat::Xyxyxyxy)?;
     let values = Vec::<f64>::try_from(hard.tensor().f_reshape([-1])?)?;

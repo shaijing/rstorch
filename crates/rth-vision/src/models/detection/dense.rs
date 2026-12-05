@@ -1,17 +1,17 @@
+use super::{AnchorGenerator, Detection, DetectionTransform, invalid};
 use super::{
     anchors::{decode_boxes, encode_boxes, match_boxes},
     backbone::ResNetTrunk,
     transform::resize_boxes,
 };
-use super::{invalid, AnchorGenerator, Detection, DetectionTransform};
 use crate::{
     ops::{
-        batched_nms, clip_boxes_to_image, generalized_box_iou_loss, sigmoid_focal_loss,
-        FeaturePyramidNetwork, LastLevelP6P7,
+        FeaturePyramidNetwork, LastLevelP6P7, batched_nms, clip_boxes_to_image,
+        generalized_box_iou_loss, sigmoid_focal_loss,
     },
     tv_tensors::Sample,
 };
-use rth::{nn, nn::ModuleT, Kind, Reduction, Result, Tensor};
+use rth::{Kind, Reduction, Result, Tensor, nn, nn::ModuleT};
 
 #[derive(Clone, Debug)]
 pub struct DenseConfig {

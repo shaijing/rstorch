@@ -1,9 +1,9 @@
 //! Boxed custom operators composed from rth tensor operations.
 
 use crate::autograd::callback::{release, run_callback};
-use crate::{jit::OwnedIValue, IValue, Result, RthError};
+use crate::{IValue, Result, RthError, jit::OwnedIValue};
 use libc::c_void;
-use rth_sys::{interop as ffi, CIValue};
+use rth_sys::{CIValue, interop as ffi};
 use std::{
     ffi::CString,
     ptr::{self, NonNull},

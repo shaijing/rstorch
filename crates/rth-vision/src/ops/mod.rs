@@ -11,7 +11,7 @@ pub mod roi;
 pub mod stochastic_depth;
 
 pub use boxes::*;
-pub use deform_conv::{deform_conv2d, DeformConv2d, DeformConv2dConfig};
+pub use deform_conv::{DeformConv2d, DeformConv2dConfig, deform_conv2d};
 pub use drop_block::*;
 pub use feature_pyramid_network::{
     ExtraFpnBlock, FeaturePyramidNetwork, LastLevelMaxPool, LastLevelP6P7,
@@ -19,7 +19,7 @@ pub use feature_pyramid_network::{
 pub use focal_loss::sigmoid_focal_loss;
 pub use misc::*;
 pub use roi::*;
-pub use stochastic_depth::{stochastic_depth, StochasticDepth, StochasticDepthMode};
+pub use stochastic_depth::{StochasticDepth, StochasticDepthMode, stochastic_depth};
 
 fn invalid(message: impl Into<String>) -> rth::RthError {
     std::io::Error::new(std::io::ErrorKind::InvalidInput, message.into()).into()

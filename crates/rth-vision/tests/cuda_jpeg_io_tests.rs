@@ -5,7 +5,7 @@ use image::{ColorType, ImageFormat};
 use rth::{Cuda, CudaStream, Device, Kind, Result, Tensor};
 use rth_vision::io::{
     cuda_jpeg,
-    image::{encode_jpeg_batch, ImageReadMode},
+    image::{ImageReadMode, encode_jpeg_batch},
 };
 
 #[test]
@@ -67,8 +67,10 @@ fn nvjpeg_coding_on_the_current_cuda_stream() -> Result<()> {
         assert_eq!(cuda_jpeg::decode_jpeg(&inputs[0], ImageReadMode::Gray, 0)?.size(), [1, 16, 21]);
         assert!(cuda_jpeg::decode_jpeg(&inputs[0], ImageReadMode::RgbAlpha, 0).is_err());
         assert!(cuda_jpeg::decode_jpeg_batch(&[], ImageReadMode::Rgb, 0).is_err());
-        assert!(cuda_jpeg::decode_jpeg(&Tensor::f_from_slice(&[0_u8; 64])?, ImageReadMode::Rgb, 0)
-            .is_err());
+        assert!(
+            cuda_jpeg::decode_jpeg(&Tensor::f_from_slice(&[0_u8; 64])?, ImageReadMode::Rgb, 0)
+                .is_err()
+        );
         assert!(cuda_jpeg::encode_jpeg(&restored[1], 95).is_err());
         assert!(cuda_jpeg::encode_jpeg(&restored[0], 101).is_err());
         Ok(())

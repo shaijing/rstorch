@@ -3,12 +3,12 @@
 use std::io;
 use std::path::Path;
 
-use rth::{nn, Device, Result, RthError, Tensor};
+use rth::{Device, Result, RthError, Tensor, nn};
 
-use super::registry::{get_model_entry, ModelConfig, VisionModel};
+use super::registry::{ModelConfig, VisionModel, get_model_entry};
 use super::weights::{
-    canonical_weight_key, convert_torchvision_state_dict, get_weight, load_named_tensors,
-    read_state_dict, ModelWeights, WeightLoadReport,
+    ModelWeights, WeightLoadReport, canonical_weight_key, convert_torchvision_state_dict,
+    get_weight, load_named_tensors, read_state_dict,
 };
 
 pub struct PretrainedModel {

@@ -61,12 +61,14 @@ fn mixed_return_error_is_reported_before_rust_adopts_handles() {
     let input = [Tensor::from_slice(&[1f32, 2.])];
     let found_inf = Tensor::from(0f32);
     let invalid_scale = Tensor::ones([2], (Kind::Float, Device::Cpu));
-    assert!(Tensor::f_internal_amp_foreach_non_finite_check_and_unscale(
-        &input,
-        &found_inf,
-        &invalid_scale,
-    )
-    .is_err());
+    assert!(
+        Tensor::f_internal_amp_foreach_non_finite_check_and_unscale(
+            &input,
+            &found_inf,
+            &invalid_scale,
+        )
+        .is_err()
+    );
 }
 
 #[test]

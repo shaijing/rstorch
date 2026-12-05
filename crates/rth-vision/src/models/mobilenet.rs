@@ -33,11 +33,7 @@ fn inv(p: nn::Path, c_in: i64, c_out: i64, stride: i64, er: i64) -> impl ModuleT
         .add(nn::batch_norm2d(&p / (id + 2), c_out, Default::default()));
     nn::func_t(move |xs, train| {
         let ys = xs.apply_t(&conv, train);
-        if stride == 1 && c_in == c_out {
-            xs + ys
-        } else {
-            ys
-        }
+        if stride == 1 && c_in == c_out { xs + ys } else { ys }
     })
 }
 
@@ -210,11 +206,7 @@ fn v3_block(p: nn::Path<'_>, input: i64, cfg: V3Block, dilation: i64) -> impl Mo
     let layers = v3_block_layers(p / "block", input, cfg, dilation, 0);
     nn::func_t(move |x, train| {
         let y = x.apply_t(&layers, train);
-        if cfg.5 == 1 && input == cfg.2 {
-            x + y
-        } else {
-            y
-        }
+        if cfg.5 == 1 && input == cfg.2 { x + y } else { y }
     })
 }
 

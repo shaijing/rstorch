@@ -1,17 +1,17 @@
 use rand::{
-    rngs::{mock::StepRng, StdRng},
     SeedableRng,
+    rngs::{StdRng, mock::StepRng},
 };
 use rth::{Device, Kind, Result, Tensor};
 use rth_vision::{
     datasets::data::DataLoader,
     transforms::{
+        InterpolationMode, Transform,
         v2::{
             AugMix, AutoAugment, CutMix, GaussianNoise, Jpeg, LinearTransformation, MixUp,
             RandAugment, RandomChoice, RandomInvert, RandomOrder, RandomPhotometricDistort,
             TrivialAugmentWide,
         },
-        InterpolationMode, Transform,
     },
 };
 

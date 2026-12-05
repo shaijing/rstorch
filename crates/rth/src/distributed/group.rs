@@ -1,8 +1,8 @@
-use super::{error, millis, Store};
+use super::{Store, error, millis};
 use crate::{
+    Device, Result, Tensor,
     autograd::{self, AutogradFunction, BackwardContext, ForwardContext},
     nn::SyncBatchNormCollective,
-    Device, Result, Tensor,
 };
 use libc::c_void;
 use rth_sys::distributed as ffi;

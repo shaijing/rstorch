@@ -1,6 +1,6 @@
 use rth::{Kind, Result, Tensor};
 
-use super::{dimensions, float_kind, invalid, pad, to_dtype, PaddingMode};
+use super::{PaddingMode, dimensions, float_kind, invalid, pad, to_dtype};
 
 fn color_input(img: &Tensor) -> Result<(i64, Kind, f64)> {
     let [c, _, _] = dimensions(img)?;
@@ -143,11 +143,7 @@ pub fn adjust_gamma(img: &Tensor, gamma: f64, gain: f64) -> Result<Tensor> {
 
 pub fn invert(img: &Tensor) -> Result<Tensor> {
     let (_, kind, bound) = color_input(img)?;
-    if float_kind(kind) {
-        img.f_rsub_scalar(bound)
-    } else {
-        img.f_rsub_scalar(bound as i64)
-    }
+    if float_kind(kind) { img.f_rsub_scalar(bound) } else { img.f_rsub_scalar(bound as i64) }
 }
 
 pub fn solarize(img: &Tensor, threshold: f64) -> Result<Tensor> {

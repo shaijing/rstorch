@@ -33,11 +33,7 @@ fn error(message: &str) -> RthError {
 }
 
 fn check(t: &Tensor, message: &str) -> Result<()> {
-    if t.f_all()?.f_int64_value(&[])? == 0 {
-        Err(error(message))
-    } else {
-        Ok(())
-    }
+    if t.f_all()?.f_int64_value(&[])? == 0 { Err(error(message)) } else { Ok(()) }
 }
 
 fn finite(t: &Tensor) -> Result<()> {
@@ -67,11 +63,7 @@ fn noise(t: &Tensor, shape: &[i64], normal: bool) -> Result<Tensor> {
     let mut size = shape.to_vec();
     size.extend(t.size());
     let options = (t.kind(), t.device());
-    if normal {
-        Tensor::f_randn(size, options)
-    } else {
-        Tensor::f_rand(size, options)
-    }
+    if normal { Tensor::f_randn(size, options) } else { Tensor::f_rand(size, options) }
 }
 
 #[derive(Debug)]

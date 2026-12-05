@@ -1,13 +1,13 @@
 //! Weight averaging and BatchNorm recalibration for averaged models.
 
 use super::{
+    ParameterGroups,
     lr_scheduler::{Annealing, LrScheduler, Schedule},
     optimizer::{error, identity},
-    ParameterGroups,
 };
 use crate::{
-    nn::{BatchNorm, ModuleT, VarStore},
     Device, Kind, Result, Tensor,
+    nn::{BatchNorm, ModuleT, VarStore},
 };
 use std::{
     borrow::Borrow,

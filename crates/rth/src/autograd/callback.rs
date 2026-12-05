@@ -1,7 +1,7 @@
 use crate::{Result, RthError, Tensor};
 use libc::c_void;
-use std::panic::{catch_unwind, AssertUnwindSafe};
 use rth_sys::CTensor;
+use std::panic::{AssertUnwindSafe, catch_unwind};
 
 pub(crate) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>) -> Option<T> {
     let message = match catch_unwind(AssertUnwindSafe(|| f().map_err(|error| error.to_string()))) {
@@ -12,8 +12,7 @@ pub(crate) fn run_callback<T>(error: *mut c_void, f: impl FnOnce() -> Result<T>)
                 .downcast_ref::<&str>()
                 .copied()
                 .or_else(|| payload.downcast_ref::<String>().map(String::as_str));
-            let message =
-                format!("Rust callback panicked: {}", reason.unwrap_or("unknown panic"));
+            let message = format!("Rust callback panicked: {}", reason.unwrap_or("unknown panic"));
             // A user-defined panic payload may itself panic when dropped.
             if let Err(secondary) = catch_unwind(AssertUnwindSafe(|| drop(payload))) {
                 std::mem::forget(secondary);

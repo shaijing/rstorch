@@ -46,15 +46,17 @@ fn attention_matches_pytorch_with_combined_masks() -> Result<()> {
     )?;
     assert!(fast.allclose(&expected, 1e-12, 1e-12, false));
     assert!(weights.is_none());
-    assert!(layer
-        .try_forward(
-            &q,
-            &k,
-            &k,
-            nn::AttentionOptions { attn_mask: Some(&padding), ..options },
-            false
-        )
-        .is_err());
+    assert!(
+        layer
+            .try_forward(
+                &q,
+                &k,
+                &k,
+                nn::AttentionOptions { attn_mask: Some(&padding), ..options },
+                false
+            )
+            .is_err()
+    );
     Ok(())
 }
 
@@ -345,8 +347,8 @@ fn rust_hooks_replace_values_and_scope_gradient_edges() -> Result<()> {
 
 #[test]
 fn chunked_linear_cross_entropy_matches_dense_forward_and_gradients() -> Result<()> {
-    use std::num::NonZeroUsize;
     use rth::Reduction;
+    use std::num::NonZeroUsize;
     for soft in [false, true] {
         for bias in [false, true] {
             for reduction in [Reduction::Mean, Reduction::Sum, Reduction::None] {
@@ -423,8 +425,8 @@ fn chunked_linear_cross_entropy_matches_dense_forward_and_gradients() -> Result<
 #[test]
 fn sync_batch_norm_all_reduce_adapter_participates_in_backward() -> Result<()> {
     use std::sync::{
-        atomic::{AtomicUsize, Ordering},
         Arc,
+        atomic::{AtomicUsize, Ordering},
     };
 
     #[derive(Debug)]

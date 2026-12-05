@@ -1,7 +1,7 @@
 //! MNASNet image classifiers.
 
 use rth::nn::ModuleT;
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 fn conv(
     p: nn::Path<'_>,
@@ -64,11 +64,7 @@ fn block(
         .add(norm(&p / 7, out));
     nn::func_t(move |x, train| {
         let y = x.apply_t(&seq, train);
-        if input == out && stride == 1 {
-            x + y
-        } else {
-            y
-        }
+        if input == out && stride == 1 { x + y } else { y }
     })
 }
 
@@ -83,11 +79,7 @@ pub fn mnasnet(
     let mut widths = [32, 16, 24, 40, 80, 96, 192, 320].map(|c| {
         let w = c as f64 * alpha;
         let rounded = ((w + 4.0) as i64 / 8 * 8).max(8);
-        if (rounded as f64) < 0.9 * w {
-            rounded + 8
-        } else {
-            rounded
-        }
+        if (rounded as f64) < 0.9 * w { rounded + 8 } else { rounded }
     });
     if legacy_stem {
         widths[..2].copy_from_slice(&[32, 16]);

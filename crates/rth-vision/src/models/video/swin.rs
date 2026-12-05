@@ -1,9 +1,9 @@
 //! Video Swin with shifted three-dimensional attention windows.
 
-use crate::ops::{stochastic_depth, StochasticDepthMode};
+use crate::ops::{StochasticDepthMode, stochastic_depth};
 use rth::{
-    nn::{self, Module, ModuleT},
     Kind, Tensor,
+    nn::{self, Module, ModuleT},
 };
 
 #[derive(Clone, Copy, Debug)]
@@ -251,11 +251,13 @@ impl VideoSwin {
         assert!(config.depths.iter().all(|&d| d > 0));
         assert!(config.patch_size.iter().chain(&config.window_size).all(|&v| v > 0));
         assert!(config.embed_dim > 0 && classes > 0);
-        assert!(config
-            .heads
-            .iter()
-            .enumerate()
-            .all(|(i, &h)| h > 0 && (config.embed_dim << i) % h == 0));
+        assert!(
+            config
+                .heads
+                .iter()
+                .enumerate()
+                .all(|(i, &h)| h > 0 && (config.embed_dim << i) % h == 0)
+        );
         let fan_in = 3 * config.patch_size.iter().product::<i64>();
         let bound = (fan_in as f64).sqrt().recip();
         let init = nn::Init::Uniform { lo: -bound, up: bound };

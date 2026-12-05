@@ -1,4 +1,4 @@
-use crate::{nn::Path, Result, RthError, Tensor};
+use crate::{Result, RthError, Tensor, nn::Path};
 use std::num::NonZeroUsize;
 use std::sync::Mutex;
 

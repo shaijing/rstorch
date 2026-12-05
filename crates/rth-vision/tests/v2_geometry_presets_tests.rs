@@ -1,16 +1,16 @@
 use image::{DynamicImage, RgbImage};
-use rand::{rngs::StdRng, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng};
 use rth::{Kind, Result, Tensor};
 use rth_vision::transforms::{
+    InterpolationMode as Mode, PaddingMode, Size, Transform,
     presets::{
         ImageClassification, ObjectDetection, OpticalFlow, SemanticSegmentation,
         VideoClassification,
     },
     v2::{
-        functional as v2f, ElasticTransform, PadToShortEdge, RandomResize, RandomShortestSize,
-        RandomZoomOut, ScaleJitter, UniformTemporalSubsample,
+        ElasticTransform, PadToShortEdge, RandomResize, RandomShortestSize, RandomZoomOut,
+        ScaleJitter, UniformTemporalSubsample, functional as v2f,
     },
-    InterpolationMode as Mode, PaddingMode, Size, Transform,
 };
 
 fn close(input: &Tensor, expected: &[f32]) -> Result<()> {

@@ -9,7 +9,7 @@ use std::{fs, io};
 
 use rth::{CModule, Device, Kind, Result, RthError, Tensor};
 
-use super::weights::{get_weight, weight_catalog, ModelWeights};
+use super::weights::{ModelWeights, get_weight, weight_catalog};
 
 /// Enumerates torchvision quantized model builders with published weights.
 pub fn list_models() -> impl Iterator<Item = &'static str> {

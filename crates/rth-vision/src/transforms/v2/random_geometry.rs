@@ -3,7 +3,7 @@
 use std::io;
 
 use image::DynamicImage;
-use rand::{seq::SliceRandom, Rng, RngCore};
+use rand::{Rng, RngCore, seq::SliceRandom};
 use rth::{Kind, Result, Tensor};
 
 use super::{InterpolationMode, PaddingMode, Size, Transform};

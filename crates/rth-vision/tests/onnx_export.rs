@@ -4,18 +4,20 @@ use std::process::Command;
 use rth::{CModule, Device, Kind, Reduction, Tensor};
 use rth_vision::ops::onnx::{OnnxExporter, Operator, TensorAxes};
 use rth_vision::ops::{box_iou, nms, roi_align, roi_pool, sigmoid_focal_loss};
-use serde_json::{json, Value};
+use serde_json::{Value, json};
 
 #[test]
 fn invalid_onnx_options_fail_before_starting_python() -> rth::Result<()> {
     let scratch = tempfile::tempdir()?;
     let output = scratch.path().join("invalid.onnx");
     let exporter = OnnxExporter::new("nonexistent-python");
-    assert!(exporter
-        .export_operator(Operator::Nms { iou_threshold: f32::NAN }, &output)
-        .unwrap_err()
-        .to_string()
-        .contains("IoU threshold"));
+    assert!(
+        exporter
+            .export_operator(Operator::Nms { iou_threshold: f32::NAN }, &output)
+            .unwrap_err()
+            .to_string()
+            .contains("IoU threshold")
+    );
     assert!(!output.exists());
     std::fs::write(&output, b"previous model")?;
     let error =

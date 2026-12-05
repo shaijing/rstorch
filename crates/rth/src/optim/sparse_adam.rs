@@ -3,7 +3,7 @@
 use crate::{Result, Tensor};
 
 use super::adaptive::{
-    betas, ensure, gradient, nonnegative, sparse_values, zeros, Algorithm, ParameterState,
+    Algorithm, ParameterState, betas, ensure, gradient, nonnegative, sparse_values, zeros,
 };
 
 /// Configuration for the SparseAdam optimizer.

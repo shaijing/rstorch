@@ -9,11 +9,11 @@ pub use datasets::{
 
 use rth::{Kind, Result, Tensor};
 
+use crate::transforms::ImageClone;
 use crate::transforms::functional as f;
 use crate::transforms::functional::{Affine, InterpolationMode, PaddingMode, Size};
-use crate::transforms::ImageClone;
 use crate::tv_tensors::{
-    coordinate_kind, invalid, BoundingBoxes, ClampingMode, Image, KeyPoints, Mask, Sample, Video,
+    BoundingBoxes, ClampingMode, Image, KeyPoints, Mask, Sample, Video, coordinate_kind, invalid,
 };
 
 macro_rules! image_clone {

@@ -4,7 +4,7 @@ use image::DynamicImage;
 use rand::RngCore;
 use rth::{Kind, Result, Tensor};
 
-use super::{functional as f, InterpolationMode, Size, Transform};
+use super::{InterpolationMode, Size, Transform, functional as f};
 
 const IMAGENET_MEAN: [f64; 3] = [0.485, 0.456, 0.406];
 const IMAGENET_STD: [f64; 3] = [0.229, 0.224, 0.225];

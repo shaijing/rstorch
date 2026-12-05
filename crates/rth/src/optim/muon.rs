@@ -1,6 +1,6 @@
 //! Muon optimizer for matrix parameters.
 
-use super::adaptive::{ensure, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, ensure};
 use super::optimizer::nonnegative;
 use crate::{Kind, Result, Tensor};
 

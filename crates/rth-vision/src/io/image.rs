@@ -13,7 +13,7 @@ use std::path::Path;
 use rth::{Device, Kind, RthError, Tensor};
 
 use crate::error::{external_error, with_path};
-use crate::transforms::functional::{pil, pil_to_tensor, InterpolationMode, Size};
+use crate::transforms::functional::{InterpolationMode, Size, pil, pil_to_tensor};
 
 fn codec_error(error: ::image::ImageError) -> RthError {
     match error {

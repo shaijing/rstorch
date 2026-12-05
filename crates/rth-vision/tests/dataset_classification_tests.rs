@@ -235,8 +235,11 @@ fn oxford_pet_loads_palette_trimap_and_labels_in_requested_order() -> rth::Resul
     let (image, labels) = data.get(0)?;
     assert_eq!(image.size(), [3, 1, 3]);
     match labels.as_slice() {
-        [PetAnnotationValue::Segmentation(mask), PetAnnotationValue::Category(0), PetAnnotationValue::BinaryCategory(0)] =>
-        {
+        [
+            PetAnnotationValue::Segmentation(mask),
+            PetAnnotationValue::Category(0),
+            PetAnnotationValue::BinaryCategory(0),
+        ] => {
             assert_eq!(mask.size(), [1, 3]);
             for (column, id) in [1, 2, 3].into_iter().enumerate() {
                 assert_eq!(mask.int64_value(&[0, column as i64]), id);

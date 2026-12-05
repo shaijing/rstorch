@@ -2,7 +2,7 @@
 
 use crate::cuda::cuda_index;
 use crate::{Device, Result, Tensor};
-use rth_sys::{at_generator_get_state, at_generator_set_state, GeneratorHandle};
+use rth_sys::{GeneratorHandle, at_generator_get_state, at_generator_set_state};
 
 /// A LibTorch random-number generator that can be supplied to sampling operators.
 pub struct Generator {

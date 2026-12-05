@@ -1,6 +1,6 @@
-use rand::rngs::StdRng;
-use rand::seq::{index, SliceRandom};
 use rand::SeedableRng;
+use rand::rngs::StdRng;
+use rand::seq::{SliceRandom, index};
 use rth::Result;
 
 use super::Sampler;

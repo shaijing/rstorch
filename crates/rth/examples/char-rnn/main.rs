@@ -6,8 +6,8 @@
 
 use anyhow::Result;
 use rth::data::TextData;
-use rth::nn::{Linear, Module, OptimizerConfig, LSTM, RNN};
-use rth::{nn, Device, Kind, Tensor};
+use rth::nn::{LSTM, Linear, Module, OptimizerConfig, RNN};
+use rth::{Device, Kind, Tensor, nn};
 
 const LEARNING_RATE: f64 = 0.01;
 const HIDDEN_SIZE: i64 = 256;

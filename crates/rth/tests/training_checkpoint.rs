@@ -3,7 +3,7 @@ use rth::nn::VarStore;
 use rth::optim::lr_scheduler::{
     CyclicMode, LrFunction, LrScheduler, MomentumBounds, PlateauConfig, ReduceLrOnPlateau, Schedule,
 };
-use rth::optim::{sgd, Adam, Lbfgs, LbfgsConfig, OptimizerConfig, OptimizerStep, ParameterGroups};
+use rth::optim::{Adam, Lbfgs, LbfgsConfig, OptimizerConfig, OptimizerStep, ParameterGroups, sgd};
 use rth::{Device, Kind, Result, Tensor};
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicU64, Ordering};

@@ -1,8 +1,9 @@
 use rth::nn::utils::rnn::{
-    invert_permutation, pack_padded_sequence, pack_padded_sequence_tensor, pack_sequence,
-    pad_packed_sequence, pad_sequence, unpack_sequence, unpad_sequence, PackOptions, PaddingSide,
+    PackOptions, PaddingSide, invert_permutation, pack_padded_sequence,
+    pack_padded_sequence_tensor, pack_sequence, pad_packed_sequence, pad_sequence, unpack_sequence,
+    unpad_sequence,
 };
-use rth::nn::{self, GRUState, LSTMState, PackedRNN, RNNActivation, RNNConfig, RNN};
+use rth::nn::{self, GRUState, LSTMState, PackedRNN, RNN, RNNActivation, RNNConfig};
 use rth::{Device, Kind, Result, Tensor};
 
 const UNSORTED_BATCH_FIRST: PackOptions = PackOptions { batch_first: true, enforce_sorted: false };
@@ -23,21 +24,27 @@ fn pack_and_pad_restore_order_and_preserve_autograd() -> Result<()> {
     let _ = packed.unsorted_indices()?.unwrap().fill_(0);
     let (padded, restored) = pad_packed_sequence(&packed, true, -1., Some(4))?;
     assert!(restored.equal(&lengths));
-    assert!(padded.equal(
-        &Tensor::from_slice(&[1f32, 2., -1., -1., 3., -1., -1., -1., 4., 5., 6., -1.])
-            .reshape([3, 4])
-    ));
+    assert!(
+        padded.equal(
+            &Tensor::from_slice(&[1f32, 2., -1., -1., 3., -1., -1., -1., 4., 5., 6., -1.])
+                .reshape([3, 4])
+        )
+    );
     padded.sum(Kind::Float).f_backward()?;
-    assert!(input
-        .grad()
-        .equal(&Tensor::from_slice(&[1f32, 1., 0., 1., 0., 0., 1., 1., 1.]).reshape([3, 3])));
+    assert!(
+        input
+            .grad()
+            .equal(&Tensor::from_slice(&[1f32, 1., 0., 1., 0., 0., 1., 1., 1.]).reshape([3, 3]))
+    );
     assert!(pad_packed_sequence(&packed, true, 0., Some(2)).is_err());
-    assert!(pack_padded_sequence(
-        &input,
-        &[1, 3, 3],
-        PackOptions { enforce_sorted: true, ..UNSORTED_BATCH_FIRST }
-    )
-    .is_err());
+    assert!(
+        pack_padded_sequence(
+            &input,
+            &[1, 3, 3],
+            PackOptions { enforce_sorted: true, ..UNSORTED_BATCH_FIRST }
+        )
+        .is_err()
+    );
     assert!(pack_padded_sequence(&input, &[1, 0, 3], UNSORTED_BATCH_FIRST).is_err());
     assert!(pack_padded_sequence(&input, &[1, 4, 3], UNSORTED_BATCH_FIRST).is_err());
     assert!(invert_permutation(&Tensor::from_slice(&[0i64, 0])).is_err());

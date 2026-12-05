@@ -1,4 +1,4 @@
-use rth::{fft, linalg, nested, signal, sparse, special, Device, Kind, Tensor};
+use rth::{Device, Kind, Tensor, fft, linalg, nested, signal, sparse, special};
 
 #[test]
 fn operator_namespaces_forward_to_tensor_bindings() -> rth::Result<()> {

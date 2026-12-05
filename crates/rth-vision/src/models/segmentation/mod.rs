@@ -2,8 +2,8 @@
 
 use super::detection::backbone::ResNetTrunk;
 use rth::{
-    nn::{self, ModuleT},
     Result, Tensor,
+    nn::{self, ModuleT},
 };
 
 #[derive(Debug)]

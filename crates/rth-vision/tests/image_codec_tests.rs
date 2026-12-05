@@ -1,9 +1,9 @@
 use image::{Delay, Frame, Rgba, RgbaImage};
 use rth::{Device, Kind, Result, Tensor};
 use rth_vision::io::image::{
-    self as codec, decode_gif, decode_gif_animation, decode_image, decode_jpeg, decode_jpeg_batch,
-    decode_png, decode_webp, encode_jpeg, encode_jpeg_batch, encode_png, encode_png_batch,
-    read_file, read_image, write_file, ImageReadMode as Mode,
+    self as codec, ImageReadMode as Mode, decode_gif, decode_gif_animation, decode_image,
+    decode_jpeg, decode_jpeg_batch, decode_png, decode_webp, encode_jpeg, encode_jpeg_batch,
+    encode_png, encode_png_batch, read_file, read_image, write_file,
 };
 
 fn bytes(tensor: &Tensor) -> Result<Vec<u8>> {
@@ -223,10 +223,11 @@ fn image_errors_keep_paths_and_native_causes() -> anyhow::Result<()> {
     let missing = directory.path().join("missing.png");
     let err = anyhow::Error::new(read_image(&missing, Mode::Rgb, false).unwrap_err());
     assert!(format!("{err:#}").contains("missing.png"));
-    assert!(err
-        .chain()
-        .filter_map(|cause| cause.downcast_ref::<std::io::Error>())
-        .any(|cause| cause.kind() == std::io::ErrorKind::NotFound));
+    assert!(
+        err.chain()
+            .filter_map(|cause| cause.downcast_ref::<std::io::Error>())
+            .any(|cause| cause.kind() == std::io::ErrorKind::NotFound)
+    );
 
     let good = directory.path().join("good.png");
     codec::save(&Tensor::zeros([3, 2, 2], (Kind::Uint8, Device::Cpu)), &good)?;

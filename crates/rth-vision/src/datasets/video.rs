@@ -13,7 +13,7 @@ use std::sync::Mutex;
 use rth::{Kind, Result, Tensor};
 use serde::Deserialize;
 
-use super::data::{invalid_index, Dataset};
+use super::data::{Dataset, invalid_index};
 use super::folder::{collect_files, has_extension};
 use super::geometry_files::{directories, format_error};
 use crate::io::video::VideoReader;

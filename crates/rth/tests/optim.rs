@@ -1,6 +1,6 @@
 use rth::optim::{
-    adam, adamw, rms_prop, sgd, Optimizer, OptimizerClosureStep, OptimizerConfig,
-    OptimizerExecution, OptimizerState, OptimizerStep, ParameterGroups,
+    Optimizer, OptimizerClosureStep, OptimizerConfig, OptimizerExecution, OptimizerState,
+    OptimizerStep, ParameterGroups, adam, adamw, rms_prop, sgd,
 };
 use rth::{Kind, Result, Tensor};
 
@@ -155,9 +155,11 @@ fn foreach_and_fused_match_eager_with_mixed_dtypes_and_staggered_gradients() -> 
 fn fused_rejects_rmsprop_and_sparse_sgd() -> Result<()> {
     let initial = Tensor::from_slice(&[1.0f64, 2., 3., 4.]).reshape([2, 2]);
     let param = initial.f_clone_with_memory_format(None)?.set_requires_grad(true);
-    assert!(Optimizer::new([param.shallow_clone()], rms_prop(0.9, 1e-8, 0., 0., false), 0.1)?
-        .with_execution(OptimizerExecution::Fused)
-        .is_err());
+    assert!(
+        Optimizer::new([param.shallow_clone()], rms_prop(0.9, 1e-8, 0., 0., false), 0.1)?
+            .with_execution(OptimizerExecution::Fused)
+            .is_err()
+    );
     let mut optimizer = Optimizer::new([param.shallow_clone()], sgd(0., 0., 0., false), 0.1)?
         .with_execution(OptimizerExecution::Fused)?;
     let indices = Tensor::from_slice(&[1i64, 1]);

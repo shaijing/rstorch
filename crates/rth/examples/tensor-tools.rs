@@ -8,7 +8,7 @@
 //   Or the other way around.
 //     tensor-tools cp src.ot dst.npz
 
-use anyhow::{bail, Result};
+use anyhow::{Result, bail};
 use clap::Parser;
 
 #[derive(Parser)]

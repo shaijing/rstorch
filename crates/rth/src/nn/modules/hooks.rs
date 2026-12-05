@@ -2,11 +2,11 @@
 
 use super::ModuleT;
 use crate::{Device, Kind, Result, RthError, Tensor};
+use rth_sys::CTensor;
 use std::ffi::c_void;
 use std::marker::PhantomData;
-use std::panic::{catch_unwind, AssertUnwindSafe};
+use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::Arc;
-use rth_sys::CTensor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 pub struct HookId(u64);

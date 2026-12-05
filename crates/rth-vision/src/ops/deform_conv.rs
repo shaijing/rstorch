@@ -1,6 +1,6 @@
 //! Deformable convolution implemented with differentiable LibTorch tensor operations.
 
-use rth::{nn, Kind, Result, RthError, Tensor};
+use rth::{Kind, Result, RthError, Tensor, nn};
 
 fn invalid(message: impl Into<String>) -> RthError {
     RthError::Shape(message.into())

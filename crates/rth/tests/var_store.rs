@@ -1,6 +1,6 @@
-use std::fs;
 use rth::nn::OptimizerConfig;
-use rth::{nn, nn::linear, nn::Init, nn::VarStore, Device, Kind, RthError, Tensor};
+use rth::{Device, Kind, RthError, Tensor, nn, nn::Init, nn::VarStore, nn::linear};
+use std::fs;
 
 mod test_utils;
 use test_utils::*;

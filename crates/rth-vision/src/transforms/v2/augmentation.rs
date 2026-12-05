@@ -1,12 +1,12 @@
 use std::sync::Mutex;
 
-use image::{codecs::jpeg::JpegEncoder, ColorType, DynamicImage};
-use rand::{distributions::Open01, seq::SliceRandom, Rng, RngCore};
+use image::{ColorType, DynamicImage, codecs::jpeg::JpegEncoder};
+use rand::{Rng, RngCore, distributions::Open01, seq::SliceRandom};
 use rth::{Device, Kind, Result, RthError, Tensor};
 
 use crate::{
     datasets::data::collate_tensor_pair,
-    transforms::{functional as f, ImageClone, Transform},
+    transforms::{ImageClone, Transform, functional as f},
 };
 
 fn probability(p: f64) -> Result<()> {

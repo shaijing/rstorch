@@ -7,14 +7,14 @@ pub mod rnn;
 mod vector;
 
 pub use clip::{
-    clip_grad_norm, clip_grad_value, clip_grads_with_norm, get_total_norm, ClipGradNormOptions,
+    ClipGradNormOptions, clip_grad_norm, clip_grad_value, clip_grads_with_norm, get_total_norm,
 };
 pub use fusion::{
-    fuse_conv_bn_eval, fuse_conv_bn_weights, fuse_linear_bn_eval, fuse_linear_bn_weights,
-    BatchNormState,
+    BatchNormState, fuse_conv_bn_eval, fuse_conv_bn_weights, fuse_linear_bn_eval,
+    fuse_linear_bn_weights,
 };
 pub use parametrizations::{
-    spectral_norm, weight_norm, SpectralNorm, SpectralNormOptions, WeightNorm,
+    SpectralNorm, SpectralNormOptions, WeightNorm, spectral_norm, weight_norm,
 };
 pub use rnn::PackedSequence;
 pub use vector::{parameters_to_vector, vector_to_parameters};

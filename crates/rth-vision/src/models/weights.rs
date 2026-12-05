@@ -6,12 +6,12 @@ use std::io::{self, Read};
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use rth::{nn, Device, Result, RthError, Tensor};
+use rth::{Device, Result, RthError, Tensor, nn};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
 use crate::datasets::resources::download_url;
-use crate::transforms::{presets, InterpolationMode, Size};
+use crate::transforms::{InterpolationMode, Size, presets};
 
 #[derive(Debug, Deserialize)]
 pub struct WeightCatalog {

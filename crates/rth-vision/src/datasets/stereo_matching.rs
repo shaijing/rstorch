@@ -7,7 +7,7 @@ use image::DynamicImage;
 use rand::seq::SliceRandom;
 use rth::{Result, Tensor};
 
-use super::data::{invalid_index, Dataset};
+use super::data::{Dataset, invalid_index};
 use super::geometry_files::{
     check_spatial, decode_rgb, directories, files, format_error, pfm, require_samples,
     required_file,
@@ -328,11 +328,7 @@ impl Dataset for StereoDataset {
 }
 
 fn kitti_split(split: Split) -> &'static str {
-    if split == Split::Train {
-        "training"
-    } else {
-        "testing"
-    }
+    if split == Split::Train { "training" } else { "testing" }
 }
 
 fn record(

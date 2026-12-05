@@ -1,13 +1,13 @@
 //! Transformer encoder and decoder layers built from multi-head attention.
 
 use super::{
-    layer_norm_with_bias, linear, multi_head_attention, AttentionOptions, AttentionProjection,
-    LayerNorm, LayerNormConfig, Linear, LinearConfig, Module, ModuleT, MultiheadAttention,
-    MultiheadAttentionConfig,
+    AttentionOptions, AttentionProjection, LayerNorm, LayerNormConfig, Linear, LinearConfig,
+    Module, ModuleT, MultiheadAttention, MultiheadAttentionConfig, layer_norm_with_bias, linear,
+    multi_head_attention,
 };
 use crate::{
-    nn::{init::NormalOrUniform, Init, Path},
     Device, Kind, Result, Tensor,
+    nn::{Init, Path, init::NormalOrUniform},
 };
 use std::borrow::Borrow;
 

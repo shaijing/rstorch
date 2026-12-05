@@ -2,7 +2,7 @@
 
 use crate::{Result, Tensor};
 
-use super::adaptive::{ensure, gradient, nonnegative, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, ensure, gradient, nonnegative};
 
 /// Configuration for the Rprop optimizer.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

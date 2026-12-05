@@ -209,11 +209,7 @@ fn gif_animation(bytes: &[u8], mode: ImageReadMode) -> Result<GifAnimation> {
 }
 
 fn squeeze_frame_stack(frames: Tensor) -> Result<Tensor> {
-    if frames.size()[0] == 1 {
-        frames.f_squeeze_dim(0)
-    } else {
-        Ok(frames)
-    }
+    if frames.size()[0] == 1 { frames.f_squeeze_dim(0) } else { Ok(frames) }
 }
 
 /// Encodes a CHW byte tensor with one or three channels as JPEG bytes.

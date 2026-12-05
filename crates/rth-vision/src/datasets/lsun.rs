@@ -6,7 +6,7 @@ use std::path::Path;
 use lmdb::{Cursor, Database, Environment, EnvironmentFlags, Transaction};
 use rth::{Result, Tensor};
 
-use super::data::{invalid_index, Dataset};
+use super::data::{Dataset, invalid_index};
 use crate::io::image::load_from_memory;
 
 const CATEGORIES: [&str; 10] = [

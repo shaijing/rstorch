@@ -3,7 +3,7 @@ use std::thread;
 
 use rth::Tensor;
 use rth_vision::datasets::{
-    data::{collate_tensor_pair, collate_vec, DataLoader, Dataset},
+    data::{DataLoader, Dataset, collate_tensor_pair, collate_vec},
     samplers::{RandomSampler, Sampler},
 };
 

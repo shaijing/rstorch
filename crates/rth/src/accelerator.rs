@@ -1,7 +1,7 @@
 //! Generic accelerator selection, streams, memory and device capabilities.
 
 use crate::{Device, Kind, Result, RthError};
-use rth_sys::{accelerator as ffi, StreamHandle};
+use rth_sys::{StreamHandle, accelerator as ffi};
 use std::mem::MaybeUninit;
 
 pub use crate::cuda::CudaMemoryStats as AcceleratorMemoryStats;

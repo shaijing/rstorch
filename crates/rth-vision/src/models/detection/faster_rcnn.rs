@@ -1,18 +1,18 @@
+use super::{AnchorGenerator, DetectionTransform, RpnConfig, invalid};
 use super::{
     anchors::{decode_boxes, encode_boxes, match_boxes, sample_binary},
     backbone::ResNetTrunk,
     rpn::RegionProposalNetwork,
-    transform::{resize_boxes, Target},
+    transform::{Target, resize_boxes},
 };
-use super::{invalid, AnchorGenerator, DetectionTransform, RpnConfig};
 use crate::{
     ops::{
-        batched_nms, clip_boxes_to_image, remove_small_boxes, FeaturePyramidNetwork,
-        LastLevelMaxPool, MultiScaleRoIAlign,
+        FeaturePyramidNetwork, LastLevelMaxPool, MultiScaleRoIAlign, batched_nms,
+        clip_boxes_to_image, remove_small_boxes,
     },
     tv_tensors::Sample,
 };
-use rth::{nn, Kind, Reduction, Result, Tensor};
+use rth::{Kind, Reduction, Result, Tensor, nn};
 
 #[derive(Clone, Debug)]
 pub struct FasterRcnnConfig {

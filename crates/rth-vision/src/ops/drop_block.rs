@@ -1,6 +1,6 @@
 //! Spatial DropBlock regularization for feature maps.
 
-use rth::{nn::ModuleT, Kind, Result, Tensor};
+use rth::{Kind, Result, Tensor, nn::ModuleT};
 
 use super::{check_probability, invalid};
 

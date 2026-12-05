@@ -2,7 +2,7 @@
 
 use crate::{Result, Scalar, Tensor};
 
-use super::adaptive::{ensure, gradient, nonnegative, sparse_values, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, ensure, gradient, nonnegative, sparse_values};
 use super::batch::{tensors, update_batches};
 use super::optimizer::error;
 use super::tensor_ops::real_view;

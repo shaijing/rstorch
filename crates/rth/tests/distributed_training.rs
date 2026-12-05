@@ -1,11 +1,12 @@
 use rth::distributed::{
-    checkpoint, DTensor, DeviceMesh, DistributedDataParallel, FullyShardedDataParallel, Placement,
-    ProcessGroup, Store, TcpStoreOptions,
+    DTensor, DeviceMesh, DistributedDataParallel, FullyShardedDataParallel, Placement,
+    ProcessGroup, Store, TcpStoreOptions, checkpoint,
 };
 use rth::nn::VarStore;
 use rth::optim::{
+    OptimizerConfig, ParameterGroups,
     lr_scheduler::{LrScheduler, Schedule},
-    sgd, OptimizerConfig, ParameterGroups,
+    sgd,
 };
 use rth::{Device, Kind, Result, Tensor};
 use std::{

@@ -258,9 +258,11 @@ impl Schedule {
             Self::Lambda(callback) | Self::Multiplicative(callback) => {
                 let original = match template {
                     Some(Self::Lambda(original) | Self::Multiplicative(original)) => original,
-                    _ => return Err(error(
-                        "configure a matching scheduler callback before restoring the checkpoint",
-                    )),
+                    _ => {
+                        return Err(error(
+                            "configure a matching scheduler callback before restoring the checkpoint",
+                        ));
+                    }
                 };
                 if original.0.is_none() {
                     return Err(error("checkpoint requires the original learning-rate callback"));
@@ -437,7 +439,9 @@ impl Schedule {
                     || milestones.first() == Some(&0)
                     || milestones.windows(2).any(|pair| pair[0] >= pair[1])
                 {
-                    return Err(error("sequential schedules require one more policy than positive, strictly increasing milestones"));
+                    return Err(error(
+                        "sequential schedules require one more policy than positive, strictly increasing milestones",
+                    ));
                 }
                 for schedule in schedules {
                     schedule.validate()?;
@@ -474,11 +478,7 @@ impl Schedule {
                     return Err(error("cannot seek a multiplicative schedule"));
                 }
                 if step == 0 {
-                    if absolute {
-                        base
-                    } else {
-                        current
-                    }
+                    if absolute { base } else { current }
                 } else {
                     current * function.evaluate(group, step)?
                 }
@@ -664,11 +664,7 @@ pub(super) fn unit_interval(name: &str, value: f64) -> Result<()> {
 }
 
 fn positive(name: &str, value: u64) -> Result<()> {
-    if value != 0 {
-        Ok(())
-    } else {
-        Err(error(format!("{name} must be positive")))
-    }
+    if value != 0 { Ok(()) } else { Err(error(format!("{name} must be positive"))) }
 }
 
 fn interpolate(start: f64, end: f64, progress: f64) -> f64 {
@@ -680,11 +676,7 @@ fn cosine_weight(progress: f64) -> f64 {
 }
 
 fn restore_factor(current: f64, base: f64, previous: f64, next: f64) -> f64 {
-    if previous == 0.0 {
-        base * next
-    } else {
-        current * (next / previous)
-    }
+    if previous == 0.0 { base * next } else { current * (next / previous) }
 }
 
 fn restart_phase(step: u64, first_cycle_steps: u64, cycle_mult: u64) -> f64 {

@@ -27,14 +27,14 @@ pub use random_geometry::{
 };
 pub use temporal::UniformTemporalSubsample;
 pub use type_conversion::{
-    Rgb, ToDtype, ToImage, ToPILImage, ToPilImage, ToPillowImage, ToPureTensor, ToTypedImage, RGB,
+    RGB, Rgb, ToDtype, ToImage, ToPILImage, ToPilImage, ToPillowImage, ToPureTensor, ToTypedImage,
 };
 
 pub use super::{
-    compose, CenterCrop, ColorJitter, Compose, ErasingValue, FiveCrop, GaussianBlur, Grayscale,
+    CenterCrop, ColorJitter, Compose, ErasingValue, FiveCrop, GaussianBlur, Grayscale,
     InterpolationMode, Normalize, Pad, PaddingMode, RandomAffine, RandomApply, RandomCrop,
     RandomErasing, RandomGrayscale, RandomHorizontalFlip, RandomPerspective, RandomRotation,
-    RandomVerticalFlip, Size, TenCrop, Transform, TransformExt,
+    RandomVerticalFlip, Size, TenCrop, Transform, TransformExt, compose,
 };
 
 pub mod functional;

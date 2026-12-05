@@ -263,7 +263,7 @@ impl Declaration {
 
 #[cfg(test)]
 mod tests {
-    use super::{parse, ArgId, FunctionSchema, ParameterSource, ReturnAlias};
+    use super::{ArgId, FunctionSchema, ParameterSource, ReturnAlias, parse};
 
     #[test]
     fn validates_dispatcher_metadata_without_reordering_cpp_arguments() {
@@ -334,19 +334,32 @@ mod tests {
         for (text, expected) in [
             ("aten::add.Tensor(Tensor self, Tensor other) -> Tensor", vec![Unannotated]),
             ("aten::view(Tensor(a) self) -> Tensor(a)", vec![MayAlias(vec![ArgId(0)])]),
-            ("aten::add_.Tensor(Tensor(a!) self, Tensor other) -> Tensor(a!)",
-                vec![MayAlias(vec![ArgId(0)])]),
-            ("aten::add.out(Tensor self, Tensor other, *, Tensor(a!) out) -> Tensor(a!)",
-                vec![MayAlias(vec![ArgId(2)])]),
+            (
+                "aten::add_.Tensor(Tensor(a!) self, Tensor other) -> Tensor(a!)",
+                vec![MayAlias(vec![ArgId(0)])],
+            ),
+            (
+                "aten::add.out(Tensor self, Tensor other, *, Tensor(a!) out) -> Tensor(a!)",
+                vec![MayAlias(vec![ArgId(2)])],
+            ),
             ("aten::split(Tensor(a -> *) self) -> Tensor(a)[]", vec![MayAlias(vec![ArgId(0)])]),
-            ("aten::example(Tensor(a -> b) self, Tensor(c) other) -> (Tensor(b|c), Tensor(b)[], int, Tensor(a), Tensor(b -> *))",
-                vec![MayAlias(vec![ArgId(0), ArgId(1)]), MayAlias(vec![ArgId(0)]), Unannotated,
-                    Unknown, Unknown]),
+            (
+                "aten::example(Tensor(a -> b) self, Tensor(c) other) -> (Tensor(b|c), Tensor(b)[], int, Tensor(a), Tensor(b -> *))",
+                vec![
+                    MayAlias(vec![ArgId(0), ArgId(1)]),
+                    MayAlias(vec![ArgId(0)]),
+                    Unannotated,
+                    Unknown,
+                    Unknown,
+                ],
+            ),
         ] {
             let schema = FunctionSchema::parse(text).unwrap();
-            let aliases: Vec<_> = schema.returns.iter().map(|value| {
-                ReturnAlias::resolve(value.alias.as_ref(), &schema)
-            }).collect();
+            let aliases: Vec<_> = schema
+                .returns
+                .iter()
+                .map(|value| ReturnAlias::resolve(value.alias.as_ref(), &schema))
+                .collect();
             assert_eq!(aliases, expected, "{text}");
         }
     }

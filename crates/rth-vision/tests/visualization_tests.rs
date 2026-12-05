@@ -5,9 +5,8 @@ use rth::{Cuda, Device, Kind, Result, Tensor};
 use rth_vision::{
     io::image,
     utils::{
-        draw_bounding_boxes, draw_keypoints, draw_segmentation_masks, flow_to_image, make_grid,
-        save_image, write_image, BoundingBoxOptions, GridOptions, KeypointOptions, LabelFont,
-        Palette,
+        BoundingBoxOptions, GridOptions, KeypointOptions, LabelFont, Palette, draw_bounding_boxes,
+        draw_keypoints, draw_segmentation_masks, flow_to_image, make_grid, save_image, write_image,
     },
 };
 

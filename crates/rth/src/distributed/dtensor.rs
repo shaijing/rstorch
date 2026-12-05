@@ -1,8 +1,8 @@
-use super::{error, DeviceMesh, ProcessGroup, ReduceOp};
+use super::{DeviceMesh, ProcessGroup, ReduceOp, error};
 use crate::{
+    Result, Tensor,
     autograd::{self, AutogradFunction, BackwardContext, ForwardContext},
     nn::SyncBatchNormCollective,
-    Result, Tensor,
 };
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

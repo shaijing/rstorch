@@ -1,4 +1,4 @@
-use super::{cuda_index, Cuda};
+use super::{Cuda, cuda_index};
 use crate::{Result, RthError};
 use rth_sys::cuda::runtime as ffi;
 use std::mem::MaybeUninit;

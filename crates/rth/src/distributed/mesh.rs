@@ -1,4 +1,4 @@
-use super::{error, ProcessGroup, Store};
+use super::{ProcessGroup, Store, error};
 use crate::{Device, Result};
 use std::time::Duration;
 

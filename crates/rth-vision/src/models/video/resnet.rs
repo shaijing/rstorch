@@ -1,6 +1,6 @@
 use rth::{
-    nn::{self, Module, ModuleT},
     Tensor,
+    nn::{self, Module, ModuleT},
 };
 
 #[derive(Debug, Clone, Copy)]

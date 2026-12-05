@@ -6,7 +6,7 @@ use rth_vision::{
         data::Dataset,
         video::{ClipOptions, VideoClips, VideoSource},
     },
-    io::video::{read_video, read_video_timestamps, VideoLayout, VideoReadOptions, VideoReader},
+    io::video::{VideoLayout, VideoReadOptions, VideoReader, read_video, read_video_timestamps},
 };
 
 #[test]

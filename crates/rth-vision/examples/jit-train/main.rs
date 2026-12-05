@@ -1,6 +1,6 @@
 use anyhow::Result;
-use rth::nn::{Adam, ModuleT, OptimizerConfig, VarStore};
 use rth::TrainableCModule;
+use rth::nn::{Adam, ModuleT, OptimizerConfig, VarStore};
 use rth::{CModule, Device};
 use rth_vision::datasets::vision::Dataset;
 

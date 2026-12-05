@@ -1,14 +1,13 @@
 use std::fs;
 
 use rth::{
-    nn::{self, Init, ModuleT},
     Device, Kind, Result, Tensor,
+    nn::{self, Init, ModuleT},
 };
 use rth_vision::models::{
-    self,
-    feature_extraction::{create_feature_extractor, FeatureSource, NamedSequential},
+    self, ModelConfig, ModelTask, VisionModel,
+    feature_extraction::{FeatureSource, NamedSequential, create_feature_extractor},
     weights::{self, WeightPreprocessing},
-    ModelConfig, ModelTask, VisionModel,
 };
 use sha2::{Digest, Sha256};
 

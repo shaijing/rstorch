@@ -3,7 +3,7 @@ use rth::optim::lr_scheduler::{
     ReduceLrOnPlateau, Schedule,
 };
 use rth::optim::{OptimizerConfig, ParameterGroups, Sgd};
-use rth::{nn::VarStore, Device, Result};
+use rth::{Device, Result, nn::VarStore};
 
 fn assert_rates(actual: &[f64], expected: &[f64]) {
     assert_eq!(actual.len(), expected.len());

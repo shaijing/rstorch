@@ -1,7 +1,9 @@
 #include "torch_api.h"
 #include "allocator.h"
 
+#include <ATen/core/CachingHostAllocator.h>
 #include <c10/core/impl/VirtualGuardImpl.h>
+#include <torch/version.h>
 
 namespace {
 c10::DeviceIndex checked_index(int index) {
@@ -9,6 +11,14 @@ c10::DeviceIndex checked_index(int index) {
   TORCH_CHECK(index >= 0 && index < at::accelerator::deviceCount(),
               "accelerator device index out of range: ", index);
   return static_cast<c10::DeviceIndex>(index);
+}
+
+void empty_host_cache([[maybe_unused]] at::DeviceType type) {
+#if TORCH_VERSION_MAJOR == 2 && TORCH_VERSION_MINOR < 12
+  at::getHostAllocator(type)->empty_cache();
+#else
+  at::accelerator::emptyHostCache();
+#endif
 }
 }
 
@@ -65,8 +75,9 @@ extern "C" void at_accelerator_set_stream(torch_stream stream) {
 
 extern "C" void at_accelerator_empty_cache(bool host) {
   PROTECT(
-    if (!at::accelerator::getAccelerator() || at::accelerator::deviceCount() == 0) return;
-    if (host) at::accelerator::emptyHostCache();
+    const auto type = at::accelerator::getAccelerator();
+    if (!type || at::accelerator::deviceCount() == 0) return;
+    if (host) empty_host_cache(*type);
     else at::accelerator::emptyCache();
   )
 }

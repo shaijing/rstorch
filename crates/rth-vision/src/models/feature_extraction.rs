@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::io;
 use std::path::Path;
 
-use rth::{nn, CModule, Device, IValue, Result, RthError, Tensor};
+use rth::{CModule, Device, IValue, Result, RthError, Tensor, nn};
 
 /// A model that publishes stable feature names alongside its normal forward.
 pub trait FeatureSource: nn::ModuleT {

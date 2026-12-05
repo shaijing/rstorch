@@ -1,7 +1,7 @@
 // This should rearch 91.5% accuracy.
 
 use anyhow::Result;
-use rth::{kind, no_grad, Kind, Tensor};
+use rth::{Kind, Tensor, kind, no_grad};
 
 const IMAGE_DIM: i64 = 784;
 const LABELS: i64 = 10;

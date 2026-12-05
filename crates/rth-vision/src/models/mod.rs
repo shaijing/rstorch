@@ -28,9 +28,9 @@ pub mod video;
 pub mod vision_transformer;
 pub mod weights;
 
-pub use pretrained::{get_pretrained_model, PretrainedModel};
+pub use pretrained::{PretrainedModel, get_pretrained_model};
 pub use registry::{
-    get_model, get_model_entry, list_models, DetectionModel, ModelConfig, ModelDetectionLosses,
-    ModelEntry, ModelTask, VisionModel,
+    DetectionModel, ModelConfig, ModelDetectionLosses, ModelEntry, ModelTask, VisionModel,
+    get_model, get_model_entry, list_models,
 };
 pub use weights::{get_model_weights, get_weight, get_weight_by_name};

@@ -35,11 +35,7 @@ impl Size {
                 let short =
                     i64::try_from(new_short).map_err(|_| invalid("resize size overflow"))?;
                 let long = i64::try_from(new_long).map_err(|_| invalid("resize size overflow"))?;
-                if height <= width {
-                    [short, long]
-                } else {
-                    [long, short]
-                }
+                if height <= width { [short, long] } else { [long, short] }
             }
         };
         if target.iter().any(|&n| n <= 0) {
@@ -192,11 +188,7 @@ pub fn crop(img: &Tensor, top: i64, left: i64, height: i64, width: i64) -> Resul
 // Oversized center crops first pad the smaller image on both sides.
 pub(crate) fn center_offset(input: i64, output: i64) -> i64 {
     let diff = input - output;
-    if diff < 0 {
-        diff / 2
-    } else {
-        diff / 2 + i64::from(diff % 4 == 3)
-    }
+    if diff < 0 { diff / 2 } else { diff / 2 + i64::from(diff % 4 == 3) }
 }
 
 pub fn center_crop(img: &Tensor, height: i64, width: i64) -> Result<Tensor> {

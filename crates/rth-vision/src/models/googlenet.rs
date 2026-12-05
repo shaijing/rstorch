@@ -1,7 +1,7 @@
 //! GoogLeNet classifier and its optional training-time auxiliary heads.
 
 use rth::nn::ModuleT;
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 fn conv(
     p: nn::Path<'_>,

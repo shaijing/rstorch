@@ -1,6 +1,6 @@
-use rth::nn::{group_norm, layer_norm};
 use rth::nn::{Module, OptimizerConfig};
-use rth::{kind, nn, Device, Kind, Reduction, Tensor};
+use rth::nn::{group_norm, layer_norm};
+use rth::{Device, Kind, Reduction, Tensor, kind, nn};
 
 mod test_utils;
 use test_utils::*;

@@ -1,9 +1,9 @@
 use rth::{Device, Kind, Reduction, Result, Tensor};
 use rth_vision::ops::{
-    batched_nms, box_area, box_area_with_format, box_convert, box_iou, box_iou_with_format,
-    clip_boxes_to_image, complete_box_iou, complete_box_iou_loss, distance_box_iou,
-    distance_box_iou_loss, generalized_box_iou, generalized_box_iou_loss, nms, remove_small_boxes,
-    BoxFormat,
+    BoxFormat, batched_nms, box_area, box_area_with_format, box_convert, box_iou,
+    box_iou_with_format, clip_boxes_to_image, complete_box_iou, complete_box_iou_loss,
+    distance_box_iou, distance_box_iou_loss, generalized_box_iou, generalized_box_iou_loss, nms,
+    remove_small_boxes,
 };
 
 fn close(tensor: &Tensor, reference: &[f64], tol: f64) -> Result<()> {

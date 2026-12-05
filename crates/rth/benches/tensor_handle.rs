@@ -2,7 +2,7 @@
 
 use rth::{Cuda, Device, Kind, Tensor};
 use rth_sys::c_generated::{atg__foreach_neg_, atg_alias, atg_cat, atg_split};
-use rth_sys::{at_free, take_last_error, CTensor};
+use rth_sys::{CTensor, at_free, take_last_error};
 use std::hint::black_box;
 use std::time::Instant;
 
@@ -209,8 +209,11 @@ fn bench_foreach(device: Device, count: usize, side: i64) {
         *slot = values[SAMPLES / 2];
     }
     let [cached, direct, wrapped, individual] = medians;
-    eprintln!("{device:?},{side},{count},{cached:.3},{direct:.3},{wrapped:.3},{individual:.3},{:+.2},{:.2}",
-        (wrapped / direct - 1.) * 100., individual / wrapped);
+    eprintln!(
+        "{device:?},{side},{count},{cached:.3},{direct:.3},{wrapped:.3},{individual:.3},{:+.2},{:.2}",
+        (wrapped / direct - 1.) * 100.,
+        individual / wrapped
+    );
 }
 
 fn main() {
@@ -220,7 +223,9 @@ fn main() {
         bench_tensor_api();
     }
     eprintln!("foreach_neg_ on independent contiguous FP32 matrices; medians in us/batch");
-    eprintln!("device,side,count,cached_ffi,direct_ffi,rth_foreach,eager,rth_vs_direct_pct,eager_vs_foreach_ratio");
+    eprintln!(
+        "device,side,count,cached_ffi,direct_ffi,rth_foreach,eager,rth_vs_direct_pct,eager_vs_foreach_ratio"
+    );
     let devices =
         std::iter::once(Device::Cpu).chain(Cuda::is_available().then_some(Device::Cuda(0)));
     for device in devices {

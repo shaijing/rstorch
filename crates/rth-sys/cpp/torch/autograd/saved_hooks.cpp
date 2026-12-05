@@ -3,6 +3,7 @@
 #include <mutex>
 #include <c10/util/ThreadLocalDebugInfo.h>
 #include <torch/csrc/autograd/engine.h>
+#include <torch/version.h>
 
 using namespace torch::autograd;
 
@@ -10,8 +11,15 @@ namespace {
 using pack_callback = void *(*)(void *, tensor, void *);
 using unpack_callback = tensor (*)(void *, const void *, void *);
 
+#if TORCH_VERSION_MAJOR == 2 && TORCH_VERSION_MINOR < 13
+// These releases only expose fixed debug info slots.
+constexpr auto hooks_key = c10::DebugInfoKind::TEST_INFO_2;
+using GraphRoot = std::shared_ptr<Node>;
+#else
+using GraphRoot = c10::intrusive_ptr<Node>;
 const std::string_view hooks_key_name = "rth saved tensor hooks";
 const c10::DebugInfoKind hooks_key(&hooks_key_name);
+#endif
 
 struct HookCallbacks : c10::DebugInfoBase {
   std::shared_ptr<void> context;
@@ -51,7 +59,7 @@ struct RustSavedHooks : SavedVariableHooks {
 };
 
 const HookCallbacks *active_hooks() {
-  return static_cast<const HookCallbacks *>(c10::ThreadLocalDebugInfo::get(hooks_key));
+  return dynamic_cast<const HookCallbacks *>(c10::ThreadLocalDebugInfo::get(hooks_key));
 }
 
 // Only hook lookup is specialized. Backward still executes on LibTorch's
@@ -72,7 +80,7 @@ struct HookEngine : Engine {
   }
 
   c10::intrusive_ptr<at::ivalue::Future> execute_with_graph_task(
-      const std::shared_ptr<GraphTask> &task, c10::intrusive_ptr<Node> root,
+      const std::shared_ptr<GraphTask> &task, GraphRoot root,
       InputBuffer &&buffer) override {
     return get_base_engine().execute_with_graph_task(task, std::move(root), std::move(buffer));
   }

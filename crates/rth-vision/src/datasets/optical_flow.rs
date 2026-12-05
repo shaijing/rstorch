@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use image::DynamicImage;
 use rth::{Result, Tensor};
 
-use super::data::{invalid_index, Dataset};
+use super::data::{Dataset, invalid_index};
 use super::geometry_files::{
     check_spatial, decode_rgb, directories, files, format_error, pfm, require_samples,
     required_file,

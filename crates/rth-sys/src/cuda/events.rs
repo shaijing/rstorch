@@ -18,7 +18,7 @@ unsafe extern "C" {
     pub fn at_cuda_event_elapsed(start: *mut C_event, end: *mut C_event) -> f64;
 }
 
-use super::streams::{checked, StreamHandle};
+use super::streams::{StreamHandle, checked};
 
 /// An owned CUDA event.
 pub struct EventHandle(*mut C_event);

@@ -1,7 +1,7 @@
 //! Activation layers.
 
 use super::Module;
-use crate::{nn::Path, Tensor};
+use crate::{Tensor, nn::Path};
 use std::borrow::Borrow;
 
 #[derive(Debug, Default, Clone, Copy)]

@@ -1,16 +1,12 @@
 use super::{
-    f, to_image, DynamicImage, Result, Rgb, RngCore, Tensor, ToDtype, ToPilImage, Transform,
+    DynamicImage, Result, Rgb, RngCore, Tensor, ToDtype, ToPilImage, Transform, f, to_image,
 };
 use crate::tv_tensors::{BoundingBoxes, Image, KeyPoints, Mask, Video};
 
 /// Converts a decoded image directly to a typed CHW image tensor.
 pub fn to_typed_image(img: &(impl f::PillowSource + ?Sized)) -> Result<Image> {
     let tensor = to_image(img)?;
-    if img.is_unsigned_16bit() {
-        Image::from_unsigned16(tensor)
-    } else {
-        Image::new(tensor)
-    }
+    if img.is_unsigned_16bit() { Image::from_unsigned16(tensor) } else { Image::new(tensor) }
 }
 
 /// Wraps decoded images or tensors with image metadata.

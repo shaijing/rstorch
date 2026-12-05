@@ -1,6 +1,6 @@
 use rth::{Kind, Result, Tensor};
 
-use super::{invalid, select_rows, BoundingBoxes, Image, KeyPoints, Mask};
+use super::{BoundingBoxes, Image, KeyPoints, Mask, invalid, select_rows};
 
 /// An image and its spatial annotations.
 ///

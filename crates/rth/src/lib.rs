@@ -40,7 +40,7 @@ mod tensor;
 
 pub use accelerator::{Accelerator, AcceleratorStream};
 pub use amp::autocast;
-pub use autograd::{no_grad, no_grad_guard, with_grad, NoGradGuard};
+pub use autograd::{NoGradGuard, no_grad, no_grad_guard, with_grad};
 pub use cuda::{Cuda, CudaEvent, CudaStream};
 pub use device::Device;
 pub use error::RthError;
@@ -51,11 +51,11 @@ pub use memory_format::MemoryFormat;
 pub use random::Generator;
 pub use scalar::Scalar;
 pub use storage::Storage;
-pub use tensor::{display, index, IndexOp, NewAxis, Reduction, Shape, Tensor, TensorIndexer};
+pub use tensor::{IndexOp, NewAxis, Reduction, Shape, Tensor, TensorIndexer, display, index};
 pub use utils::data;
 pub use utils::{
-    get_num_interop_threads, get_num_threads, manual_seed, set_num_interop_threads,
-    set_num_threads, try_set_num_interop_threads, try_set_num_threads, QEngine,
+    QEngine, get_num_interop_threads, get_num_threads, manual_seed, set_num_interop_threads,
+    set_num_threads, try_set_num_interop_threads, try_set_num_threads,
 };
 
 pub type Result<T> = std::result::Result<T, RthError>;

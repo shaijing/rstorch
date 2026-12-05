@@ -2,8 +2,8 @@ use rth::nn::{self, ModuleT};
 use rth::optim::lr_scheduler::{
     Annealing, CyclicMode, LrScheduler, MomentumBounds, OneCycleConfig, Schedule,
 };
-use rth::optim::swa_utils::{swa_lr, update_bn, AveragedModel, Averaging};
-use rth::optim::{sgd, Adam, OptimizerConfig, ParameterGroups, Sgd};
+use rth::optim::swa_utils::{AveragedModel, Averaging, swa_lr, update_bn};
+use rth::optim::{Adam, OptimizerConfig, ParameterGroups, Sgd, sgd};
 use rth::{Device, Result, RthError, Tensor};
 use std::collections::BTreeMap;
 

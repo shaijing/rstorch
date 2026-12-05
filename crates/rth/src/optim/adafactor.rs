@@ -2,7 +2,7 @@
 
 use crate::{Kind, Result, Tensor};
 
-use super::adaptive::{ensure, gradient, nonnegative, zeros, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, ensure, gradient, nonnegative, zeros};
 
 /// Configuration for the Adafactor optimizer.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]
@@ -76,7 +76,7 @@ impl Algorithm for Adafactor {
                 kind => {
                     return Err(super::optimizer::error(format!(
                         "unsupported Adafactor dtype {kind:?}"
-                    )))
+                    )));
                 }
             },
         };

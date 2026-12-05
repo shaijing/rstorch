@@ -1,4 +1,4 @@
-use rth::{nn, nn::ModuleT, no_grad, Device, Kind, Tensor};
+use rth::{Device, Kind, Tensor, nn, nn::ModuleT, no_grad};
 use rth_vision::{
     models::{detection as det, segmentation as seg},
     tv_tensors::{BoundingBoxes, BoxFormat, Image, KeyPoints, Mask, Sample},

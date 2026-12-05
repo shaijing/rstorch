@@ -5,7 +5,7 @@ use std::path::{Path, PathBuf};
 use rth::{Result, Tensor};
 use serde_json::Value;
 
-use super::{detection::voc_paths, entries, invalid, ImageTargets};
+use super::{ImageTargets, detection::voc_paths, entries, invalid};
 use crate::io::image;
 
 /// Opens PASCAL VOC segmentation. Masks are HW integer tensors containing the

@@ -3,7 +3,7 @@
 use image::DynamicImage;
 use rth::Result;
 
-use super::{center_offset, crop_axis, invalid, InterpolationMode, Size};
+use super::{InterpolationMode, Size, center_offset, crop_axis, invalid};
 mod color;
 mod warp;
 pub use color::*;
@@ -281,18 +281,14 @@ fn coefficients(input: usize, output: usize, mode: InterpolationMode) -> Vec<(us
 }
 
 fn filter(mode: InterpolationMode, x: f64) -> f64 {
-    use std::f64::consts::PI;
     use InterpolationMode::*;
+    use std::f64::consts::PI;
     if mode == Box {
         return f64::from(x > -0.5 && x <= 0.5);
     }
     let x = x.abs();
     let sinc = |x: f64| {
-        if x == 0.0 {
-            1.0
-        } else {
-            (x * PI).sin() / (x * PI)
-        }
+        if x == 0.0 { 1.0 } else { (x * PI).sin() / (x * PI) }
     };
     match mode {
         Hamming if x < 1.0 => sinc(x) * (f64::from(0.54f32) + f64::from(0.46f32) * (x * PI).cos()),
@@ -310,7 +306,7 @@ pub fn pad(
     padding: [i64; 4],
     mode: super::PaddingMode,
 ) -> Result<DynamicImage> {
-    use super::{padding_axis, PaddingMode::*};
+    use super::{PaddingMode::*, padding_axis};
     if !byte_image(img) {
         let input = super::pil_to_tensor(img)?;
         return restore_tensor(img, &super::pad(&input, padding, mode)?);
@@ -360,7 +356,7 @@ pub fn pad(
 }
 
 fn restore_tensor(original: &DynamicImage, tensor: &rth::Tensor) -> Result<DynamicImage> {
-    use crate::transforms::functional::{to_pil_image, PilImageMode};
+    use crate::transforms::functional::{PilImageMode, to_pil_image};
     let mode = match original {
         DynamicImage::ImageRgb32F(_) => Some(PilImageMode::Rgb32F),
         DynamicImage::ImageRgba32F(_) => Some(PilImageMode::Rgba32F),

@@ -36,11 +36,11 @@ pub use component::{
 };
 
 use crate::{
+    Device, Kind, Result, RthError, Tensor,
     nn::VarStore,
     optim::{OptimizerState, ParameterGroups},
-    Device, Kind, Result, RthError, Tensor,
 };
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     any::type_name,
     collections::BTreeMap,

@@ -134,11 +134,7 @@ fn parse_type(ty: &str) -> ParseResult<(SchemaType<'_>, Option<Alias<'_>>)> {
 
 impl<'a> Alias<'a> {
     pub(crate) fn post_call_labels(&self) -> &[&'a str] {
-        if self.after.is_empty() {
-            &self.before
-        } else {
-            &self.after
-        }
+        if self.after.is_empty() { &self.before } else { &self.after }
     }
 
     pub(crate) fn parse(annotation: &'a str) -> ParseResult<Self> {

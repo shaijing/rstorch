@@ -9,12 +9,12 @@
 use anyhow::Result;
 use rth::nn::{FuncT, ModuleT, SequentialT};
 use rth::optim::{
-    lr_scheduler::{LrScheduler, Schedule},
     OptimizerConfig, Sgd,
+    lr_scheduler::{LrScheduler, Schedule},
 };
-use rth::{nn, Device, Tensor};
+use rth::{Device, Tensor, nn};
 use rth_vision::transforms::v2::{
-    compose, PaddingMode, RandomCrop, RandomErasing, RandomHorizontalFlip, Transform,
+    PaddingMode, RandomCrop, RandomErasing, RandomHorizontalFlip, Transform, compose,
 };
 
 fn conv_bn(vs: &nn::Path, c_in: i64, c_out: i64) -> SequentialT {

@@ -1,14 +1,14 @@
 use std::sync::Mutex;
 
 use rth::{
-    nn::{self, Module, ModuleT},
     Cuda, Device, Kind, Reduction, Result, Tensor,
+    nn::{self, Module, ModuleT},
 };
 use rth_vision::ops::{
-    drop_block2d, drop_block2d_, drop_block3d, sigmoid_focal_loss, stochastic_depth,
     Conv2dNormActivation, Conv3dNormActivation, ConvNormActivationConfig, DropBlock2d, DropBlock3d,
     FrozenBatchNorm2d, Mlp, MlpConfig, Permute, SqueezeExcitation, StochasticDepth,
-    StochasticDepthMode,
+    StochasticDepthMode, drop_block2d, drop_block2d_, drop_block3d, sigmoid_focal_loss,
+    stochastic_depth,
 };
 
 // Keep seeded CPU fixtures independent of parameter initialization in this binary.

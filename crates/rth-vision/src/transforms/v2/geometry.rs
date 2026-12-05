@@ -2,7 +2,7 @@ use image::DynamicImage;
 use rand::RngCore;
 use rth::{Result, Tensor};
 
-use crate::transforms::{functional as f, InterpolationMode, Size, Transform};
+use crate::transforms::{InterpolationMode, Size, Transform, functional as f};
 
 /// Resizes an image with v2 interpolation, including antialiased Lanczos.
 pub fn resize(

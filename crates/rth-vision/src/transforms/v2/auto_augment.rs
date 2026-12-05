@@ -5,7 +5,7 @@ use rand::{Rng, RngCore};
 use rth::{Kind, Result, Tensor};
 
 use super::augmentation::{alpha_positive, dirichlet, tensor_media_transform};
-use crate::transforms::{functional as f, ImageClone, InterpolationMode, Transform};
+use crate::transforms::{ImageClone, InterpolationMode, Transform, functional as f};
 
 /// The three published AutoAugment policies available in torchvision.
 #[derive(Debug, Default, Clone, Copy)]
@@ -243,7 +243,7 @@ policy_backend!(
             _ => {
                 return Err(f::invalid(
                     "automatic augmentation requires an 8-bit grayscale or RGB image",
-                ))
+                ));
             }
         };
         Ok([channels, i64::from(img.height()), i64::from(img.width())])

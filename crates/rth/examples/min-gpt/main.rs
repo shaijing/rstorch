@@ -8,7 +8,7 @@ use anyhow::Result;
 use clap::Parser;
 use rth::data::TextData;
 use rth::nn::{ModuleT, OptimizerConfig};
-use rth::{nn, Device, IndexOp, Kind, Tensor};
+use rth::{Device, IndexOp, Kind, Tensor, nn};
 
 const LEARNING_RATE: f64 = 0.0003;
 const BLOCK_SIZE: i64 = 128;

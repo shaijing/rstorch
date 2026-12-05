@@ -3,7 +3,7 @@
 use crate::{Result, Tensor};
 
 use super::adaptive::{
-    ensure, gradient, moving_square, nonnegative, zeros, Algorithm, ParameterState,
+    Algorithm, ParameterState, ensure, gradient, moving_square, nonnegative, zeros,
 };
 
 /// Configuration for the Adadelta optimizer.

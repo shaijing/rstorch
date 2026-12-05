@@ -22,7 +22,9 @@ fn version_check(version: &str, expected_version: &str) -> Result<()> {
     }
     let version = version.trim().split('+').next().unwrap_or_default();
     if version != expected_version {
-        anyhow::bail!("expected PyTorch {expected_version}, got {version}, this check can be bypassed by setting the LIBTORCH_BYPASS_VERSION_CHECK environment variable")
+        anyhow::bail!(
+            "expected PyTorch {expected_version}, got {version}, this check can be bypassed by setting the LIBTORCH_BYPASS_VERSION_CHECK environment variable"
+        )
     }
     Ok(())
 }

@@ -16,9 +16,9 @@
 //! # }
 //! ```
 
-use crate::{utils::path_to_cstring, RthError};
+use crate::{RthError, utils::path_to_cstring};
 use rth_sys::profiler as sys;
-use std::ffi::{c_void, CString};
+use std::ffi::{CString, c_void};
 use std::fs;
 use std::io;
 use std::marker::PhantomData;

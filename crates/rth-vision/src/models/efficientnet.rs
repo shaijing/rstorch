@@ -1,6 +1,6 @@
 //! EfficientNet implementation.
-use rth::nn::{self, ConvConfig, Module, ModuleT};
 use rth::Tensor;
+use rth::nn::{self, ConvConfig, Module, ModuleT};
 
 const BATCH_NORM_MOMENTUM: f64 = 0.99;
 const BATCH_NORM_EPSILON: f64 = 1e-3;
@@ -20,11 +20,7 @@ pub struct MBConvConfig {
 fn make_divisible(v: f64, divisor: i64) -> i64 {
     let min_value = divisor;
     let new_v = i64::max(min_value, (v + divisor as f64 * 0.5) as i64 / divisor * divisor);
-    if (new_v as f64) < 0.9 * v {
-        new_v + divisor
-    } else {
-        new_v
-    }
+    if (new_v as f64) < 0.9 * v { new_v + divisor } else { new_v }
 }
 
 fn bneck_confs(width_mult: f64, depth_mult: f64) -> Vec<MBConvConfig> {
@@ -142,11 +138,7 @@ impl ConvNormActivation {
 impl ModuleT for ConvNormActivation {
     fn forward_t(&self, xs: &Tensor, t: bool) -> Tensor {
         let xs = xs.apply(&self.conv2d).apply_t(&self.bn2d, t);
-        if self.activation {
-            swish(&xs)
-        } else {
-            xs
-        }
+        if self.activation { swish(&xs) } else { xs }
     }
 }
 
@@ -215,11 +207,7 @@ impl ModuleT for MBConv {
             .apply_t(&self.depthwise_cna, t)
             .apply_t(&self.squeeze_excitation, t)
             .apply_t(&self.project_cna, t);
-        if use_res_connect {
-            ys + xs
-        } else {
-            ys
-        }
+        if use_res_connect { ys + xs } else { ys }
     }
 }
 
@@ -353,11 +341,7 @@ fn torchvision_conv(
         },
     );
     let seq = nn::seq_t().add(conv).add(nn::batch_norm2d(p / 1, out, norm));
-    if activate {
-        seq.add_fn(Tensor::silu)
-    } else {
-        seq
-    }
+    if activate { seq.add_fn(Tensor::silu) } else { seq }
 }
 
 fn torchvision_block(
@@ -392,11 +376,7 @@ fn torchvision_block(
     let depth = StochasticDepth::new(drop, StochasticDepthMode::Row).unwrap();
     nn::func_t(move |x, train| {
         let y = x.apply_t(&layers, train);
-        if stride == 1 && input == out {
-            x + depth.forward_t(&y, train)
-        } else {
-            y
-        }
+        if stride == 1 && input == out { x + depth.forward_t(&y, train) } else { y }
     })
 }
 

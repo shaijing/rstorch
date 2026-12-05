@@ -2,7 +2,7 @@
 
 use crate::ops::{StochasticDepth, StochasticDepthMode};
 use rth::nn::{Init, ModuleT};
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 fn spatial_norm(p: nn::Path<'_>, channels: i64) -> impl ModuleT + use<> {
     let norm =

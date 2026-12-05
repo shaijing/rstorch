@@ -1,9 +1,9 @@
 //! Multiscale video vision transformers.
 
-use crate::ops::{stochastic_depth, StochasticDepthMode};
+use crate::ops::{StochasticDepthMode, stochastic_depth};
 use rth::{
-    nn::{self, Module, ModuleT},
     Kind, Tensor,
+    nn::{self, Module, ModuleT},
 };
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]

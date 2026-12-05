@@ -1,7 +1,7 @@
 use crate::ops::FrozenBatchNorm2d;
 use rth::{
-    nn::{self, ModuleT},
     Result, Tensor,
+    nn::{self, ModuleT},
 };
 
 fn conv(

@@ -1,9 +1,9 @@
 use super::callback::{clone_tensor, error, receive_tensor, release, run_callback};
 use crate::{Result, Tensor};
 use libc::c_void;
+use rth_sys::CTensor;
 use std::ptr;
 use std::sync::Mutex;
-use rth_sys::CTensor;
 
 /// A Rust-defined differentiable operation executed by LibTorch.
 ///
@@ -191,11 +191,7 @@ unsafe extern "C" fn backward<F: AutogradFunction>(
 }
 
 unsafe fn callback_inputs<'a>(inputs: *const *mut CTensor, count: usize) -> &'a [*mut CTensor] {
-    if count == 0 {
-        &[]
-    } else {
-        unsafe { std::slice::from_raw_parts(inputs, count) }
-    }
+    if count == 0 { &[] } else { unsafe { std::slice::from_raw_parts(inputs, count) } }
 }
 
 fn pointers(tensors: &[Tensor]) -> Vec<*mut CTensor> {

@@ -1,4 +1,4 @@
-use rth::nn::{self, utils as u, Module, ModuleT};
+use rth::nn::{self, Module, ModuleT, utils as u};
 use rth::{Device, Kind, Result, Tensor};
 
 const CPU: (Kind, Device) = (Kind::Float, Device::Cpu);
@@ -23,12 +23,14 @@ fn gradient_clipping_supports_norm_types_and_reuses_norms() -> Result<()> {
 
     let y = Tensor::from(1.0f32).set_requires_grad(true);
     (&y * f64::INFINITY).f_backward()?;
-    assert!(u::clip_grad_norm(
-        &[&y],
-        1.0,
-        u::ClipGradNormOptions { error_if_nonfinite: true, ..Default::default() }
-    )
-    .is_err());
+    assert!(
+        u::clip_grad_norm(
+            &[&y],
+            1.0,
+            u::ClipGradNormOptions { error_if_nonfinite: true, ..Default::default() }
+        )
+        .is_err()
+    );
     assert!(y.grad().double_value(&[]).is_infinite());
 
     let weight = Tensor::ones([3, 1], CPU).set_requires_grad(true);

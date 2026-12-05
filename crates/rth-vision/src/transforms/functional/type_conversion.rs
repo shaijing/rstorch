@@ -65,11 +65,7 @@ pub fn pil_to_tensor(img: &(impl PillowSource + ?Sized)) -> Result<Tensor> {
 /// and unsigned 16-bit samples remain lossless Int32.
 pub fn to_tensor(img: &(impl PillowSource + ?Sized)) -> Result<Tensor> {
     let tensor = pil_to_tensor(img)?.f_contiguous()?;
-    if tensor.f_kind()? == Kind::Uint8 {
-        to_dtype(&tensor, Kind::Float, true)
-    } else {
-        Ok(tensor)
-    }
+    if tensor.f_kind()? == Kind::Uint8 { to_dtype(&tensor, Kind::Float, true) } else { Ok(tensor) }
 }
 
 /// Converts a decoded image to contiguous CHW with optional dtype scaling.
@@ -110,8 +106,8 @@ pub enum PilImageMode {
 /// Int16 values retain their original 16 bits. A nonnegative Int32 tensor
 /// can represent unsigned 16-bit samples without wrapping.
 pub fn to_pil_image(img: &Tensor, mode: Option<PilImageMode>) -> Result<image::DynamicImage> {
-    use image::DynamicImage;
     use PilImageMode::*;
+    use image::DynamicImage;
     let (channels, width, height, pixels) = tensor_pixels(img)?;
     let kind = img.f_kind()?;
     let mode = mode.unwrap_or_else(|| {

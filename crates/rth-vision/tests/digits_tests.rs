@@ -1,14 +1,14 @@
 use std::fs::{self, File};
 use std::io::Write;
 
-use flate2::{write::GzEncoder, Compression};
+use flate2::{Compression, write::GzEncoder};
 use rth::{Kind, Result};
 use rth_vision::datasets::{
-    data::{collate_vec, DataLoader, Dataset, DatasetExt},
+    data::{DataLoader, Dataset, DatasetExt, collate_vec},
     digits::{DigitDataset, EmnistSubset, MnistVariant, Omniglot, QmnistSubset, Split},
     fake_data::FakeData,
     mnist,
-    resources::{check_integrity, extract_archive, Checksum},
+    resources::{Checksum, check_integrity, extract_archive},
 };
 
 fn write_idx(path: &std::path::Path, magic: u32, shape: &[u32], values: &[u8]) -> Result<()> {

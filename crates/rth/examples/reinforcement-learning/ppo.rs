@@ -8,7 +8,7 @@
 */
 use super::vec_gym_env::VecGymEnv;
 use rth::kind::{FLOAT_CPU, INT64_CPU};
-use rth::{nn, nn::OptimizerConfig, Kind, Tensor};
+use rth::{Kind, Tensor, nn, nn::OptimizerConfig};
 
 const ENV_NAME: &str = "SpaceInvadersNoFrameskip-v4";
 const NPROCS: i64 = 8;

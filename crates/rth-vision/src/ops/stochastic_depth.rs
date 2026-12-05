@@ -1,6 +1,6 @@
 //! Stochastic depth for residual branches.
 
-use rth::{nn::ModuleT, Result, Tensor};
+use rth::{Result, Tensor, nn::ModuleT};
 
 use super::{check_probability, invalid};
 
@@ -35,11 +35,7 @@ pub fn stochastic_depth(
     let survival = 1.0 - p;
     let mut noise = Tensor::f_empty(shape, (input.f_kind()?, input.device()))?;
     let noise = noise.f_bernoulli_float_(survival)?;
-    if survival == 0.0 {
-        input.f_mul(&noise)
-    } else {
-        input.f_mul(&noise.f_div_scalar(survival)?)
-    }
+    if survival == 0.0 { input.f_mul(&noise) } else { input.f_mul(&noise.f_div_scalar(survival)?) }
 }
 
 #[derive(Clone, Copy, Debug)]

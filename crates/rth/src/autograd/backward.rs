@@ -1,7 +1,7 @@
 use crate::{RthError, Tensor};
 use libc::c_int;
-use std::borrow::Borrow;
 use rth_sys::{at_backward, at_run_backward};
+use std::borrow::Borrow;
 
 impl Tensor {
     /// Clears the attached gradient, leaving it undefined until the next backward pass.

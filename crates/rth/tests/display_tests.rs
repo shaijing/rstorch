@@ -1,4 +1,4 @@
-use rth::{kind, Tensor};
+use rth::{Tensor, kind};
 
 #[test]
 fn display_scalar() {

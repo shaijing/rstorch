@@ -1,11 +1,11 @@
 //! Helper functions for ImageNet like datasets.
 use super::folder::{
-    class_directories, collect_files, has_extension, FolderSample, ImageFolder, IMAGE_EXTENSIONS,
+    FolderSample, IMAGE_EXTENSIONS, ImageFolder, class_directories, collect_files, has_extension,
 };
 pub use super::imagenet_archives::prepare_archives;
 use super::vision::Dataset;
 use crate::io::image;
-use rth::{kind, Device, Kind, RthError, Tensor};
+use rth::{Device, Kind, RthError, Tensor, kind};
 use std::io;
 use std::path::Path;
 use std::sync::Mutex;

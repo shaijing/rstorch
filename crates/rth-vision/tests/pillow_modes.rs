@@ -66,7 +66,7 @@ fn hsv_and_cmyk_samples_round_trip_in_pillow_channel_order() -> rth::Result<()> 
 
 #[test]
 fn tiff_preserves_signed_float_and_cmyk_samples() -> anyhow::Result<()> {
-    use tiff::encoder::{colortype, TiffEncoder};
+    use tiff::encoder::{TiffEncoder, colortype};
 
     let signed = [i32::MIN, -100, 0, 65535, i32::MAX];
     let floats = [-12.5f32, 0., 0.125, 10., 5000.];

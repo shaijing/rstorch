@@ -1,4 +1,4 @@
-use rth::amp::{autocast_with, AutocastOptions, GradScaler, GradScalerConfig, ScaledOptimizer};
+use rth::amp::{AutocastOptions, GradScaler, GradScalerConfig, ScaledOptimizer, autocast_with};
 use rth::optim::{Optimizer, Sgd};
 use rth::{Device, Kind, Result, Tensor};
 

@@ -6,9 +6,22 @@
 #include <ATen/functorch/TensorWrapper.h>
 #include <c10/core/GradMode.h>
 #include <torch/csrc/autograd/autograd.h>
+#include <torch/version.h>
 
 using namespace at::functorch;
 namespace functional = at::functionalization::impl;
+
+namespace {
+int64_t push_autograd_layer(TransformType type, std::optional<bool> grad_mode,
+                            std::optional<bool> fw_grad_mode) {
+#if TORCH_VERSION_MAJOR == 2 && TORCH_VERSION_MINOR < 12
+  return initAndPushDynamicLayer(type, std::nullopt, std::nullopt, grad_mode, fw_grad_mode);
+#else
+  return initAndPushDynamicLayer(type, std::nullopt, std::nullopt, grad_mode, fw_grad_mode,
+                                 std::nullopt, false);
+#endif
+}
+} // namespace
 
 extern "C" int64_t at_func_push_vmap(int64_t size, int randomness) {
   PROTECT(return initAndPushDynamicLayer(
@@ -18,16 +31,14 @@ extern "C" int64_t at_func_push_vmap(int64_t size, int randomness) {
 }
 
 extern "C" int64_t at_func_push_grad() {
-  PROTECT(return initAndPushDynamicLayer(
-      TransformType::Grad, std::nullopt, std::nullopt,
-      c10::GradMode::is_enabled(), std::nullopt, std::nullopt, false);)
+  PROTECT(return push_autograd_layer(TransformType::Grad, c10::GradMode::is_enabled(),
+                                    std::nullopt);)
   return -1;
 }
 
 extern "C" int64_t at_func_push_jvp() {
-  PROTECT(return initAndPushDynamicLayer(
-      TransformType::Jvp, std::nullopt, std::nullopt, std::nullopt,
-      c10::AutogradState::get_tls_state().get_fw_grad_mode(), std::nullopt, false);)
+  PROTECT(return push_autograd_layer(
+      TransformType::Jvp, std::nullopt, c10::AutogradState::get_tls_state().get_fw_grad_mode());)
   return -1;
 }
 

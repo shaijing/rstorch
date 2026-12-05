@@ -3,7 +3,7 @@ use std::{fs, path::Path, process::Command};
 use image::{ImageBuffer, Luma, Rgb, RgbImage};
 use rth::{Result, Tensor};
 use rth_vision::datasets::{
-    data::{collate_vec, DataLoader, Dataset},
+    data::{DataLoader, Dataset, collate_vec},
     optical_flow::{FlowDataset, RenderPass, Split},
     samplers::{
         DistributedClipSampler, RandomClipSampler, Sampler, SequentialSampler, UniformClipSampler,

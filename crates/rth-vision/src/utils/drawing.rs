@@ -1,7 +1,7 @@
 //! Raster drawing on CHW images.
 
-use ab_glyph::{point, Font, FontRef, PxScale, ScaleFont};
-use font8x8::{UnicodeFonts, BASIC_FONTS};
+use ab_glyph::{Font, FontRef, PxScale, ScaleFont, point};
+use font8x8::{BASIC_FONTS, UnicodeFonts};
 use image::{Rgb, RgbImage};
 use rth::{Device, Kind, Result, Tensor};
 
@@ -127,13 +127,10 @@ pub fn draw_bounding_boxes(
         }
         if let (Some(labels), Some(font)) = (options.labels, &font) {
             let margin = f64::from(options.width) + 1.0;
-            let label_color = label_colors.as_ref().map(|colors| colors[i]).unwrap_or_else(|| {
-                if background_colors.is_some() {
-                    [0; 3]
-                } else {
-                    color
-                }
-            });
+            let label_color = label_colors
+                .as_ref()
+                .map(|colors| colors[i])
+                .unwrap_or_else(|| if background_colors.is_some() { [0; 3] } else { color });
             font.draw(
                 &mut canvas,
                 [pixel(points[0]) + margin, pixel(points[1]) + margin],

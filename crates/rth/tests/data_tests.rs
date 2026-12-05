@@ -1,5 +1,5 @@
+use rth::{IndexOp, Tensor, data};
 use std::io::Write;
-use rth::{data, IndexOp, Tensor};
 
 mod test_utils;
 use test_utils::*;

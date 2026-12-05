@@ -4,7 +4,7 @@
 //   https://github.com/LaurentMazare/tch-rs/releases/download/mw/vgg16.ot
 use anyhow::Result;
 use clap::Parser;
-use rth::{nn, nn::OptimizerConfig, Device, Tensor};
+use rth::{Device, Tensor, nn, nn::OptimizerConfig};
 use rth_vision::{datasets::imagenet, models::vgg};
 
 const STYLE_WEIGHT: f64 = 1e6;

@@ -1,7 +1,7 @@
 //! JIT interface to run model trained/saved using PyTorch Python API.
 use crate::utils::{ptr_to_string, with_native_file};
-use crate::{nn::Path, RthError, Tensor};
 use crate::{Device, Kind};
+use crate::{RthError, Tensor, nn::Path};
 use libc::{c_int, c_void};
 use rth_sys::*;
 use std::borrow::Borrow;

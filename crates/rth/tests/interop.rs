@@ -1,8 +1,8 @@
 use rth::interop::{dlpack::*, operators};
 use rth::{IValue, Kind, Result, RthError, Tensor};
 use std::sync::{
-    atomic::{AtomicUsize, Ordering},
     Arc,
+    atomic::{AtomicUsize, Ordering},
 };
 
 #[test]
@@ -82,9 +82,9 @@ fn foreign_deleter_is_called_once_after_last_alias_or_failed_import() -> Result<
         deleter: Some(release_versioned),
         dl_tensor,
     });
-    assert!(unsafe { VersionedDlpackTensor::from_raw(Box::into_raw(readonly))? }
-        .into_tensor()
-        .is_err());
+    assert!(
+        unsafe { VersionedDlpackTensor::from_raw(Box::into_raw(readonly))? }.into_tensor().is_err()
+    );
     assert_eq!(count.load(Ordering::Relaxed), 3);
     Ok(())
 }
@@ -130,18 +130,24 @@ fn operator_errors_and_panics_cross_the_boundary_as_errors() -> Result<()> {
     let _wrong = unsafe {
         operators::register("rth_interop_test::wrong() -> int", |_| Ok(vec![IValue::Bool(false)]))
     }?;
-    assert!(operators::call("rth_interop_test::error", "", &[])
-        .unwrap_err()
-        .to_string()
-        .contains("callback error"));
-    assert!(operators::call("rth_interop_test::panic", "", &[])
-        .unwrap_err()
-        .to_string()
-        .contains("callback panic"));
-    assert!(operators::call("rth_interop_test::wrong", "", &[])
-        .unwrap_err()
-        .to_string()
-        .contains("incompatible"));
+    assert!(
+        operators::call("rth_interop_test::error", "", &[])
+            .unwrap_err()
+            .to_string()
+            .contains("callback error")
+    );
+    assert!(
+        operators::call("rth_interop_test::panic", "", &[])
+            .unwrap_err()
+            .to_string()
+            .contains("callback panic")
+    );
+    assert!(
+        operators::call("rth_interop_test::wrong", "", &[])
+            .unwrap_err()
+            .to_string()
+            .contains("incompatible")
+    );
     Ok(())
 }
 

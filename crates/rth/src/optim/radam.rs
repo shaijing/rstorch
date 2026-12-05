@@ -2,7 +2,7 @@
 
 use crate::{Result, Tensor};
 
-use super::adaptive::{betas, decay, moving_square, nonnegative, zeros, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, betas, decay, moving_square, nonnegative, zeros};
 
 /// Configuration for the RAdam optimizer.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

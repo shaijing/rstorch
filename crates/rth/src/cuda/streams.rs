@@ -1,7 +1,7 @@
 use super::cuda_index;
 use crate::{Result, RthError};
-use std::ffi::c_void;
 use rth_sys::{EventHandle, StreamHandle};
+use std::ffi::c_void;
 
 /// A handle to a CUDA stream owned by LibTorch.
 pub struct CudaStream {

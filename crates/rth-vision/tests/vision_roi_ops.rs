@@ -1,7 +1,7 @@
 use rth::{Cuda, Device, Kind, Result, Tensor};
 use rth_vision::ops::{
-    ps_roi_align, ps_roi_pool, roi_align, roi_pool, MultiScaleRoIAlign, PSRoIAlign, PSRoIPool,
-    RoIAlign, RoIPool,
+    MultiScaleRoIAlign, PSRoIAlign, PSRoIPool, RoIAlign, RoIPool, ps_roi_align, ps_roi_pool,
+    roi_align, roi_pool,
 };
 
 fn assert_values(output: &Tensor, expected: &[f64], atol: f64) -> Result<()> {

@@ -4,9 +4,9 @@ mod clip_sampler;
 
 pub use clip_sampler::{DistributedClipSampler, RandomClipSampler, UniformClipSampler};
 
+use rand::SeedableRng;
 use rand::rngs::StdRng;
 use rand::seq::SliceRandom;
-use rand::SeedableRng;
 
 /// Produces sample indices for one pass through a dataset.
 ///

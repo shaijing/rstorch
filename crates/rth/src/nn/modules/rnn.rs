@@ -1,5 +1,5 @@
 //! Recurrent Neural Networks
-use crate::{nn::utils::PackedSequence, Result, RthError, Tensor};
+use crate::{Result, RthError, Tensor, nn::utils::PackedSequence};
 use std::borrow::Borrow;
 
 /// Trait for Recurrent Neural Networks.
@@ -640,11 +640,7 @@ fn single_state_cell<'a>(
         weights.bias_ih.as_ref(),
         weights.bias_hh.as_ref(),
     )?;
-    if unbatched {
-        output.f_squeeze_dim(0)
-    } else {
-        Ok(output)
-    }
+    if unbatched { output.f_squeeze_dim(0) } else { Ok(output) }
 }
 
 impl LSTMCell {

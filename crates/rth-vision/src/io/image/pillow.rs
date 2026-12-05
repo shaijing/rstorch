@@ -82,8 +82,8 @@ fn cmyk_jpeg(bytes: &[u8]) -> Result<Option<PillowImage>> {
 }
 
 fn extended_tiff(bytes: &[u8]) -> Result<Option<PillowImage>> {
-    use tiff::decoder::{Decoder, DecodingResult};
     use tiff::ColorType;
+    use tiff::decoder::{Decoder, DecodingResult};
 
     let decode_error = |err| external_error("decode TIFF Pillow mode", err);
     let mut decoder = Decoder::new(Cursor::new(bytes)).map_err(decode_error)?;

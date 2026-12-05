@@ -1,8 +1,8 @@
 use super::anchors::{decode_boxes, encode_boxes, match_boxes, sample_binary};
 use super::transform::Target;
-use super::{invalid, AnchorGenerator, ImageBatch};
+use super::{AnchorGenerator, ImageBatch, invalid};
 use crate::ops::{batched_nms, clip_boxes_to_image, remove_small_boxes};
-use rth::{nn, Kind, Reduction, Result, Tensor};
+use rth::{Kind, Reduction, Result, Tensor, nn};
 
 #[derive(Clone, Debug)]
 pub struct RpnConfig {

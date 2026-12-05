@@ -1,7 +1,7 @@
 //! RegNet X/Y image classifiers.
 
 use rth::nn::ModuleT;
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 fn conv(
     p: nn::Path<'_>,
@@ -35,11 +35,7 @@ fn conv(
             output,
             nn::BatchNormConfig { ws_init: nn::Init::Const(1.0), ..Default::default() },
         ));
-    if activate {
-        layers.add_fn(Tensor::relu)
-    } else {
-        layers
-    }
+    if activate { layers.add_fn(Tensor::relu) } else { layers }
 }
 
 fn block(

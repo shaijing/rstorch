@@ -4,8 +4,8 @@
 mod differentiation;
 mod module_call;
 
-pub use differentiation::{hessian, jacfwd, jacobian, jacrev, jvp, vjp, Vjp};
-pub use module_call::{functional_call, FunctionalCallOptions, NamedTensors};
+pub use differentiation::{Vjp, hessian, jacfwd, jacobian, jacrev, jvp, vjp};
+pub use module_call::{FunctionalCallOptions, NamedTensors, functional_call};
 
 use crate::{Result, RthError, Tensor};
 use rth_sys::func as ffi;

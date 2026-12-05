@@ -1,10 +1,10 @@
 use image::{DynamicImage, GrayImage, RgbImage, RgbaImage};
-use rand::{rngs::StdRng, SeedableRng};
+use rand::{SeedableRng, rngs::StdRng};
 use rth::{Kind, Result, Tensor};
 use rth_vision::transforms::functional as f;
 use rth_vision::transforms::{
-    v2, CenterCrop, Compose, InterpolationMode as Mode, Normalize, PaddingMode,
-    RandomHorizontalFlip, RandomResizedCrop, Resize, Size, ToTensor, Transform, TransformExt,
+    CenterCrop, Compose, InterpolationMode as Mode, Normalize, PaddingMode, RandomHorizontalFlip,
+    RandomResizedCrop, Resize, Size, ToTensor, Transform, TransformExt, v2,
 };
 
 fn bytes(t: &Tensor) -> Result<Vec<u8>> {
@@ -192,8 +192,8 @@ fn image_helpers_decode_and_save_rgb_without_stb() -> Result<()> {
     );
     let path =
         std::env::temp_dir().join(format!("rth-vision-transforms-{}.png", std::process::id()));
-    let saved =
-        rth_vision::io::image::save(&tensor, &path).and_then(|()| rth_vision::io::image::load(&path));
+    let saved = rth_vision::io::image::save(&tensor, &path)
+        .and_then(|()| rth_vision::io::image::load(&path));
     let _ = std::fs::remove_file(&path);
     assert_eq!(bytes(&saved?)?, bytes(&tensor)?);
     assert!(rth_vision::io::image::load_from_memory(b"invalid image").is_err());

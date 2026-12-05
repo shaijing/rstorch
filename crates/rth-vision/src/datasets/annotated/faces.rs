@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use rth::{Result, Tensor};
 
-use super::{checked_path, fields, invalid, invalid_index, number, numbers, ImageTargets};
+use super::{ImageTargets, checked_path, fields, invalid, invalid_index, number, numbers};
 use crate::datasets::data::Dataset;
 use crate::io::image;
 

@@ -4,9 +4,9 @@ use std::path::Path;
 
 use rth::{Result, Tensor};
 
-use super::{invalid, DigitDataset};
+use super::{DigitDataset, invalid};
 use crate::datasets::mat;
-use crate::datasets::resources::{download_url, Checksum};
+use crate::datasets::resources::{Checksum, download_url};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum SvhnSplit {

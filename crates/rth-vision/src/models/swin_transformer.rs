@@ -2,7 +2,7 @@
 
 use crate::ops::{StochasticDepth, StochasticDepthMode};
 use rth::nn::{Init, ModuleT};
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 #[derive(Debug, Clone, Copy)]
 pub struct SwinConfig {

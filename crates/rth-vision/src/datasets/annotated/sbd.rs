@@ -3,7 +3,7 @@ use std::path::{Path, PathBuf};
 
 use rth::{Result, Tensor};
 
-use super::{checked_path, invalid, ImageTargets};
+use super::{ImageTargets, checked_path, invalid};
 use crate::datasets::mat;
 
 /// Opens an extracted Semantic Boundaries Dataset segmentation split. Targets

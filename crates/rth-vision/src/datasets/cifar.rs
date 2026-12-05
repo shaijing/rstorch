@@ -3,7 +3,7 @@
 //! The files can be downloaded from the following page:
 //! <https://www.cs.toronto.edu/~kriz/cifar.html>
 //! Supports the official binary and Python archives.
-use rth::{kind, IndexOp, Kind, Tensor};
+use rth::{IndexOp, Kind, Tensor, kind};
 use std::fs::File;
 use std::io::{self, BufReader, Read, Result};
 use std::path::{Path, PathBuf};

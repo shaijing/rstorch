@@ -6,7 +6,7 @@ use super::adaptive::{ensure, nonnegative};
 use super::optimizer::{error, identity};
 use super::tensor_ops::real_view;
 use super::{OptimizerClosureStep, OptimizerState, ParameterGroups};
-use crate::{nn, with_grad, Kind, Result, Tensor};
+use crate::{Kind, Result, Tensor, nn, with_grad};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, serde::Serialize, serde::Deserialize)]
 pub enum LineSearch {
@@ -463,11 +463,7 @@ fn interpolate(a: &Trial, b: &Trial, min: f64, max: f64) -> f64 {
     let d = a.slope + b.slope - 3.0 * (a.loss - b.loss) / (a.step - b.step);
     let root = (d * d - a.slope * b.slope).sqrt();
     let step = b.step - (b.step - a.step) * (b.slope + root - d) / (b.slope - a.slope + 2.0 * root);
-    if step.is_finite() {
-        step.clamp(min, max)
-    } else {
-        (min + max) * 0.5
-    }
+    if step.is_finite() { step.clamp(min, max) } else { (min + max) * 0.5 }
 }
 
 fn strong_wolfe(

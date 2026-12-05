@@ -1,6 +1,6 @@
 use rth::func::{
-    functional_call, functionalize, hessian, jacfwd, jacrev, jvp, vjp, vmap, FunctionalCallOptions,
-    Functionalize, NamedTensors, Randomness,
+    FunctionalCallOptions, Functionalize, NamedTensors, Randomness, functional_call, functionalize,
+    hessian, jacfwd, jacrev, jvp, vjp, vmap,
 };
 use rth::{Kind, Result, Tensor};
 

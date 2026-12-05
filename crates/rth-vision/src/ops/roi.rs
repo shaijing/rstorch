@@ -328,11 +328,7 @@ fn pool(
         let w_limit = w - i64::from(position_sensitive);
         let window = |position: i64, start: f64, step: f64, limit: i64| {
             let precision = |value: f64| {
-                if kind == Kind::Double {
-                    value
-                } else {
-                    value as f32 as f64
-                }
+                if kind == Kind::Double { value } else { value as f32 as f64 }
             };
             let step = precision(step);
             let lo = (start + precision(position as f64 * step).floor()) as i64;

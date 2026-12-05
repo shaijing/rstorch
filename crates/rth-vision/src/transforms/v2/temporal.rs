@@ -1,7 +1,7 @@
 use rand::RngCore;
 use rth::{Result, Tensor};
 
-use crate::transforms::{functional as f, Transform};
+use crate::transforms::{Transform, functional as f};
 
 /// Selects evenly spaced temporal indices from `[..., T, C, H, W]`.
 /// Repeats frames if the requested sample count exceeds the input length.

@@ -1,6 +1,6 @@
 use crate::{
-    nn::{BatchNorm, Conv, Linear},
     Result, RthError, Tensor,
+    nn::{BatchNorm, Conv, Linear},
 };
 
 /// Frozen statistics and optional affine parameters of batch normalization.

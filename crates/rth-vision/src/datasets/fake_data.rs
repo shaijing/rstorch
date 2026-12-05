@@ -4,7 +4,7 @@ use std::io;
 
 use rth::{Device, Generator, Kind, Result, Tensor};
 
-use super::data::{invalid_index, Dataset};
+use super::data::{Dataset, invalid_index};
 
 /// An indexed set of random CHW byte images and class labels.
 ///

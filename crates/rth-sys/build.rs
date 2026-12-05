@@ -1,6 +1,6 @@
-use cc::compile_commands::{json_compilation_database, CompileCommandCollector};
-use rth_gen::{build_release, LibTorchInstallation};
-use rth_sys_build::{cpp_build, has_library, link, Builder};
+use cc::compile_commands::{CompileCommandCollector, json_compilation_database};
+use rth_gen::{LibTorchInstallation, build_release};
+use rth_sys_build::{Builder, cpp_build, has_library, link};
 use std::{
     env, fs,
     path::{Path, PathBuf},
@@ -218,6 +218,8 @@ fn cuda_headers(installation: &LibTorchInstallation) -> std::io::Result<Option<V
             return Ok(Some(paths));
         }
     }
-    println!("cargo:warning=CUDA headers unavailable; graph, allocator statistics and device properties are disabled");
+    println!(
+        "cargo:warning=CUDA headers unavailable; graph, allocator statistics and device properties are disabled"
+    );
     Ok(None)
 }

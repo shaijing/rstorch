@@ -14,15 +14,15 @@ pub use auxiliary::{
     maskrcnn_resnet50_fpn_with_config,
 };
 pub use dense::{
-    fcos_resnet50_fpn, retinanet_resnet50_fpn, DenseArchitecture, DenseConfig, DenseDetector,
-    DenseLosses,
+    DenseArchitecture, DenseConfig, DenseDetector, DenseLosses, fcos_resnet50_fpn,
+    retinanet_resnet50_fpn,
 };
 pub use faster_rcnn::{
-    fasterrcnn_resnet50_fpn, Detection, DetectionLosses, FasterRcnn, FasterRcnnConfig,
+    Detection, DetectionLosses, FasterRcnn, FasterRcnnConfig, fasterrcnn_resnet50_fpn,
 };
 pub use rpn::RpnConfig;
 pub use ssd::{
-    ssd300_vgg16, ssdlite320_mobilenet_v3_large, Ssd, SsdArchitecture, SsdConfig, SsdLosses,
+    Ssd, SsdArchitecture, SsdConfig, SsdLosses, ssd300_vgg16, ssdlite320_mobilenet_v3_large,
 };
 pub use transform::{DetectionTransform, ImageBatch};
 

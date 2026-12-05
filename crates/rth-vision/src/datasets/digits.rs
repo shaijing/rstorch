@@ -8,7 +8,7 @@ use rth::{Result, Tensor};
 
 use super::data::{Dataset, TensorDataset};
 use super::resources::{
-    download_and_extract_archive, download_url, extract_archive, open_data, Checksum,
+    Checksum, download_and_extract_archive, download_url, extract_archive, open_data,
 };
 
 mod svhn;
@@ -95,8 +95,16 @@ impl DigitDataset {
         let (directory, mirrors, checksums): (&str, &[&str], [&str; 4]) = match variant {
             MnistVariant::Mnist => (
                 "MNIST",
-                &["https://ossci-datasets.s3.amazonaws.com/mnist/", "https://storage.googleapis.com/cvdf-datasets/mnist/"],
-                ["f68b3c2dcbeaaa9fbdd348bbdeb94873", "d53e105ee54ea40749a09fcbcd1e9432", "9fb629c4189551a2d022fa330f9573f3", "ec29112dd5afa0611ce80d1b7f02629c"],
+                &[
+                    "https://ossci-datasets.s3.amazonaws.com/mnist/",
+                    "https://storage.googleapis.com/cvdf-datasets/mnist/",
+                ],
+                [
+                    "f68b3c2dcbeaaa9fbdd348bbdeb94873",
+                    "d53e105ee54ea40749a09fcbcd1e9432",
+                    "9fb629c4189551a2d022fa330f9573f3",
+                    "ec29112dd5afa0611ce80d1b7f02629c",
+                ],
             ),
             MnistVariant::Fashion => (
                 "FashionMNIST",
@@ -104,7 +112,12 @@ impl DigitDataset {
                     "https://raw.githubusercontent.com/zalandoresearch/fashion-mnist/master/data/fashion/",
                     "http://fashion-mnist.s3-website.eu-central-1.amazonaws.com/",
                 ],
-                ["8d4fb7e6c68d591d4c3dfef9ec88bf0d", "25c81989df183df01b3e8a0aad5dffbe", "bef4ecab320f06d8554ea6380940ec79", "bb300cfdad3c16e7a12a480ee83cd310"],
+                [
+                    "8d4fb7e6c68d591d4c3dfef9ec88bf0d",
+                    "25c81989df183df01b3e8a0aad5dffbe",
+                    "bef4ecab320f06d8554ea6380940ec79",
+                    "bb300cfdad3c16e7a12a480ee83cd310",
+                ],
             ),
             MnistVariant::Kuzushiji => (
                 "KMNIST",
@@ -112,7 +125,12 @@ impl DigitDataset {
                     "https://codh.rois.ac.jp/kmnist/dataset/kmnist/",
                     "http://codh.rois.ac.jp/kmnist/dataset/kmnist/",
                 ],
-                ["bdb82020997e1d708af4cf47b453dcf7", "e144d726b3acfaa3e44228e80efcd344", "5c965bf0a639b31b8f53240b1b52f4d7", "7320c461ea6c1c855c0b718fb2a4b134"],
+                [
+                    "bdb82020997e1d708af4cf47b453dcf7",
+                    "e144d726b3acfaa3e44228e80efcd344",
+                    "5c965bf0a639b31b8f53240b1b52f4d7",
+                    "7320c461ea6c1c855c0b718fb2a4b134",
+                ],
             ),
         };
         let prefix = split.choose("train", "t10k");
@@ -207,7 +225,9 @@ impl DigitDataset {
             if download && locate_idx(&[&raw, root], name).is_none() {
                 let archive = format!("{name}.{extension}");
                 download_url(
-                    &format!("https://raw.githubusercontent.com/facebookresearch/qmnist/master/{archive}"),
+                    &format!(
+                        "https://raw.githubusercontent.com/facebookresearch/qmnist/master/{archive}"
+                    ),
                     raw.join(&archive),
                     Some(Checksum::Md5(checksum)),
                 )?;
@@ -448,7 +468,9 @@ impl Omniglot {
         if !path.is_dir() && download {
             let archive = basedir.join(format!("{folder}.zip"));
             download_url(
-                &format!("https://raw.githubusercontent.com/brendenlake/omniglot/master/python/{folder}.zip"),
+                &format!(
+                    "https://raw.githubusercontent.com/brendenlake/omniglot/master/python/{folder}.zip"
+                ),
                 &archive,
                 Some(Checksum::Md5(checksum)),
             )?;

@@ -1,6 +1,6 @@
 //! Eager calibration, quantization-aware training and CPU quantized linear inference.
 
-use crate::{nn::Linear, Device, Kind, Result, RthError, Tensor};
+use crate::{Device, Kind, Result, RthError, Tensor, nn::Linear};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum QuantizedDType {
@@ -333,7 +333,9 @@ pub fn prepare_linear(
         || !matches!(config.weight.scheme.axis(), None | Some(0) | Some(-2))
         || config.output.range.is_some_and(|range| range != (0, 255))
     {
-        return Err(error("quantized linear requires per-tensor U8 activations with full output range and I8 weights, per-tensor or per-output-channel"));
+        return Err(error(
+            "quantized linear requires per-tensor U8 activations with full output range and I8 weights, per-tensor or per-output-channel",
+        ));
     }
     let make = |config| -> Result<_> {
         let mut quantizer = FakeQuantizer::new(config)?;

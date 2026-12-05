@@ -1,9 +1,9 @@
 //! Adaptive softmax for large output vocabularies.
 
-use super::{linear, Linear, LinearConfig, Module};
+use super::{Linear, LinearConfig, Module, linear};
 use crate::{
-    nn::{Init, Path},
     Kind, Result, RthError, Tensor,
+    nn::{Init, Path},
 };
 use std::borrow::Borrow;
 

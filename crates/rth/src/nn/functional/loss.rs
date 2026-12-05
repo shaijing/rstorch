@@ -354,9 +354,5 @@ pub fn linear_cross_entropy(
             options.label_smoothing,
         )?
     };
-    if unbatched && options.reduction == Reduction::None {
-        loss.f_squeeze_dim(0)
-    } else {
-        Ok(loss)
-    }
+    if unbatched && options.reduction == Reduction::None { loss.f_squeeze_dim(0) } else { Ok(loss) }
 }

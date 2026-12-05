@@ -1,5 +1,5 @@
 //! Dataset iterators.
-use crate::{kind, kind::Kind, Device, IndexOp, RthError, Tensor};
+use crate::{Device, IndexOp, RthError, Tensor, kind, kind::Kind};
 use std::collections::HashMap;
 
 /// An iterator over a pair of tensors which have the same first dimension

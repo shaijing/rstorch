@@ -3,7 +3,7 @@
 //! The weights can be extracted from pre-trained Python models
 //! using `python crates/rth-vision/src/models/export_dinov2.py`.
 // TODO: use swiglu.
-use rth::{nn, IndexOp, Kind, Tensor};
+use rth::{IndexOp, Kind, Tensor, nn};
 
 const IMG_SIZE: i64 = 518;
 const PATCH_SIZE: i64 = 14;

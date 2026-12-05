@@ -2,14 +2,14 @@
 
 use std::io;
 
-use rth::{nn, Result, RthError, Tensor};
+use rth::{Result, RthError, Tensor, nn};
 
 use super::detection::{
     DenseDetector, DenseLosses, Detection, DetectionLosses, FasterRcnn, Ssd, SsdLosses,
 };
 use super::optical_flow::Raft;
 use super::segmentation::{Lraspp, MobileDeepLabV3, SegmentationOutput, SemanticSegmentation};
-use super::weights::{get_weight, ModelWeights};
+use super::weights::{ModelWeights, get_weight};
 use crate::tv_tensors::Sample;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

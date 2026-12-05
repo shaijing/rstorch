@@ -57,11 +57,7 @@ pub fn flow_to_image(flow: &Tensor) -> Result<Tensor> {
         .f_floor()?
         .f_to_kind(Kind::Uint8)?
         .f_permute([0, 3, 1, 2])?;
-    if single {
-        output.f_squeeze_dim(0)
-    } else {
-        Ok(output)
-    }
+    if single { output.f_squeeze_dim(0) } else { Ok(output) }
 }
 
 fn color_wheel() -> Vec<f32> {

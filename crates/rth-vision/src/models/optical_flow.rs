@@ -1,8 +1,8 @@
 //! RAFT optical flow estimators.
 
 use rth::{
-    nn::{self, ModuleT},
     Kind, RthError, Tensor,
+    nn::{self, ModuleT},
 };
 
 #[derive(Clone, Copy)]
@@ -70,11 +70,7 @@ fn normalized_conv(
         Norm::Instance => result.add(nn::instance_norm2d(&path / "1", output, Default::default())),
         Norm::None => result,
     };
-    if relu {
-        result.add_fn(Tensor::relu)
-    } else {
-        result
-    }
+    if relu { result.add_fn(Tensor::relu) } else { result }
 }
 
 fn residual(

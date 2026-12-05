@@ -4,7 +4,7 @@ mod sparse_adam;
 
 use anyhow::Result;
 use rth::optim::{OptimizerConfig, OptimizerStep};
-use rth::{nn, nn::Module, Device};
+use rth::{Device, nn, nn::Module};
 
 const IMAGE_DIM: i64 = 784;
 const HIDDEN_NODES: i64 = 128;

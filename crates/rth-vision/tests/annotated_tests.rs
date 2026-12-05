@@ -1,7 +1,7 @@
 use std::fs;
 use std::path::Path;
 
-use flate2::{write::ZlibEncoder, Compression};
+use flate2::{Compression, write::ZlibEncoder};
 use rth::{Kind, Result};
 use rth_vision::datasets::{annotated::*, data::Dataset};
 
@@ -230,7 +230,11 @@ fn caption_sources_preserve_annotation_order() -> Result<()> {
     let dir = tempfile::tempdir().unwrap();
     let root = dir.path();
     image(root, "pictures/123_name.jpg");
-    file(root, "annotations.html", "<table><tr><td><a href='#'>https://flickr.invalid/photos/a/123/</a></td><td><li>red &amp; blue</li><li>some birds</li></td></tr></table>");
+    file(
+        root,
+        "annotations.html",
+        "<table><tr><td><a href='#'>https://flickr.invalid/photos/a/123/</a></td><td><li>red &amp; blue</li><li>some birds</li></td></tr></table>",
+    );
     file(
         root,
         "annotations.tokens",

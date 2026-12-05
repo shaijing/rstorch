@@ -1,9 +1,9 @@
 use super::{
-    format_error, model_state, read_archive, take_numbered, tensor, with_rollback, write_archive,
-    CheckpointScheduler, FORMAT_VERSION, MANIFEST,
+    CheckpointScheduler, FORMAT_VERSION, MANIFEST, format_error, model_state, read_archive,
+    take_numbered, tensor, with_rollback, write_archive,
 };
-use crate::{nn::VarStore, optim::OptimizerState, Device, Result, Tensor};
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use crate::{Device, Result, Tensor, nn::VarStore, optim::OptimizerState};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{any::type_name, path::Path};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]

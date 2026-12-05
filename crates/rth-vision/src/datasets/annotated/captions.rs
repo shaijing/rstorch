@@ -4,7 +4,7 @@ use std::path::{Path, PathBuf};
 
 use rth::Result;
 
-use super::{checked_path, entries, has_extension, invalid, ImageTargets};
+use super::{ImageTargets, checked_path, entries, has_extension, invalid};
 
 type Captions = ImageTargets<Vec<String>>;
 

@@ -1,10 +1,10 @@
 use crate::{download::install_archive, env_var_rerun, python, version_check};
 use anyhow::{Context, Result};
+use rth_gen::{LibTorch, LibTorchInstallation, LibTorchOs};
 use std::{
     env, fs,
     path::{Path, PathBuf},
 };
-use rth_gen::{LibTorch, LibTorchInstallation, LibTorchOs};
 
 const NO_DOWNLOAD_ERROR_MESSAGE: &str = r"
 Cannot find a libtorch install, you can either:

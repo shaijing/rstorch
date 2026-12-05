@@ -1,5 +1,5 @@
 use crate::utils::ptr_to_string;
-use crate::{kind, Device, Kind, RthError};
+use crate::{Device, Kind, RthError, kind};
 use libc::{c_char, c_int, c_void};
 use rth_sys::*;
 

@@ -11,7 +11,7 @@ use crate::error::{external_error, with_path};
 
 use super::data::Dataset;
 use super::folder::{
-    class_directories, collect_files, has_extension, FolderSample, ImageFolder, IMAGE_EXTENSIONS,
+    FolderSample, IMAGE_EXTENSIONS, ImageFolder, class_directories, collect_files, has_extension,
 };
 use super::imagenet::ImageNetSplit;
 use super::mat;
@@ -254,7 +254,7 @@ impl Inaturalist {
                         InaturalistTarget::Family => Some(5),
                         InaturalistTarget::Genus => Some(6),
                         InaturalistTarget::Super => {
-                            return Err(invalid("iNaturalist 2021 has no super target"))
+                            return Err(invalid("iNaturalist 2021 has no super target"));
                         }
                     })
                 })

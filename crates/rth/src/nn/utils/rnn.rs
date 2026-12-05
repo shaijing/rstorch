@@ -312,11 +312,7 @@ fn check_lengths(
 }
 
 fn axes(batch_first: bool) -> (i64, i64) {
-    if batch_first {
-        (0, 1)
-    } else {
-        (1, 0)
-    }
+    if batch_first { (0, 1) } else { (1, 0) }
 }
 
 fn shape_error(message: &str) -> RthError {

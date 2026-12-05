@@ -4,7 +4,7 @@
 // TODO: override the initializations if this does not converge well.
 use anyhow::Result;
 use clap::Parser;
-use rth::{kind, nn, nn::OptimizerConfig, Device, Kind, Tensor};
+use rth::{Device, Kind, Tensor, kind, nn, nn::OptimizerConfig};
 
 const IMG_SIZE: i64 = 64;
 const LATENT_DIM: i64 = 128;

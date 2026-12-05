@@ -1,6 +1,6 @@
 use rth::{Kind, Result, Tensor};
 
-use super::{dimensions, float_kind, invalid, InterpolationMode};
+use super::{InterpolationMode, dimensions, float_kind, invalid};
 
 /// Affine parameters in degrees and pixels. The center is measured from the
 /// top-left corner as `[x, y]`. Positive affine angles rotate clockwise.

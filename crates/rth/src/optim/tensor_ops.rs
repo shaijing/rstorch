@@ -14,19 +14,11 @@ pub(super) fn reject_sparse(grad: &Tensor, algorithm: &str) -> Result<()> {
 }
 
 pub(super) fn coupled_decay(param: &Tensor, grad: &Tensor, decay: f64) -> Result<Tensor> {
-    if decay == 0. {
-        Ok(grad.shallow_clone())
-    } else {
-        grad.f_add_tensor_with_alpha(param, decay)
-    }
+    if decay == 0. { Ok(grad.shallow_clone()) } else { grad.f_add_tensor_with_alpha(param, decay) }
 }
 
 pub(super) fn real_view(tensor: &Tensor) -> Result<Tensor> {
-    if tensor.f_is_complex()? {
-        tensor.f_view_as_real()
-    } else {
-        Ok(tensor.shallow_clone())
-    }
+    if tensor.f_is_complex()? { tensor.f_view_as_real() } else { Ok(tensor.shallow_clone()) }
 }
 
 pub(super) fn zeros_state<'a>(

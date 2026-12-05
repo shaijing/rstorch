@@ -53,7 +53,9 @@ pub fn functional_call<T>(
         if !missing.is_empty() || !unexpected.is_empty() {
             missing.sort_unstable();
             unexpected.sort_unstable();
-            return Err(error(format!("functional_call parameter names differ (missing {missing:?}, unexpected {unexpected:?})")));
+            return Err(error(format!(
+                "functional_call parameter names differ (missing {missing:?}, unexpected {unexpected:?})"
+            )));
         }
     }
     let state = original

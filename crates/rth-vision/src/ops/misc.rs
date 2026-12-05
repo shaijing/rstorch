@@ -1,8 +1,8 @@
 //! Reusable layers for vision models.
 
 use rth::{
-    nn::{self, Module, ModuleT},
     Result, Tensor,
+    nn::{self, Module, ModuleT},
 };
 
 use super::{check_probability, invalid};

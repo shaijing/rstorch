@@ -1,13 +1,13 @@
+use super::{Detection, DetectionTransform, invalid};
 use super::{
     anchors::{decode_boxes, encode_boxes},
     transform::resize_boxes,
 };
-use super::{invalid, Detection, DetectionTransform};
 use crate::{
     ops::{batched_nms, box_iou, clip_boxes_to_image},
     tv_tensors::Sample,
 };
-use rth::{nn, nn::ModuleT, Kind, Reduction, Result, Tensor};
+use rth::{Kind, Reduction, Result, Tensor, nn, nn::ModuleT};
 
 #[derive(Clone, Debug)]
 pub struct SsdConfig {

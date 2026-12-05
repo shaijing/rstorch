@@ -1,5 +1,5 @@
-use super::{error, Layer};
-use crate::autograd::{grad, inference_mode, is_inference_mode_enabled, with_grad, GradOptions};
+use super::{Layer, error};
+use crate::autograd::{GradOptions, grad, inference_mode, is_inference_mode_enabled, with_grad};
 use crate::{Result, Tensor};
 use rth_sys::func as ffi;
 
@@ -287,9 +287,5 @@ fn unwrap_grad(tensor: &Tensor, level: i64) -> Result<Tensor> {
 }
 
 fn with_inference_disabled<T>(f: impl FnOnce() -> Result<T>) -> Result<T> {
-    if is_inference_mode_enabled() {
-        inference_mode(false, f)?
-    } else {
-        f()
-    }
+    if is_inference_mode_enabled() { inference_mode(false, f)? } else { f() }
 }

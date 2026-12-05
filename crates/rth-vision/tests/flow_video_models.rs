@@ -1,6 +1,6 @@
 use rth::{
-    nn::{self, ModuleT},
     Device, Kind, Tensor,
+    nn::{self, ModuleT},
 };
 use rth_vision::models::{optical_flow, video};
 
@@ -269,9 +269,9 @@ fn raft_updates_flow_like_torchvision() {
         let grad = first.grad();
         assert!(grad.defined() && grad.isfinite().all().int64_value(&[]) != 0);
         assert!(grad.abs().sum(None).double_value(&[]) > 0.0);
-        assert!(model
-            .forward_t(&first.narrow(3, 0, 130), &second.narrow(3, 0, 130), 1, false)
-            .is_err());
+        assert!(
+            model.forward_t(&first.narrow(3, 0, 130), &second.narrow(3, 0, 130), 1, false).is_err()
+        );
     }
 }
 

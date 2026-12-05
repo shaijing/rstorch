@@ -1,14 +1,14 @@
 //! Layers that infer their input feature or channel count on first use.
 
 use super::{
-    batch_norm1d, batch_norm2d, batch_norm3d, conv1d, conv2d, conv3d, conv_transpose1d,
-    conv_transpose2d, conv_transpose3d, instance_norm1d, instance_norm2d, instance_norm3d, linear,
     BatchNorm, BatchNormConfig, Conv1D, Conv2D, Conv3D, ConvConfig, ConvTranspose1D,
     ConvTranspose2D, ConvTranspose3D, ConvTransposeConfig, InstanceNorm, InstanceNormConfig,
-    Linear, LinearConfig, ModuleT,
+    Linear, LinearConfig, ModuleT, batch_norm1d, batch_norm2d, batch_norm3d, conv_transpose1d,
+    conv_transpose2d, conv_transpose3d, conv1d, conv2d, conv3d, instance_norm1d, instance_norm2d,
+    instance_norm3d, linear,
 };
 use crate::nn::var_store::DeferredPath;
-use crate::{nn::Path, Result, RthError, Tensor};
+use crate::{Result, RthError, Tensor, nn::Path};
 use std::borrow::Borrow;
 use std::sync::Mutex;
 

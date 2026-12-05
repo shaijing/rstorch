@@ -1,7 +1,7 @@
 //! Batch normalization over synchronized training statistics.
 
 use super::ModuleT;
-use crate::{nn::Path, Kind, Result, RthError, Tensor};
+use crate::{Kind, Result, RthError, Tensor, nn::Path};
 use std::borrow::Borrow;
 
 /// A sum collective for SyncBatchNorm. It must return the sum on every
@@ -115,7 +115,7 @@ impl SyncBatchNorm {
             _ => {
                 return Err(RthError::Kind(
                     "SyncBatchNorm requires real floating-point inputs".into(),
-                ))
+                ));
             }
         };
         let batches: Vec<_> = inputs

@@ -30,10 +30,10 @@
 //! # }
 //! ```
 
-use crate::{utils::with_native_file, Result, RthError, Tensor};
+use crate::{Result, RthError, Tensor, utils::with_native_file};
 use rth_sys::aot_inductor as sys;
 use std::borrow::Borrow;
-use std::ffi::{c_void, CString};
+use std::ffi::{CString, c_void};
 use std::path::Path;
 use std::ptr::NonNull;
 

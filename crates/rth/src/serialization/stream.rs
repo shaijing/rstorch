@@ -1,5 +1,5 @@
-use std::io::{Read, Result, Seek, SeekFrom};
 use rth_sys::io::ReadStream;
+use std::io::{Read, Result, Seek, SeekFrom};
 
 pub struct ReadSeekAdapter<T> {
     inner: T,

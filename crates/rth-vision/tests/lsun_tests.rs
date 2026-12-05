@@ -7,7 +7,7 @@ use std::path::Path;
 use lmdb::{Environment, Transaction, WriteFlags};
 use rth::Result;
 use rth_vision::datasets::{
-    data::{collate_vec, DataLoader, Dataset},
+    data::{DataLoader, Dataset, collate_vec},
     lsun::{Lsun, LsunSplit},
 };
 

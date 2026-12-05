@@ -39,7 +39,7 @@
 // TODO: fix tensor_tools so that it works properly there.
 // TODO: Split this file, probably in a way similar to huggingface/diffusers.
 use clap::Parser;
-use rth::{kind, nn, nn::Module, Device, Kind, Tensor};
+use rth::{Device, Kind, Tensor, kind, nn, nn::Module};
 use std::collections::{HashMap, HashSet};
 use std::io::BufRead;
 
@@ -2016,11 +2016,7 @@ impl Module for Timesteps {
         } else {
             Tensor::cat(&[emb.sin(), emb.cos()], -1)
         };
-        if self.num_channels % 2 == 1 {
-            emb.pad([0, 1, 0, 0], "constant", None)
-        } else {
-            emb
-        }
+        if self.num_channels % 2 == 1 { emb.pad([0, 1, 0, 0], "constant", None) } else { emb }
     }
 }
 

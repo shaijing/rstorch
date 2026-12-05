@@ -1,4 +1,4 @@
-use rth::amp::{autocast_with, AutocastOptions};
+use rth::amp::{AutocastOptions, autocast_with};
 use rth::{Device, Kind, Tensor};
 
 #[test]
@@ -50,8 +50,8 @@ fn autocast_rejects_unsupported_device_and_dtype() {
 #[cfg(test)]
 #[cfg(feature = "cuda-tests")]
 mod tests {
-    use super::{autocast_with, AutocastOptions};
-    use rth::{autocast, Device, Kind, Tensor};
+    use super::{AutocastOptions, autocast_with};
+    use rth::{Device, Kind, Tensor, autocast};
 
     #[test]
     fn autocast_narrows_type() {

@@ -1,7 +1,7 @@
-use rth::{nn, no_grad, Cuda, Device, Kind, Result, Tensor};
+use rth::{Cuda, Device, Kind, Result, Tensor, nn, no_grad};
 use rth_vision::ops::{
-    deform_conv2d, DeformConv2d, DeformConv2dConfig, FeaturePyramidNetwork, LastLevelMaxPool,
-    LastLevelP6P7,
+    DeformConv2d, DeformConv2dConfig, FeaturePyramidNetwork, LastLevelMaxPool, LastLevelP6P7,
+    deform_conv2d,
 };
 
 fn tensor(values: &[f64], shape: &[i64], device: Device) -> Tensor {
@@ -140,14 +140,16 @@ fn deform_convolution_handles_groups_reduced_precision_and_empty_batch() -> Resu
     assert_eq!(layer.weight.grad().abs().sum(Kind::Float).double_value(&[]), 0.0);
 
     assert!(layer.forward(&input, &offset.narrow(1, 0, 23), None).is_err());
-    assert!(DeformConv2d::new(
-        &var_store.root(),
-        6,
-        4,
-        [2, 2],
-        DeformConv2dConfig { groups: 4, ..config }
-    )
-    .is_err());
+    assert!(
+        DeformConv2d::new(
+            &var_store.root(),
+            6,
+            4,
+            [2, 2],
+            DeformConv2dConfig { groups: 4, ..config }
+        )
+        .is_err()
+    );
     Ok(())
 }
 

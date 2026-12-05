@@ -1,4 +1,4 @@
-use super::{error, nonnegative, read_lrs, write_lrs, ParameterGroups};
+use super::{ParameterGroups, error, nonnegative, read_lrs, write_lrs};
 use crate::Result;
 
 #[derive(Debug, Clone, Copy, Default, serde::Serialize, serde::Deserialize)]
@@ -116,11 +116,7 @@ impl ReduceLrOnPlateau {
                 .zip(&self.min_lrs)
                 .map(|(&lr, &min_lr)| {
                     let reduced = (lr * self.config.factor).max(min_lr);
-                    if lr - reduced > self.config.eps {
-                        reduced
-                    } else {
-                        lr
-                    }
+                    if lr - reduced > self.config.eps { reduced } else { lr }
                 })
                 .collect();
             write_lrs(optimizer, &self.groups, &current, &rates)?;

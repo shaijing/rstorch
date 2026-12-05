@@ -1,6 +1,6 @@
 //! Implement conversion traits for tensors
 use super::Tensor;
-use crate::{kind::Element, RthError};
+use crate::{RthError, kind::Element};
 use half::{bf16, f16};
 use std::convert::{TryFrom, TryInto};
 

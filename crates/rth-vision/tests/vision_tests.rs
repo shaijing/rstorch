@@ -1,4 +1,4 @@
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 #[test]
 fn mobilenet() {

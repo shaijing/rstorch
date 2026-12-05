@@ -1,4 +1,4 @@
-use crate::{optim::OptimizerStep, Device, Kind, Result, RthError, Tensor};
+use crate::{Device, Kind, Result, RthError, Tensor, optim::OptimizerStep};
 use std::collections::HashMap;
 use std::ops::{Deref, DerefMut};
 use std::sync::Mutex;
@@ -121,11 +121,7 @@ impl GradScaler {
     }
 
     pub fn get_scale(&self) -> f32 {
-        if self.is_enabled() {
-            self.state.scale
-        } else {
-            1.0
-        }
+        if self.is_enabled() { self.state.scale } else { 1.0 }
     }
 
     /// Scales one loss using the current iteration's scale.
@@ -183,10 +179,10 @@ impl GradScaler {
         let overflow = match self.optimizers.get(&optimizer.id) {
             Some(Stage::Unscaled(overflow)) => *overflow,
             Some(Stage::Stepped(_)) => {
-                return Err(error("optimizer has already stepped this iteration"))
+                return Err(error("optimizer has already stepped this iteration"));
             }
             Some(Stage::Failed) => {
-                return Err(error("discard the failed GradScaler iteration before retrying"))
+                return Err(error("discard the failed GradScaler iteration before retrying"));
             }
             None => self.unscale(optimizer)?,
         };
@@ -211,7 +207,7 @@ impl GradScaler {
             match *stage {
                 Stage::Unscaled(found) | Stage::Stepped(found) => overflow |= found,
                 Stage::Failed => {
-                    return Err(error("discard the failed GradScaler iteration before updating"))
+                    return Err(error("discard the failed GradScaler iteration before updating"));
                 }
             }
         }

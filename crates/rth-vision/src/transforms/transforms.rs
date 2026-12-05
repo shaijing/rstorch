@@ -1,5 +1,5 @@
 use image::DynamicImage;
-use rand::{seq::SliceRandom, Rng, RngCore};
+use rand::{Rng, RngCore, seq::SliceRandom};
 use rth::{Kind, Result, Tensor};
 
 use super::functional as f;
@@ -242,11 +242,7 @@ macro_rules! random_flip {
 
         impl Transform for $name {
             fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
-                if probability(self.p, rng)? {
-                    f::$flip(img)
-                } else {
-                    Ok(img.shallow_clone())
-                }
+                if probability(self.p, rng)? { f::$flip(img) } else { Ok(img.shallow_clone()) }
             }
         }
 
@@ -402,11 +398,7 @@ impl Transform<DynamicImage> for RandomResizedCrop {
 }
 
 pub(super) fn sample([low, high]: [f64; 2], rng: &mut dyn RngCore) -> f64 {
-    if low == high {
-        low
-    } else {
-        rng.gen_range(low..high)
-    }
+    if low == high { low } else { rng.gen_range(low..high) }
 }
 
 pub(super) fn valid_range([lo, hi]: [f64; 2], min: f64, max: f64) -> bool {

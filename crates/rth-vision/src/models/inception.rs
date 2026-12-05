@@ -1,5 +1,5 @@
 //! InceptionV3.
-use rth::{nn, nn::ModuleT, Tensor};
+use rth::{Tensor, nn, nn::ModuleT};
 
 fn conv_bn(
     p: nn::Path,

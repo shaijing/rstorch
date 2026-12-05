@@ -3,14 +3,13 @@
 //! Each rank writes its own model shard (or replica), optimizer and scheduler.
 //! Restore uses the same mesh topology and local model layout.
 
-use super::{error, training::agree, DeviceMesh};
+use super::{DeviceMesh, error, training::agree};
 use crate::{
-    checkpoint as local,
+    Result, checkpoint as local,
     nn::VarStore,
     optim::{OptimizerState, ParameterGroups},
-    Result,
 };
-use serde::{de::DeserializeOwned, Deserialize, Serialize};
+use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
     ffi::OsString,
     fs,

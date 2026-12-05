@@ -49,11 +49,7 @@ impl Device {
 
     /// Returns a GPU device if available, else default to CPU.
     pub fn cuda_if_available() -> Device {
-        if Cuda::is_available() {
-            Device::Cuda(0)
-        } else {
-            Device::Cpu
-        }
+        if Cuda::is_available() { Device::Cuda(0) } else { Device::Cpu }
     }
 
     pub fn is_cuda(self) -> bool {

@@ -1,6 +1,6 @@
 //! A two dimension transposed convolution layer.
-use crate::nn::Path;
 use crate::Tensor;
+use crate::nn::Path;
 use std::borrow::Borrow;
 
 /// A generic transposed convolution configuration.

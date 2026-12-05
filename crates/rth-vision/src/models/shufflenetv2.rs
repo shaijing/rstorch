@@ -1,7 +1,7 @@
 //! ShuffleNetV2 image classifiers.
 
 use rth::nn::ModuleT;
-use rth::{nn, Tensor};
+use rth::{Tensor, nn};
 
 fn conv(
     p: nn::Path<'_>,

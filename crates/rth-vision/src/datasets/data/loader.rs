@@ -1,12 +1,12 @@
 use std::collections::VecDeque;
 use std::io;
 use std::num::NonZeroUsize;
-use std::sync::{mpsc, Arc};
+use std::sync::{Arc, mpsc};
 use std::thread::{self, JoinHandle};
 
 use rth::{Result, RthError};
 
-use super::{invalid_index, Dataset};
+use super::{Dataset, invalid_index};
 use crate::datasets::samplers::{Sampler, SequentialSampler};
 
 /// Loads and collates batches from an indexed dataset.

@@ -2,7 +2,7 @@
 
 use crate::{Result, Tensor};
 
-use super::adaptive::{gradient, nonnegative, zeros, Algorithm, ParameterState};
+use super::adaptive::{Algorithm, ParameterState, gradient, nonnegative, zeros};
 
 /// Configuration for the Asgd optimizer.
 #[derive(Debug, Clone, Copy, serde::Serialize, serde::Deserialize)]

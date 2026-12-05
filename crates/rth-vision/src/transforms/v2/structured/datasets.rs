@@ -6,7 +6,7 @@ use crate::datasets::annotated::{
     CityscapesTarget, CocoObject, KittiObject, VocAnnotation, WiderFaceObject,
 };
 use crate::datasets::classification::PetAnnotationValue;
-use crate::tv_tensors::{invalid, BoundingBoxes, BoxFormat, Image, KeyPoints, Mask, Sample};
+use crate::tv_tensors::{BoundingBoxes, BoxFormat, Image, KeyPoints, Mask, Sample, invalid};
 
 /// Wraps person keypoints and COCO detection boxes, with COCO category IDs as
 /// the labels. Instance masks in polygon or RLE form are decoded when present.

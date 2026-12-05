@@ -2,7 +2,7 @@
 
 use std::collections::HashSet;
 
-use rth::{nn, Result, RthError, Tensor};
+use rth::{Result, RthError, Tensor, nn};
 
 type Features = Vec<(String, Tensor)>;
 

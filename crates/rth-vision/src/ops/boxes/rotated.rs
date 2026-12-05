@@ -1,4 +1,4 @@
-use super::{columns, BoxFormat};
+use super::{BoxFormat, columns};
 use rth::{Device, Kind, Result, RthError, Tensor};
 
 fn origin(boxes: &Tensor, centered: bool) -> Result<Tensor> {

@@ -28,21 +28,13 @@ impl Transform<Sample> for Pad {
 
 impl Transform<Sample> for RandomHorizontalFlip {
     fn apply_with_rng(&self, input: &Sample, rng: &mut dyn RngCore) -> Result<Sample> {
-        if probability(self.p, rng)? {
-            input.horizontal_flip()
-        } else {
-            Ok(input.shallow_clone())
-        }
+        if probability(self.p, rng)? { input.horizontal_flip() } else { Ok(input.shallow_clone()) }
     }
 }
 
 impl Transform<Sample> for RandomVerticalFlip {
     fn apply_with_rng(&self, input: &Sample, rng: &mut dyn RngCore) -> Result<Sample> {
-        if probability(self.p, rng)? {
-            input.vertical_flip()
-        } else {
-            Ok(input.shallow_clone())
-        }
+        if probability(self.p, rng)? { input.vertical_flip() } else { Ok(input.shallow_clone()) }
     }
 }
 

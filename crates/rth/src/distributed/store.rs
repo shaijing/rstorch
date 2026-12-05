@@ -151,6 +151,6 @@ impl Store {
     }
 
     pub(super) fn raw(&self) -> *mut c_void {
-        self.0 .0.as_ptr()
+        self.0.0.as_ptr()
     }
 }

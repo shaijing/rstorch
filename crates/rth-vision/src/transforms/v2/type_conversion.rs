@@ -2,7 +2,7 @@ use image::DynamicImage;
 use rand::RngCore;
 use rth::{Kind, Result, Tensor};
 
-use crate::transforms::{functional as f, Transform};
+use crate::transforms::{Transform, functional as f};
 
 /// Converts a decoded image to CHW without scaling its values.
 pub fn to_image(img: &(impl f::PillowSource + ?Sized)) -> Result<Tensor> {
@@ -100,4 +100,4 @@ impl Transform<DynamicImage> for Rgb {
 pub use Rgb as RGB;
 
 mod typed;
-pub use typed::{to_typed_image, ToPureTensor, ToTypedImage};
+pub use typed::{ToPureTensor, ToTypedImage, to_typed_image};
