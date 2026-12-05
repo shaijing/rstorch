@@ -1,0 +1,13 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-labelledby="title">
+  <title id="title">RsTorch icon</title>
+  <g color="#A83424" fill="currentColor">
+    <path d="M20 24a17 17 0 1 0 24 0" fill="none" stroke="currentColor"
+          stroke-width="7" stroke-linecap="round"/>
+    <rect x="27" y="10" width="10" height="12" rx="0.75" transform="rotate(75 32 36)"/>
+    <rect x="27" y="10" width="10" height="12" rx="0.75" transform="rotate(127 32 36)"/>
+    <rect x="27" y="10" width="10" height="12" rx="0.75" transform="rotate(180 32 36)"/>
+    <rect x="27" y="10" width="10" height="12" rx="0.75" transform="rotate(233 32 36)"/>
+    <rect x="27" y="10" width="10" height="12" rx="0.75" transform="rotate(285 32 36)"/>
+  </g>
+  <path fill="#EE4C2C" d="M32 5c2 7 7 10 7 15a7 7 0 0 1-14 0c0-5 5-8 7-15Z"/>
+</svg>
