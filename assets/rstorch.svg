@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 292 88" role="img" aria-labelledby="title">
+  <title id="title">RsTorch</title>
+  <g fill="none" stroke-width="7" stroke-linecap="round" stroke-linejoin="round">
+    <g stroke="#CE422B">
+      <path d="M13 69V22h12c8 0 13 5 13 12s-5 12-13 12H13m12 0 13 23"/>
+      <path d="M73 42c-4-3-8-4-13-4-7 0-11 3-11 8 0 11 24 4 24 15 0 5-5 8-13 8-5 0-9-2-12-5"/>
+    </g>
+    <g stroke="#242A31">
+      <path d="M83 22h31M98.5 22v47"/>
+      <path d="M130 39a16 16 0 1 0 22 4"/>
+      <path d="M170 69V38m0 10c4-8 10-11 18-10"/>
+      <path d="M226 42a16 16 0 1 0 0 23"/>
+      <path d="M243 69V22m0 27c3-7 9-11 16-11 9 0 14 5 14 15v16"/>
+    </g>
+  </g>
+  <path fill="#EE4C2C" d="M141 16c2 7 8 9 8 15a7 7 0 0 1-14 0c0-5 4-8 6-15Z"/>
+</svg>

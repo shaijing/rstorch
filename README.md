@@ -1,4 +1,6 @@
-# rstorch
+<h1 align="center">
+  <img src="assets/rstorch.svg" alt="RsTorch" width="292" height="88">
+</h1>
 
 Rust bindings for LibTorch, the C++ API of PyTorch. Import the main Rust library
 as `rth`. To build the API documentation locally, run
