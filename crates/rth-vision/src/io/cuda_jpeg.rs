@@ -93,7 +93,7 @@ fn library() -> std::result::Result<Library, String> {
     };
     for name in names {
         // These are standard nvJPEG library names resolved by the system loader.
-        if let Ok(library) = unsafe { Library::new(name) } {
+        if let Ok(library) = unsafe { Library::new(*name) } {
             return Ok(library);
         }
     }

@@ -1,7 +1,7 @@
 //! Policy and magnitude families following torchvision's AutoAugment transforms.
 
 use image::{ColorType, DynamicImage};
-use rand::{Rng, RngCore};
+use rand::{Rng, RngExt};
 use rth::{Kind, Result, Tensor};
 
 use super::augmentation::{alpha_positive, dirichlet, tensor_media_transform};
@@ -83,7 +83,7 @@ impl Op {
         bins: usize,
         [h, w]: [i64; 2],
         space: Space,
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> f64 {
         let unit = level as f64 / (bins - 1) as f64;
         let wide = matches!(space, Space::Wide);
@@ -126,7 +126,7 @@ impl Op {
             Solarize => return 255.0 * (1.0 - unit),
             Identity | AutoContrast | Equalize | Invert => return 0.0,
         };
-        let sign = if rng.gen_bool(0.5) { -1.0 } else { 1.0 };
+        let sign = if rng.random_bool(0.5) { -1.0 } else { 1.0 };
         sign * unit * bound
     }
 
@@ -266,7 +266,7 @@ impl Default for AutoAugment {
 }
 
 impl AutoAugment {
-    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         let size = input.image_size(self.interpolation, self.fill.as_deref())?;
         let policies = match self.policy {
             AutoAugmentPolicy::ImageNet => &IMAGENET_POLICY,
@@ -274,8 +274,8 @@ impl AutoAugment {
             AutoAugmentPolicy::Svhn => &SVHN_POLICY,
         };
         let mut output = input.clone_image();
-        for &(op, p, level) in &policies[rng.gen_range(0..policies.len())] {
-            if rng.gen_bool(p) {
+        for &(op, p, level) in &policies[rng.random_range(0..policies.len())] {
+            if rng.random_bool(p) {
                 let magnitude = op.magnitude(level, 10, size, Space::AutoOrRand, rng);
                 output =
                     output.operation(op, magnitude, self.interpolation, self.fill.as_deref())?;
@@ -308,14 +308,14 @@ impl Default for RandAugment {
 }
 
 impl RandAugment {
-    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         let size = input.image_size(self.interpolation, self.fill.as_deref())?;
         if self.num_magnitude_bins < 2 || self.magnitude >= self.num_magnitude_bins {
             return Err(f::invalid("RandAugment magnitude must index at least two bins"));
         }
         let mut output = input.clone_image();
         for _ in 0..self.num_ops {
-            let op = RANDOM_OPS[rng.gen_range(0..RANDOM_OPS.len())];
+            let op = RANDOM_OPS[rng.random_range(0..RANDOM_OPS.len())];
             let magnitude =
                 op.magnitude(self.magnitude, self.num_magnitude_bins, size, Space::AutoOrRand, rng);
             output = output.operation(op, magnitude, self.interpolation, self.fill.as_deref())?;
@@ -339,14 +339,14 @@ impl Default for TrivialAugmentWide {
 }
 
 impl TrivialAugmentWide {
-    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_policy<I: PolicyInput>(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         let size = input.image_size(self.interpolation, self.fill.as_deref())?;
         if self.num_magnitude_bins < 2 {
             return Err(f::invalid("TrivialAugmentWide requires at least two magnitude bins"));
         }
-        let op = RANDOM_OPS[rng.gen_range(0..RANDOM_OPS.len())];
+        let op = RANDOM_OPS[rng.random_range(0..RANDOM_OPS.len())];
         let magnitude = op.magnitude(
-            rng.gen_range(0..self.num_magnitude_bins),
+            rng.random_range(0..self.num_magnitude_bins),
             self.num_magnitude_bins,
             size,
             Space::Wide,
@@ -384,7 +384,7 @@ impl Default for AugMix {
 }
 
 impl Transform for AugMix {
-    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let size = input.image_size(self.interpolation, self.fill.as_deref())?;
         if !(1..=10).contains(&self.severity) || self.mixture_width == 0 {
             return Err(f::invalid("AugMix needs severity in [1, 10] and positive mixture width"));
@@ -414,12 +414,13 @@ impl Transform for AugMix {
         let mut mixed = batch.f_mul(&weights(&original)?)?;
         let ops = if self.all_ops { MIX_OPS } else { &MIX_OPS[..9] };
         for branch in branches {
-            let depth = if self.chain_depth > 0 { self.chain_depth } else { rng.gen_range(1..=3) };
+            let depth =
+                if self.chain_depth > 0 { self.chain_depth } else { rng.random_range(1..=3) };
             let mut output = batch.shallow_clone();
             for _ in 0..depth {
-                let op = ops[rng.gen_range(0..ops.len())];
+                let op = ops[rng.random_range(0..ops.len())];
                 let magnitude =
-                    op.magnitude(rng.gen_range(0..self.severity), 10, size, Space::Mix, rng);
+                    op.magnitude(rng.random_range(0..self.severity), 10, size, Space::Mix, rng);
                 output =
                     output.operation(op, magnitude, self.interpolation, self.fill.as_deref())?;
             }
@@ -432,7 +433,7 @@ impl Transform for AugMix {
 macro_rules! policy_transform {
     ($image:ty; $($name:ident),+) => {
         $(impl Transform<$image> for $name {
-            fn apply_with_rng(&self, image: &$image, rng: &mut dyn RngCore) -> Result<$image> {
+            fn apply_with_rng(&self, image: &$image, rng: &mut dyn Rng) -> Result<$image> {
                 self.apply_policy(image, rng)
             }
         })+
@@ -442,7 +443,7 @@ policy_transform!(Tensor; AutoAugment, RandAugment, TrivialAugmentWide);
 policy_transform!(DynamicImage; AutoAugment, RandAugment, TrivialAugmentWide);
 
 impl Transform<DynamicImage> for AugMix {
-    fn apply_with_rng(&self, image: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, image: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let input = f::pil_to_tensor(image)?;
         f::to_pil_image(&self.apply_with_rng(&input, rng)?, None)
     }
@@ -455,7 +456,7 @@ impl Transform<crate::tv_tensors::Video> for AugMix {
     fn apply_with_rng(
         &self,
         input: &crate::tv_tensors::Video,
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> Result<crate::tv_tensors::Video> {
         let tensor = input.tensor();
         let output = if tensor.dim() == 4 {

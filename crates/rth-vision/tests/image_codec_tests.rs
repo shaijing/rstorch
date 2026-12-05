@@ -75,11 +75,11 @@ fn png_and_jpeg_apply_exif_only_when_requested() -> Result<()> {
     let pixels = [10u8, 20, 30, 40, 50, 60];
     let mut buffer = Vec::new();
     {
-        let mut encoder = png18::Encoder::new(&mut buffer, 3, 2);
-        encoder.set_color(png18::ColorType::Grayscale);
-        encoder.set_depth(png18::BitDepth::Eight);
+        let mut encoder = png::Encoder::new(&mut buffer, 3, 2);
+        encoder.set_color(png::ColorType::Grayscale);
+        encoder.set_depth(png::BitDepth::Eight);
         let mut writer = encoder.write_header().unwrap();
-        writer.write_chunk(png18::chunk::eXIf, &orientation_tiff(6)).unwrap();
+        writer.write_chunk(png::chunk::eXIf, &orientation_tiff(6)).unwrap();
         writer.write_image_data(&pixels).unwrap();
     }
     std::fs::write(&path, buffer)?;
@@ -161,7 +161,7 @@ fn gif_returns_frame_stack_and_animation_timings() -> Result<()> {
 fn webp_preserves_alpha_and_can_drop_it() -> Result<()> {
     let mut webp = Vec::new();
     image::codecs::webp::WebPEncoder::new_lossless(&mut webp)
-        .encode(&[255, 0, 0, 5, 0, 255, 0, 255], 2, 1, image::ColorType::Rgba8)
+        .encode(&[255, 0, 0, 5, 0, 255, 0, 255], 2, 1, image::ColorType::Rgba8.into())
         .unwrap();
     let encoded = Tensor::from_slice(&webp);
     let rgba = decode_webp(&encoded, Mode::Unchanged)?;

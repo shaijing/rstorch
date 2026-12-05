@@ -3,7 +3,7 @@ use std::{
     path::Path,
 };
 
-use image::ImageOutputFormat;
+use image::ImageFormat;
 use rth::{Kind, Result, Tensor};
 
 use crate::transforms::functional::{PilImageMode, to_pil_image};
@@ -162,7 +162,7 @@ pub fn save_image<'a>(
 pub fn write_image<'a, W: Write + Seek>(
     input: impl Into<GridInput<'a>>,
     writer: &mut W,
-    format: ImageOutputFormat,
+    format: ImageFormat,
     options: GridOptions,
 ) -> Result<()> {
     let grid = grid_bytes(input, options)?;

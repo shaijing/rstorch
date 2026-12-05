@@ -1,5 +1,5 @@
 //! A simple dataset structure shared by various computer vision datasets.
-use rand::Rng;
+use rand::RngExt;
 use rth::data::Iter2;
 use rth::{IndexOp, Result, RthError, Tensor};
 
@@ -78,10 +78,10 @@ pub fn try_random_crop(t: &Tensor, pad: i64) -> Result<Tensor> {
         pad.checked_mul(2).ok_or_else(|| RthError::Shape("crop padding is too large".into()))?;
     let padded = t.f_reflection_pad2d([pad, pad, pad, pad])?;
     let output = t.f_zeros_like()?;
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     for index in 0..batch {
-        let start_w = rng.gen_range(0..span);
-        let start_h = rng.gen_range(0..span);
+        let start_w = rng.random_range(0..span);
+        let start_h = rng.random_range(0..span);
         let src = padded.f_i((index, .., start_h..start_h + height, start_w..start_w + width))?;
         output.f_i(index)?.f_copy_(&src)?;
     }
@@ -102,10 +102,10 @@ pub fn try_random_cutout(t: &Tensor, sz: i64) -> Result<Tensor> {
     let mut output = t.f_zeros_like()?;
     output.f_copy_(t)?;
     if sz > 0 {
-        let mut rng = rand::thread_rng();
+        let mut rng = rand::rng();
         for index in 0..batch {
-            let start_h = rng.gen_range(0..=height - sz);
-            let start_w = rng.gen_range(0..=width - sz);
+            let start_h = rng.random_range(0..=height - sz);
+            let start_w = rng.random_range(0..=width - sz);
             let _ = output
                 .f_i((index, .., start_h..start_h + sz, start_w..start_w + sz))?
                 .f_fill_(0.0)?;

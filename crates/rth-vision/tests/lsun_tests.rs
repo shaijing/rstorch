@@ -23,7 +23,7 @@ fn write_database(path: &Path, entries: &[(&[u8], u8)]) -> Result<()> {
             image::Rgb([value, 0, 0]),
         ));
         let mut output = Cursor::new(Vec::new());
-        image.write_to(&mut output, image::ImageOutputFormat::Png).map_err(io::Error::other)?;
+        image.write_to(&mut output, image::ImageFormat::Png).map_err(io::Error::other)?;
         write
             .put(database, &key, &output.into_inner(), WriteFlags::empty())
             .map_err(io::Error::other)?;

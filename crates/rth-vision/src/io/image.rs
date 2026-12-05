@@ -27,7 +27,7 @@ pub(crate) fn decode(path: &Path) -> rth::Result<::image::DynamicImage> {
     if heif::format(&bytes).is_some() {
         return heif::decode(&bytes);
     }
-    let mut reader = ::image::io::Reader::new(std::io::Cursor::new(bytes));
+    let mut reader = ::image::ImageReader::new(std::io::Cursor::new(bytes));
     if let Ok(format) = ::image::ImageFormat::from_path(path) {
         reader.set_format(format);
     }

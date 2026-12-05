@@ -1,5 +1,5 @@
 use image::DynamicImage;
-use rand::RngCore;
+use rand::Rng;
 use rth::{Kind, Result, Tensor};
 
 use crate::transforms::{Transform, functional as f};
@@ -13,13 +13,13 @@ pub fn to_image(img: &(impl f::PillowSource + ?Sized)) -> Result<Tensor> {
 pub struct ToImage;
 
 impl<T: f::PillowSource> Transform<T, Tensor> for ToImage {
-    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn Rng) -> Result<Tensor> {
         to_image(img)
     }
 }
 
 impl Transform for ToImage {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::dimensions(img)?;
         Ok(img.shallow_clone())
     }
@@ -38,13 +38,13 @@ impl ToDtype {
 }
 
 impl Transform for ToDtype {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::to_dtype(img, self.dtype, self.scale)
     }
 }
 
 impl<T: f::PillowSource> Transform<T, Tensor> for ToDtype {
-    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn Rng) -> Result<Tensor> {
         f::to_decoded_dtype(img, self.dtype, self.scale)
     }
 }
@@ -56,7 +56,7 @@ pub struct ToPillowImage<'a> {
 }
 
 impl Transform<Tensor, f::PillowImage> for ToPillowImage<'_> {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<f::PillowImage> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<f::PillowImage> {
         f::to_pillow_image(img, self.mode)
     }
 }
@@ -74,7 +74,7 @@ impl ToPilImage {
 }
 
 impl Transform<Tensor, DynamicImage> for ToPilImage {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::to_pil_image(img, self.mode)
     }
 }
@@ -86,13 +86,13 @@ pub use ToPilImage as ToPILImage;
 pub struct Rgb;
 
 impl Transform for Rgb {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::rgb(img)
     }
 }
 
 impl Transform<DynamicImage> for Rgb {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         Ok(f::pil::rgb(img))
     }
 }

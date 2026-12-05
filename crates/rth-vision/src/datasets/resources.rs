@@ -1,5 +1,6 @@
 //! Download, checksum, and extraction helpers for dataset archives.
 
+use std::fmt::Write as _;
 use std::fs::{self, File};
 use std::io::{self, BufReader, Read};
 use std::path::{Component, Path, PathBuf};
@@ -37,7 +38,7 @@ pub fn check_integrity(path: impl AsRef<Path>, checksum: Checksum<'_>) -> Result
                 }
                 context.consume(&buffer[..count]);
             }
-            (format!("{:x}", context.compute()), expected)
+            (format!("{:x}", context.finalize()), expected)
         }
         Checksum::Sha256(expected) => {
             let mut context = Sha256::new();
@@ -48,10 +49,18 @@ pub fn check_integrity(path: impl AsRef<Path>, checksum: Checksum<'_>) -> Result
                 }
                 context.update(&buffer[..count]);
             }
-            (format!("{:x}", context.finalize()), expected)
+            (digest_hex(&context.finalize()), expected)
         }
     };
     Ok(actual.eq_ignore_ascii_case(expected))
+}
+
+pub(crate) fn digest_hex(bytes: &[u8]) -> String {
+    let mut hex = String::with_capacity(bytes.len() * 2);
+    for byte in bytes {
+        write!(hex, "{byte:02x}").expect("writing to a string cannot fail");
+    }
+    hex
 }
 
 /// Downloads a resource to an explicit file path, checking it before publication.
@@ -74,15 +83,16 @@ pub fn download_url(
     let dir = parent_dir(path);
     fs::create_dir_all(dir)?;
     let mut temp = NamedTempFile::new_in(dir)?;
-    let response = ureq::AgentBuilder::new()
-        .timeout_connect(Duration::from_secs(30))
-        .timeout_read(Duration::from_secs(60))
-        .build()
+    let config = ureq::Agent::config_builder()
+        .timeout_connect(Some(Duration::from_secs(30)))
+        .timeout_per_read(Some(Duration::from_secs(60)))
+        .build();
+    let response = ureq::Agent::new_with_config(config)
         .get(url)
-        .set("Accept-Encoding", "identity")
+        .header("Accept-Encoding", "identity")
         .call()
         .map_err(io::Error::other)?;
-    io::copy(&mut response.into_reader(), temp.as_file_mut())?;
+    io::copy(&mut response.into_body().into_reader(), temp.as_file_mut())?;
     if let Some(checksum) = checksum {
         if !check_integrity(temp.path(), checksum)? {
             return Err(io::Error::new(

@@ -1,7 +1,7 @@
 //! Inference preprocessing presets matching torchvision's model families.
 
 use image::DynamicImage;
-use rand::RngCore;
+use rand::Rng;
 use rth::{Kind, Result, Tensor};
 
 use super::{InterpolationMode, Size, Transform, functional as f};
@@ -25,13 +25,13 @@ fn normalize(input: &Tensor, mean: &[f64], std: &[f64]) -> Result<Tensor> {
 pub struct ObjectDetection;
 
 impl Transform for ObjectDetection {
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         float_image(input)
     }
 }
 
 impl<T: f::PillowSource> Transform<T, Tensor> for ObjectDetection {
-    fn apply_with_rng(&self, input: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &T, _: &mut dyn Rng) -> Result<Tensor> {
         float_decoded(input)
     }
 }
@@ -60,7 +60,7 @@ impl ImageClassification {
 }
 
 impl Transform for ImageClassification {
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         let [h, w] = self.crop_size;
         let resized = f::resize(input, self.resize_size, self.interpolation, self.antialias)?;
         normalize(&f::center_crop(&resized, h, w)?, &self.mean, &self.std)
@@ -68,7 +68,7 @@ impl Transform for ImageClassification {
 }
 
 impl Transform<DynamicImage, Tensor> for ImageClassification {
-    fn apply_with_rng(&self, input: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &DynamicImage, _: &mut dyn Rng) -> Result<Tensor> {
         let [h, w] = self.crop_size;
         let resized = f::pil::resize(input, self.resize_size, self.interpolation)?;
         let cropped = f::pil::center_crop(&resized, h, w)?;
@@ -98,7 +98,7 @@ impl SemanticSegmentation {
 }
 
 impl Transform for SemanticSegmentation {
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         let resized;
         let input = if let Some(size) = self.resize_size {
             resized = f::resize(input, size, self.interpolation, self.antialias)?;
@@ -111,7 +111,7 @@ impl Transform for SemanticSegmentation {
 }
 
 impl Transform<DynamicImage, Tensor> for SemanticSegmentation {
-    fn apply_with_rng(&self, input: &DynamicImage, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &DynamicImage, _: &mut dyn Rng) -> Result<Tensor> {
         let resized;
         let input = if let Some(size) = self.resize_size {
             resized = f::pil::resize(input, size, self.interpolation)?;
@@ -130,7 +130,7 @@ impl Transform<(Tensor, Tensor)> for OpticalFlow {
     fn apply_with_rng(
         &self,
         input: &(Tensor, Tensor),
-        _: &mut dyn RngCore,
+        _: &mut dyn Rng,
     ) -> Result<(Tensor, Tensor)> {
         let preprocess = |img| normalize(img, &[0.5; 3], &[0.5; 3])?.f_contiguous();
         Ok((preprocess(&input.0)?, preprocess(&input.1)?))
@@ -141,7 +141,7 @@ impl Transform<(DynamicImage, DynamicImage), (Tensor, Tensor)> for OpticalFlow {
     fn apply_with_rng(
         &self,
         input: &(DynamicImage, DynamicImage),
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> Result<(Tensor, Tensor)> {
         let pair = (float_decoded(&input.0)?, float_decoded(&input.1)?);
         self.apply_with_rng(&pair, rng)
@@ -171,7 +171,7 @@ impl VideoClassification {
 
 impl Transform for VideoClassification {
     /// Accepts TCHW or BTCHW and returns CTHW or BCTHW.
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         if !matches!(input.dim(), 4 | 5) {
             return Err(f::invalid("video classification expects TCHW or BTCHW"));
         }

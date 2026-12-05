@@ -1,7 +1,6 @@
-use rand::{
-    SeedableRng,
-    rngs::{StdRng, mock::StepRng},
-};
+use std::convert::Infallible;
+
+use rand::{SeedableRng, TryRng, rngs::StdRng};
 use rth::{Device, Kind, Result, Tensor};
 use rth_vision::{
     datasets::data::DataLoader,
@@ -14,6 +13,25 @@ use rth_vision::{
         },
     },
 };
+
+struct ZeroRng;
+
+impl TryRng for ZeroRng {
+    type Error = Infallible;
+
+    fn try_next_u32(&mut self) -> std::result::Result<u32, Self::Error> {
+        Ok(0)
+    }
+
+    fn try_next_u64(&mut self) -> std::result::Result<u64, Self::Error> {
+        Ok(0)
+    }
+
+    fn try_fill_bytes(&mut self, dest: &mut [u8]) -> std::result::Result<(), Self::Error> {
+        dest.fill(0);
+        Ok(())
+    }
+}
 
 fn pixels(input: Tensor) -> Result<Vec<u8>> {
     input.view([-1]).try_into()
@@ -75,10 +93,10 @@ fn imagenet_autoaugment_first_subpolicy_matches_torchvision() -> Result<()> {
         0, 16, 32, 96, 0, 16, 80, 112, 112, 144, 32, 80, 128, 176, 192, 96, 144, 144, 176, 192, 0,
         144, 192, 224, 0,
     ];
-    let result = AutoAugment::default().apply_with_rng(&image, &mut StepRng::new(0, 0))?;
+    let result = AutoAugment::default().apply_with_rng(&image, &mut ZeroRng)?;
     assert_eq!(pixels(result)?, expected);
     let decoded = rth_vision::transforms::functional::to_pil_image(&image, None)?;
-    let result = AutoAugment::default().apply_with_rng(&decoded, &mut StepRng::new(0, 0))?;
+    let result = AutoAugment::default().apply_with_rng(&decoded, &mut ZeroRng)?;
     // The Pillow reference uses a different nearest-neighbor tie at (3, 2).
     let mut expected_pillow = expected;
     expected_pillow[17] = 192;

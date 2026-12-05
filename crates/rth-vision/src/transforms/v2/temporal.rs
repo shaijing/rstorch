@@ -1,4 +1,4 @@
-use rand::RngCore;
+use rand::Rng;
 use rth::{Result, Tensor};
 
 use crate::transforms::{Transform, functional as f};
@@ -27,7 +27,7 @@ pub struct UniformTemporalSubsample {
 }
 
 impl Transform for UniformTemporalSubsample {
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         uniform_temporal_subsample(input, self.num_samples)
     }
 }
@@ -36,7 +36,7 @@ impl Transform<crate::tv_tensors::Video> for UniformTemporalSubsample {
     fn apply_with_rng(
         &self,
         input: &crate::tv_tensors::Video,
-        _: &mut dyn RngCore,
+        _: &mut dyn Rng,
     ) -> Result<crate::tv_tensors::Video> {
         crate::tv_tensors::Video::new(uniform_temporal_subsample(input.tensor(), self.num_samples)?)
     }

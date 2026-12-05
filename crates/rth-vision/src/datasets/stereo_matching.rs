@@ -4,7 +4,7 @@ use std::fs::File;
 use std::path::{Path, PathBuf};
 
 use image::DynamicImage;
-use rand::seq::SliceRandom;
+use rand::seq::IndexedRandom;
 use rth::{Result, Tensor};
 
 use super::data::{Dataset, invalid_index};
@@ -300,7 +300,7 @@ impl Dataset for StereoDataset {
             alternate =
                 ["im1.png", "im1E.png", "im1L.png"].map(|file| record.right.with_file_name(file));
             let choices: Vec<_> = alternate.iter().filter(|p| p.is_file()).collect();
-            choices.choose(&mut rand::thread_rng()).copied().unwrap_or(&record.right)
+            choices.choose(&mut rand::rng()).copied().unwrap_or(&record.right)
         } else {
             &record.right
         };

@@ -233,7 +233,7 @@ pub fn encode_jpeg(input: &Tensor, quality: i64) -> Result<Tensor> {
     let image = as_image(input)?;
     let mut bytes = Vec::new();
     ::image::codecs::jpeg::JpegEncoder::new_with_quality(&mut bytes, quality as u8)
-        .encode(image.as_bytes(), image.width(), image.height(), image.color())
+        .encode(image.as_bytes(), image.width(), image.height(), image.color().into())
         .map_err(codec_error)?;
     Tensor::f_from_slice(&bytes)
 }
@@ -272,15 +272,15 @@ pub fn encode_png(input: &Tensor, compression_level: i64) -> Result<Tensor> {
             .ok_or_else(|| invalid("PNG dimensions must be positive and fit u32"))
     };
     let color = match channels {
-        1 => png18::ColorType::Grayscale,
-        2 => png18::ColorType::GrayscaleAlpha,
-        3 => png18::ColorType::Rgb,
-        4 => png18::ColorType::Rgba,
+        1 => png::ColorType::Grayscale,
+        2 => png::ColorType::GrayscaleAlpha,
+        3 => png::ColorType::Rgb,
+        4 => png::ColorType::Rgba,
         _ => return Err(invalid("PNG encoding requires one to four channels")),
     };
     let interleaved = input.f_permute([1, 2, 0])?.f_reshape([-1])?;
     let (pixels, depth) = match input.f_kind()? {
-        Kind::Uint8 => (cpu_bytes(&interleaved)?, png18::BitDepth::Eight),
+        Kind::Uint8 => (cpu_bytes(&interleaved)?, png::BitDepth::Eight),
         Kind::Int => {
             let values: Vec<i32> = Vec::try_from(&interleaved)?;
             let len = values
@@ -294,19 +294,19 @@ pub fn encode_png(input: &Tensor, compression_level: i64) -> Result<Tensor> {
                     .map_err(|_| invalid("16-bit PNG samples must be in 0–65535"))?;
                 bytes.extend(pixel.to_be_bytes());
             }
-            (bytes, png18::BitDepth::Sixteen)
+            (bytes, png::BitDepth::Sixteen)
         }
         _ => return Err(invalid("PNG encoding requires Uint8 or Int32 samples")),
     };
     let mut output = Vec::new();
     {
-        let mut encoder = png18::Encoder::new(&mut output, dimension(w)?, dimension(h)?);
+        let mut encoder = png::Encoder::new(&mut output, dimension(w)?, dimension(h)?);
         encoder.set_color(color);
         encoder.set_depth(depth);
         encoder.set_deflate_compression(if compression_level == 0 {
-            png18::DeflateCompression::NoCompression
+            png::DeflateCompression::NoCompression
         } else {
-            png18::DeflateCompression::Level(compression_level as u8)
+            png::DeflateCompression::Level(compression_level as u8)
         });
         let error = |error| external_error("encode PNG", error);
         encoder.write_header().map_err(error)?.write_image_data(&pixels).map_err(error)?;

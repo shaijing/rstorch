@@ -44,7 +44,7 @@ impl Sampler for RandomSampler {
         let mut indices: Vec<_> = (0..dataset_len).collect();
         match self.seed {
             Some(seed) => indices.shuffle(&mut StdRng::seed_from_u64(seed)),
-            None => indices.shuffle(&mut rand::thread_rng()),
+            None => indices.shuffle(&mut rand::rng()),
         }
         indices.into_iter()
     }

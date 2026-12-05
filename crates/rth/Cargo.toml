@@ -37,13 +37,13 @@ required-features = ["clap", "memmap2", "regex", "serde_json"]
 half = "2"
 lazy_static = "1.5.1"
 libc = "0.2.191"
-ndarray = "0.16.1"
-rand = "0.8"
-safetensors = "0.3.3"
+ndarray = "0.17.2"
+rand = "0.10"
+safetensors = "0.8.0"
 tempfile = "3"
-thiserror = "1"
+thiserror = "2"
 rth-sys = { path = "../rth-sys", version = "0.26.0" }
-zip = "0.6"
+zip = { version = "9.9.0", default-features = false, features = ["aes-crypto", "bzip2", "deflate", "time", "zstd"] }
 
 cpython = { version = "0.7.2", optional = true }
 serde = { version = "1.0", features = ["derive"] }
@@ -52,7 +52,7 @@ serde_json = { version = "1.0.154", features = ["float_roundtrip"] }
 [dev-dependencies]
 anyhow = "^1.0.105"
 clap = { version = "4.6.10", features = ["derive"] }
-memmap2 = { version = "0.6.2" }
+memmap2 = { version = "0.9.12" }
 regex = { version = "1.13.2" }
 
 [build-dependencies]

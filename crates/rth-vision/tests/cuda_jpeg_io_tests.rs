@@ -41,7 +41,7 @@ fn nvjpeg_coding_on_the_current_cuda_stream() -> Result<()> {
             bytes.into_iter().map(|t| t.f_to_device(Device::Cpu)).collect::<Result<Vec<_>>>()?;
         let mut gray = Vec::new();
         JpegEncoder::new_with_quality(&mut gray, 95)
-            .encode(&[117; 8 * 9], 8, 9, ColorType::L8)
+            .encode(&[117; 8 * 9], 8, 9, ColorType::L8.into())
             .unwrap();
         inputs.insert(1, Tensor::f_from_slice(&gray)?);
 

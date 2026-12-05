@@ -9,7 +9,6 @@ use rth_vision::models::{
     feature_extraction::{FeatureSource, NamedSequential, create_feature_extractor},
     weights::{self, WeightPreprocessing},
 };
-use sha2::{Digest, Sha256};
 
 #[test]
 fn catalog_resolves_versions_labels_and_weight_presets() -> Result<()> {
@@ -69,7 +68,8 @@ fn cache_reuses_only_a_weight_file_with_matching_hash() -> Result<()> {
     fs::write(&path, b"checkpoint")?;
     let mut weight = models::get_weight("resnet18", "DEFAULT")?.clone();
     weight.url = "https://unused.invalid/test-weights.pth".to_owned();
-    weight.sha256_prefix = format!("{:x}", Sha256::digest(b"checkpoint"));
+    weight.sha256_prefix =
+        "47320987f9a49d5b00119b960f247a956773f57543982b8bfcb6da5bb3afd9ef".into();
     assert!(weight.verify(&path)?);
     assert_eq!(weight.download(folder.path())?, path);
     fs::write(&path, b"corrupted checkpoint")?;

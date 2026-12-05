@@ -1,5 +1,5 @@
 use image::DynamicImage;
-use rand::{Rng, RngCore, seq::SliceRandom};
+use rand::{Rng, RngExt, seq::SliceRandom};
 use rth::{Kind, Result, Tensor};
 
 use super::functional as f;
@@ -8,10 +8,10 @@ use super::{InterpolationMode, PaddingMode, Size};
 /// A callable image transform. Random transforms accept an explicit RNG for
 /// reproducible augmentation and use the calling thread's RNG by default.
 pub trait Transform<T = Tensor, U = T>: Send + Sync {
-    fn apply_with_rng(&self, img: &T, rng: &mut dyn RngCore) -> Result<U>;
+    fn apply_with_rng(&self, img: &T, rng: &mut dyn Rng) -> Result<U>;
 
     fn apply(&self, img: &T) -> Result<U> {
-        self.apply_with_rng(img, &mut rand::thread_rng())
+        self.apply_with_rng(img, &mut rand::rng())
     }
 }
 
@@ -19,7 +19,7 @@ impl<T, U, F> Transform<T, U> for F
 where
     F: Fn(&T) -> Result<U> + Send + Sync,
 {
-    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<U> {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn Rng) -> Result<U> {
         self(img)
     }
 }
@@ -55,7 +55,7 @@ impl<T> Compose<T> {
 }
 
 impl<T: ImageClone> Transform<T> for Compose<T> {
-    fn apply_with_rng(&self, img: &T, rng: &mut dyn RngCore) -> Result<T> {
+    fn apply_with_rng(&self, img: &T, rng: &mut dyn Rng) -> Result<T> {
         let mut out = img.clone_image();
         for transform in &self.transforms {
             out = transform.apply_with_rng(&out, rng)?;
@@ -69,7 +69,7 @@ pub trait TransformExt<T, U>: Transform<T, U> + Sized {
     fn then<V>(self, next: impl Transform<U, V>) -> impl Transform<T, V> {
         struct Chain<A, B, U>(A, B, std::marker::PhantomData<fn() -> U>);
         impl<A: Transform<T, U>, B: Transform<U, V>, T, U, V> Transform<T, V> for Chain<A, B, U> {
-            fn apply_with_rng(&self, img: &T, rng: &mut dyn RngCore) -> Result<V> {
+            fn apply_with_rng(&self, img: &T, rng: &mut dyn Rng) -> Result<V> {
                 self.1.apply_with_rng(&self.0.apply_with_rng(img, rng)?, rng)
             }
         }
@@ -122,13 +122,13 @@ impl Resize {
 }
 
 impl Transform for Resize {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::resize(img, self.size, self.interpolation, self.antialias)
     }
 }
 
 impl Transform<DynamicImage> for Resize {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::pil::resize(img, self.size, self.interpolation)
     }
 }
@@ -146,13 +146,13 @@ impl CenterCrop {
 }
 
 impl Transform for CenterCrop {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::center_crop(img, self.height, self.width)
     }
 }
 
 impl Transform<DynamicImage> for CenterCrop {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::pil::center_crop(img, self.height, self.width)
     }
 }
@@ -164,13 +164,13 @@ pub struct Pad {
 }
 
 impl Transform for Pad {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::pad(img, self.padding, self.mode)
     }
 }
 
 impl Transform<DynamicImage> for Pad {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::pil::pad(img, self.padding, self.mode)
     }
 }
@@ -179,7 +179,7 @@ impl Transform<DynamicImage> for Pad {
 pub struct ToTensor;
 
 impl<T: f::PillowSource> Transform<T, Tensor> for ToTensor {
-    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn Rng) -> Result<Tensor> {
         f::to_tensor(img)
     }
 }
@@ -188,7 +188,7 @@ impl<T: f::PillowSource> Transform<T, Tensor> for ToTensor {
 pub struct PilToTensor;
 
 impl<T: f::PillowSource> Transform<T, Tensor> for PilToTensor {
-    fn apply_with_rng(&self, img: &T, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &T, _: &mut dyn Rng) -> Result<Tensor> {
         f::pil_to_tensor(img)
     }
 }
@@ -197,7 +197,7 @@ impl<T: f::PillowSource> Transform<T, Tensor> for PilToTensor {
 pub struct ConvertImageDtype(pub Kind);
 
 impl Transform for ConvertImageDtype {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::convert_image_dtype(img, self.0)
     }
 }
@@ -215,16 +215,16 @@ impl Normalize {
 }
 
 impl Transform for Normalize {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::normalize(img, &self.mean, &self.std)
     }
 }
 
-pub(super) fn probability(p: f64, rng: &mut dyn RngCore) -> Result<bool> {
+pub(super) fn probability(p: f64, rng: &mut dyn Rng) -> Result<bool> {
     if !(0.0..=1.0).contains(&p) {
         return Err(f::invalid("probability must be in [0, 1]"));
     }
-    Ok(rng.gen_bool(p))
+    Ok(rng.random_bool(p))
 }
 
 macro_rules! random_flip {
@@ -241,7 +241,7 @@ macro_rules! random_flip {
         }
 
         impl Transform for $name {
-            fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+            fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
                 if probability(self.p, rng)? { f::$flip(img) } else { Ok(img.shallow_clone()) }
             }
         }
@@ -250,7 +250,7 @@ macro_rules! random_flip {
             fn apply_with_rng(
                 &self,
                 img: &DynamicImage,
-                rng: &mut dyn RngCore,
+                rng: &mut dyn Rng,
             ) -> Result<DynamicImage> {
                 Ok(if probability(self.p, rng)? { f::pil::$flip(img) } else { img.clone() })
             }
@@ -292,16 +292,16 @@ impl RandomCrop {
         Ok([x, y, x, y])
     }
 
-    pub(super) fn origin(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 2]> {
+    pub(super) fn origin(&self, h: i64, w: i64, rng: &mut dyn Rng) -> Result<[i64; 2]> {
         if h < self.height || w < self.width {
             return Err(f::invalid("random crop is larger than the input image"));
         }
-        Ok([rng.gen_range(0..=h - self.height), rng.gen_range(0..=w - self.width)])
+        Ok([rng.random_range(0..=h - self.height), rng.random_range(0..=w - self.width)])
     }
 }
 
 impl Transform for RandomCrop {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let mut out = f::pad(img, self.padding, self.mode)?;
         let [_, h, w] = f::dimensions(&out)?;
         let extra = self.pad_needed(h, w)?;
@@ -315,7 +315,7 @@ impl Transform for RandomCrop {
 }
 
 impl Transform<DynamicImage> for RandomCrop {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let mut out = f::pil::pad(img, self.padding, self.mode)?;
         let extra = self.pad_needed(out.height().into(), out.width().into())?;
         if extra != [0; 4] {
@@ -346,7 +346,7 @@ impl RandomResizedCrop {
         }
     }
 
-    pub(super) fn region(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<[i64; 4]> {
+    pub(super) fn region(&self, h: i64, w: i64, rng: &mut dyn Rng) -> Result<[i64; 4]> {
         if !matches!(self.size, Size::Exact { .. })
             || h <= 0
             || w <= 0
@@ -363,8 +363,8 @@ impl RandomResizedCrop {
             let height = (area / aspect).sqrt().round_ties_even() as i64;
             if width > 0 && height > 0 && width <= w && height <= h {
                 return Ok([
-                    rng.gen_range(0..=h - height),
-                    rng.gen_range(0..=w - width),
+                    rng.random_range(0..=h - height),
+                    rng.random_range(0..=w - width),
                     height,
                     width,
                 ]);
@@ -383,7 +383,7 @@ impl RandomResizedCrop {
 }
 
 impl Transform for RandomResizedCrop {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [_, h, w] = f::dimensions(img)?;
         let [top, left, h, w] = self.region(h, w, rng)?;
         f::resize(&f::crop(img, top, left, h, w)?, self.size, self.interpolation, self.antialias)
@@ -391,14 +391,14 @@ impl Transform for RandomResizedCrop {
 }
 
 impl Transform<DynamicImage> for RandomResizedCrop {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let [top, left, h, w] = self.region(img.height().into(), img.width().into(), rng)?;
         f::pil::resize(&f::pil::crop(img, top, left, h, w)?, self.size, self.interpolation)
     }
 }
 
-pub(super) fn sample([low, high]: [f64; 2], rng: &mut dyn RngCore) -> f64 {
-    if low == high { low } else { rng.gen_range(low..high) }
+pub(super) fn sample([low, high]: [f64; 2], rng: &mut dyn Rng) -> f64 {
+    if low == high { low } else { rng.random_range(low..high) }
 }
 
 pub(super) fn valid_range([lo, hi]: [f64; 2], min: f64, max: f64) -> bool {
@@ -409,7 +409,7 @@ pub(super) fn valid_range([lo, hi]: [f64; 2], min: f64, max: f64) -> bool {
 pub struct Grayscale(pub i64);
 
 impl Transform for Grayscale {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         f::rgb_to_grayscale(img, self.0)
     }
 }
@@ -426,7 +426,7 @@ impl Default for RandomGrayscale {
 }
 
 impl Transform for RandomGrayscale {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         if probability(self.p, rng)? {
             f::rgb_to_grayscale(img, f::dimensions(img)?[0])
         } else {
@@ -450,7 +450,7 @@ impl ColorJitter {
     fn adjust<T: ImageClone>(
         &self,
         img: &T,
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
         [brightness, contrast, saturation, hue]: [ColorAdjustment<T>; 4],
     ) -> Result<T> {
         let mut ops = [
@@ -474,7 +474,7 @@ impl ColorJitter {
 }
 
 impl Transform for ColorJitter {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         self.adjust(
             img,
             rng,
@@ -484,7 +484,7 @@ impl Transform for ColorJitter {
 }
 
 impl Transform<DynamicImage> for ColorJitter {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         self.adjust(
             img,
             rng,
@@ -505,7 +505,7 @@ pub struct GaussianBlur {
 }
 
 impl Transform for GaussianBlur {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         if !valid_range(self.sigma, f64::MIN_POSITIVE, f64::MAX) {
             return Err(f::invalid("invalid Gaussian blur sigma range"));
         }
@@ -519,7 +519,7 @@ pub struct RandomApply<T = Tensor> {
 }
 
 impl<T: ImageClone> Transform<T> for RandomApply<T> {
-    fn apply_with_rng(&self, img: &T, rng: &mut dyn RngCore) -> Result<T> {
+    fn apply_with_rng(&self, img: &T, rng: &mut dyn Rng) -> Result<T> {
         if probability(self.p, rng)? {
             self.transforms.apply_with_rng(img, rng)
         } else {
@@ -550,7 +550,7 @@ impl RandomRotation {
 }
 
 impl RandomRotation {
-    pub(super) fn angle(&self, rng: &mut dyn RngCore) -> Result<f64> {
+    pub(super) fn angle(&self, rng: &mut dyn Rng) -> Result<f64> {
         if !valid_range(self.degrees, -f64::MAX, f64::MAX) {
             return Err(f::invalid("invalid rotation angle range"));
         }
@@ -559,7 +559,7 @@ impl RandomRotation {
 }
 
 impl Transform for RandomRotation {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         f::rotate(
             img,
             self.angle(rng)?,
@@ -598,7 +598,7 @@ impl RandomAffine {
 }
 
 impl RandomAffine {
-    pub(crate) fn parameters(&self, h: i64, w: i64, rng: &mut dyn RngCore) -> Result<f::Affine> {
+    pub(crate) fn parameters(&self, h: i64, w: i64, rng: &mut dyn Rng) -> Result<f::Affine> {
         if !valid_range(self.degrees, -f64::MAX, f64::MAX)
             || !valid_range(self.scale, f64::MIN_POSITIVE, f64::MAX)
             || self.shear.iter().any(|&r| !valid_range(r, -f64::MAX, f64::MAX))
@@ -623,14 +623,14 @@ impl RandomAffine {
 }
 
 impl Transform for RandomAffine {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [_, h, w] = f::dimensions(img)?;
         f::affine(img, self.parameters(h, w, rng)?, self.interpolation, self.fill.as_deref())
     }
 }
 
 impl Transform<DynamicImage> for RandomAffine {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let params = self.parameters(i64::from(img.height()), i64::from(img.width()), rng)?;
         f::pil::affine(img, params, self.interpolation, self.fill.as_deref())
     }
@@ -662,7 +662,7 @@ impl Default for RandomErasing {
 }
 
 impl Transform for RandomErasing {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [c, h, w] = f::dimensions(img)?;
         if !valid_range(self.scale, 0.0, 1.0)
             || !valid_range(self.ratio, f64::MIN_POSITIVE, f64::MAX)
@@ -688,7 +688,7 @@ impl Transform for RandomErasing {
                         Tensor::f_from_slice(values)?.f_view([-1, 1, 1])?
                     }
                     ErasingValue::RandomNormal => {
-                        use rand::distributions::{Distribution, Open01};
+                        use rand::distr::{Distribution, Open01};
                         let count =
                             [c, height, width].into_iter().try_fold(1usize, |count, dim| {
                                 count
@@ -709,8 +709,8 @@ impl Transform for RandomErasing {
                         Tensor::f_from_slice(&values)?.f_view([c, height, width])?
                     }
                 };
-                let top = rng.gen_range(0..=h - height);
-                let left = rng.gen_range(0..=w - width);
+                let top = rng.random_range(0..=h - height);
+                let left = rng.random_range(0..=w - width);
                 return f::erase(img, top, left, height, width, &value);
             }
         }
@@ -722,7 +722,7 @@ impl Transform for RandomErasing {
 pub struct FiveCrop(pub i64, pub i64);
 
 impl Transform<Tensor, [Tensor; 5]> for FiveCrop {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<[Tensor; 5]> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<[Tensor; 5]> {
         f::five_crop(img, self.0, self.1)
     }
 }
@@ -735,7 +735,7 @@ pub struct TenCrop {
 }
 
 impl Transform<Tensor, [Tensor; 10]> for TenCrop {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<[Tensor; 10]> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<[Tensor; 10]> {
         f::ten_crop(img, self.height, self.width, self.vertical_flip)
     }
 }
@@ -766,7 +766,7 @@ impl RandomPerspective {
         &self,
         h: i64,
         w: i64,
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> Result<Option<PerspectiveCorners>> {
         if !(0.0..=1.0).contains(&self.distortion_scale) {
             return Err(f::invalid("perspective distortion scale must be in [0, 1]"));
@@ -778,8 +778,8 @@ impl RandomPerspective {
         let dy = (self.distortion_scale * (h / 2) as f64) as i64;
         let start = [[0, 0], [w - 1, 0], [w - 1, h - 1], [0, h - 1]];
         let end = start.map(|[x, y]| {
-            let x = if x == 0 { rng.gen_range(0..=dx) } else { rng.gen_range(w - 1 - dx..w) };
-            let y = if y == 0 { rng.gen_range(0..=dy) } else { rng.gen_range(h - 1 - dy..h) };
+            let x = if x == 0 { rng.random_range(0..=dx) } else { rng.random_range(w - 1 - dx..w) };
+            let y = if y == 0 { rng.random_range(0..=dy) } else { rng.random_range(h - 1 - dy..h) };
             [x, y]
         });
         // Some random draws coincide at the maximum distortion on small images.
@@ -797,7 +797,7 @@ impl RandomPerspective {
 }
 
 impl Transform for RandomPerspective {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [_, h, w] = f::dimensions(img)?;
         match self.parameters(h, w, rng)? {
             Some((start, end)) => {
@@ -809,7 +809,7 @@ impl Transform for RandomPerspective {
 }
 
 impl Transform<DynamicImage> for RandomPerspective {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         match self.parameters(i64::from(img.height()), i64::from(img.width()), rng)? {
             Some((start, end)) => {
                 f::pil::perspective(img, start, end, self.interpolation, self.fill.as_deref())
@@ -820,13 +820,13 @@ impl Transform<DynamicImage> for RandomPerspective {
 }
 
 impl Transform<DynamicImage> for Grayscale {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::pil::rgb_to_grayscale(img, self.0)
     }
 }
 
 impl Transform<DynamicImage> for RandomGrayscale {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         if probability(self.p, rng)? {
             f::pil::rgb_to_grayscale(img, i64::from(img.color().channel_count()))
         } else {
@@ -836,7 +836,7 @@ impl Transform<DynamicImage> for RandomGrayscale {
 }
 
 impl Transform<DynamicImage> for GaussianBlur {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         if !valid_range(self.sigma, f64::MIN_POSITIVE, f64::MAX) {
             return Err(f::invalid("invalid Gaussian blur sigma range"));
         }
@@ -845,7 +845,7 @@ impl Transform<DynamicImage> for GaussianBlur {
 }
 
 impl Transform<DynamicImage> for RandomRotation {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         if !valid_range(self.degrees, -f64::MAX, f64::MAX) {
             return Err(f::invalid("invalid rotation angle range"));
         }
@@ -861,17 +861,13 @@ impl Transform<DynamicImage> for RandomRotation {
 }
 
 impl Transform<DynamicImage, [DynamicImage; 5]> for FiveCrop {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<[DynamicImage; 5]> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<[DynamicImage; 5]> {
         f::pil::five_crop(img, self.0, self.1)
     }
 }
 
 impl Transform<DynamicImage, [DynamicImage; 10]> for TenCrop {
-    fn apply_with_rng(
-        &self,
-        img: &DynamicImage,
-        _: &mut dyn RngCore,
-    ) -> Result<[DynamicImage; 10]> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<[DynamicImage; 10]> {
         f::pil::ten_crop(img, self.height, self.width, self.vertical_flip)
     }
 }

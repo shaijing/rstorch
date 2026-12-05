@@ -16,7 +16,7 @@ fn download<P: AsRef<Path>>(source_url: &str, target_file: P) -> anyhow::Result<
     if response_code != 200 {
         anyhow::bail!("Unexpected response code {} for {}", response_code, source_url)
     }
-    let mut reader = response.into_reader();
+    let mut reader = response.into_body().into_reader();
     std::io::copy(&mut reader, &mut writer)?;
     writer.flush()?;
     Ok(())
@@ -33,8 +33,8 @@ fn extract<P: AsRef<Path>>(filename: P, outpath: P) -> anyhow::Result<()> {
     let mut archive = zip::ZipArchive::new(buf)?;
     for i in 0..archive.len() {
         let mut file = archive.by_index(i)?;
-        let outpath = outpath.as_ref().join(file.mangled_name());
-        if !file.name().ends_with('/') {
+        let outpath = outpath.as_ref().join(file.mangled_name()?);
+        if !file.is_dir() {
             println!(
                 "File {} extracted to \"{}\" ({} bytes)",
                 i,

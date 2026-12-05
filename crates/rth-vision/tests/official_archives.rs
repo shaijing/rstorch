@@ -187,7 +187,7 @@ fn multipart_preparation_checks_all_inputs_before_extracting() -> anyhow::Result
 
     fn zip_file(path: &Path, member: &str) -> anyhow::Result<()> {
         let mut writer = zip::ZipWriter::new(std::fs::File::create(path)?);
-        writer.start_file(member, zip::write::FileOptions::default())?;
+        writer.start_file(member, zip::write::SimpleFileOptions::default())?;
         writer.write_all(b"fixture")?;
         writer.finish()?;
         Ok(())

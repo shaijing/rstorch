@@ -53,7 +53,10 @@ impl RandomClipSampler {
 
 impl Sampler for RandomClipSampler {
     fn indices(&self, dataset_len: usize) -> impl Iterator<Item = usize> {
-        let mut rng = self.seed.map(StdRng::seed_from_u64).unwrap_or_else(StdRng::from_entropy);
+        let mut rng = self
+            .seed
+            .map(StdRng::seed_from_u64)
+            .unwrap_or_else(|| StdRng::from_rng(&mut rand::rng()));
         let mut indices = Vec::new();
         for (offset, count) in groups(&self.counts, dataset_len) {
             let choices = index::sample(&mut rng, count, count.min(self.max_clips_per_video));

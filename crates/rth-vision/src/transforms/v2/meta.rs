@@ -1,6 +1,6 @@
 //! Bounding box and keypoint metadata transforms.
 
-use rand::RngCore;
+use rand::Rng;
 use rth::{Result, Tensor};
 
 use super::Transform;
@@ -37,7 +37,7 @@ pub fn sanitize_key_points(input: &KeyPoints) -> Result<(KeyPoints, Tensor)> {
 pub struct ConvertBoundingBoxFormat(pub BoxFormat);
 
 impl Transform<BoundingBoxes> for ConvertBoundingBoxFormat {
-    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn RngCore) -> Result<BoundingBoxes> {
+    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn Rng) -> Result<BoundingBoxes> {
         convert_bounding_box_format(input, self.0)
     }
 }
@@ -46,7 +46,7 @@ impl Transform<BoundingBoxes> for ConvertBoundingBoxFormat {
 pub struct SetClampingMode(pub ClampingMode);
 
 impl Transform<BoundingBoxes> for SetClampingMode {
-    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn RngCore) -> Result<BoundingBoxes> {
+    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn Rng) -> Result<BoundingBoxes> {
         Ok(input.shallow_clone().with_clamping_mode(self.0))
     }
 }
@@ -55,7 +55,7 @@ impl Transform<BoundingBoxes> for SetClampingMode {
 pub struct ClampBoundingBoxes;
 
 impl Transform<BoundingBoxes> for ClampBoundingBoxes {
-    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn RngCore) -> Result<BoundingBoxes> {
+    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn Rng) -> Result<BoundingBoxes> {
         clamp_bounding_boxes(input)
     }
 }
@@ -64,7 +64,7 @@ impl Transform<BoundingBoxes> for ClampBoundingBoxes {
 pub struct ClampKeyPoints;
 
 impl Transform<KeyPoints> for ClampKeyPoints {
-    fn apply_with_rng(&self, input: &KeyPoints, _: &mut dyn RngCore) -> Result<KeyPoints> {
+    fn apply_with_rng(&self, input: &KeyPoints, _: &mut dyn Rng) -> Result<KeyPoints> {
         clamp_key_points(input)
     }
 }
@@ -82,13 +82,13 @@ impl Default for SanitizeBoundingBoxes {
 }
 
 impl Transform<BoundingBoxes> for SanitizeBoundingBoxes {
-    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn RngCore) -> Result<BoundingBoxes> {
+    fn apply_with_rng(&self, input: &BoundingBoxes, _: &mut dyn Rng) -> Result<BoundingBoxes> {
         Ok(sanitize_bounding_boxes(input, self.min_size, self.min_area)?.0)
     }
 }
 
 impl Transform<Sample> for SanitizeBoundingBoxes {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         let Some(boxes) = input.boxes() else { return Ok(input.shallow_clone()) };
         let valid = boxes.valid_mask(self.min_size, self.min_area)?;
         input.select_instances(&valid.f_nonzero()?.f_squeeze_dim(1)?)
@@ -99,13 +99,13 @@ impl Transform<Sample> for SanitizeBoundingBoxes {
 pub struct SanitizeKeyPoints;
 
 impl Transform<KeyPoints> for SanitizeKeyPoints {
-    fn apply_with_rng(&self, input: &KeyPoints, _: &mut dyn RngCore) -> Result<KeyPoints> {
+    fn apply_with_rng(&self, input: &KeyPoints, _: &mut dyn Rng) -> Result<KeyPoints> {
         Ok(sanitize_key_points(input)?.0)
     }
 }
 
 impl Transform<Sample> for SanitizeKeyPoints {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         let Some(valid) = input.valid_keypoint_instances()? else {
             return Ok(input.shallow_clone());
         };
@@ -114,7 +114,7 @@ impl Transform<Sample> for SanitizeKeyPoints {
 }
 
 impl Transform<Sample> for ConvertBoundingBoxFormat {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         let output = input.shallow_clone();
         if let Some(boxes) = input.boxes() {
             output.with_boxes(convert_bounding_box_format(boxes, self.0)?)
@@ -125,7 +125,7 @@ impl Transform<Sample> for ConvertBoundingBoxFormat {
 }
 
 impl Transform<Sample> for SetClampingMode {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         let output = input.shallow_clone();
         if let Some(boxes) = input.boxes() {
             output.with_boxes(boxes.shallow_clone().with_clamping_mode(self.0))
@@ -136,14 +136,14 @@ impl Transform<Sample> for SetClampingMode {
 }
 
 impl Transform<Sample> for ClampBoundingBoxes {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         let Some(boxes) = input.boxes() else { return Ok(input.shallow_clone()) };
         input.clamp_boxes(boxes.clamping_mode())
     }
 }
 
 impl Transform<Sample> for ClampKeyPoints {
-    fn apply_with_rng(&self, input: &Sample, _: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, _: &mut dyn Rng) -> Result<Sample> {
         input.clamp_keypoints()
     }
 }

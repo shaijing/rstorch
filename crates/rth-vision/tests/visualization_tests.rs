@@ -1,6 +1,6 @@
 use std::io::Cursor;
 
-use ::image::ImageOutputFormat;
+use ::image::ImageFormat;
 use rth::{Cuda, Device, Kind, Result, Tensor};
 use rth_vision::{
     io::image,
@@ -57,7 +57,7 @@ fn grid_normalizes_per_image_and_encodes_batched_png() -> Result<()> {
         ..Default::default()
     };
     let mut output = Cursor::new(Vec::new());
-    write_image(&images, &mut output, ImageOutputFormat::Png, options)?;
+    write_image(&images, &mut output, ImageFormat::Png, options)?;
     let grid = image::load_from_memory(output.get_ref())?;
     assert_eq!(grid.size(), [3, 2, 4]);
     assert_eq!(bytes(&grid)?, [0, 0, 0, 255, 0, 255, 0, 255].repeat(3));

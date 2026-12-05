@@ -23,7 +23,8 @@ pub(in crate::datasets) fn mask_png(path: &Path) -> Result<Tensor> {
         |error: png::DecodingError| invalid(format!("invalid mask {}: {error}", path.display()));
     let decoder = png::Decoder::new(BufReader::new(File::open(path)?));
     let mut reader = decoder.read_info().map_err(bad_png)?;
-    let mut buffer = vec![0; reader.output_buffer_size()];
+    let size = reader.output_buffer_size().ok_or_else(|| invalid("PNG mask is too large"))?;
+    let mut buffer = vec![0; size];
     let frame = reader.next_frame(&mut buffer).map_err(bad_png)?;
     if !matches!(frame.color_type, png::ColorType::Indexed | png::ColorType::Grayscale) {
         return Err(invalid(format!(

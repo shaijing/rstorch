@@ -1,5 +1,5 @@
 use image::DynamicImage;
-use rand::RngCore;
+use rand::Rng;
 use rth::{Result, Tensor};
 
 use crate::transforms::{InterpolationMode, Size, Transform, functional as f};
@@ -28,13 +28,13 @@ impl Resize {
 }
 
 impl Transform for Resize {
-    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         resize(img, self.size, self.interpolation, self.antialias)
     }
 }
 
 impl Transform<DynamicImage> for Resize {
-    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, _: &mut dyn Rng) -> Result<DynamicImage> {
         f::pil::resize(img, self.size, self.interpolation)
     }
 }
@@ -74,12 +74,7 @@ impl RandomResizedCrop {
         }
     }
 
-    pub(super) fn region(
-        &self,
-        height: i64,
-        width: i64,
-        rng: &mut dyn RngCore,
-    ) -> Result<[i64; 4]> {
+    pub(super) fn region(&self, height: i64, width: i64, rng: &mut dyn Rng) -> Result<[i64; 4]> {
         crate::transforms::RandomResizedCrop {
             size: self.size,
             scale: self.scale,
@@ -92,7 +87,7 @@ impl RandomResizedCrop {
 }
 
 impl Transform for RandomResizedCrop {
-    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, img: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [_, h, w] = f::dimensions(img)?;
         let [top, left, h, w] = self.region(h, w, rng)?;
         resized_crop(img, top, left, h, w, self.size, self.interpolation, self.antialias)
@@ -100,7 +95,7 @@ impl Transform for RandomResizedCrop {
 }
 
 impl Transform<DynamicImage> for RandomResizedCrop {
-    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, img: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let [top, left, h, w] = self.region(img.height().into(), img.width().into(), rng)?;
         let img = f::pil::crop(img, top, left, h, w)?;
         f::pil::resize(&img, self.size, self.interpolation)

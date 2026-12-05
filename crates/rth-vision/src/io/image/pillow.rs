@@ -50,7 +50,8 @@ fn indexed_png(bytes: &[u8]) -> Result<Option<PillowImage>> {
         .enumerate()
         .map(|(i, rgb)| [rgb[0], rgb[1], rgb[2], alpha.get(i).copied().unwrap_or(255)])
         .collect();
-    let mut packed = vec![0; reader.output_buffer_size()];
+    let size = reader.output_buffer_size().ok_or_else(|| invalid("indexed PNG is too large"))?;
+    let mut packed = vec![0; size];
     let frame = reader.next_frame(&mut packed).map_err(decode_error)?;
     let bits = frame.bit_depth as usize;
     let per_byte = 8 / bits;

@@ -169,7 +169,7 @@ mod tests {
             digest.consume(b"\n");
             *counts.entry(label).or_insert(0) += 1;
         }
-        assert_eq!(format!("{:x}", digest.compute()), "eaa6788f6a51fca5fb184f235d0c4e62");
+        assert_eq!(format!("{:x}", digest.finalize()), "eaa6788f6a51fca5fb184f235d0c4e62");
         assert_eq!(counts.len(), 1000);
         assert!(counts.values().all(|&count| count == 50));
         Ok(())

@@ -3,7 +3,10 @@
 use std::io;
 
 use image::DynamicImage;
-use rand::{Rng, RngCore, seq::SliceRandom};
+use rand::{
+    Rng, RngExt,
+    seq::{IndexedRandom, SliceRandom},
+};
 use rth::{Kind, Result, Tensor};
 
 use super::{InterpolationMode, PaddingMode, Size, Transform};
@@ -96,12 +99,12 @@ impl RandomResize {
 }
 
 impl<I: SpatialInput> Transform<I> for RandomResize {
-    fn apply_with_rng(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_with_rng(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         if self.min_size <= 0 || self.min_size >= self.max_size {
             return Err(f::invalid("random resize requires 0 < min_size < max_size"));
         }
         input.resized(
-            Size::short_edge(rng.gen_range(self.min_size..self.max_size)),
+            Size::short_edge(rng.random_range(self.min_size..self.max_size)),
             self.interpolation,
             self.antialias,
         )
@@ -123,7 +126,7 @@ impl RandomShortestSize {
 }
 
 impl<I: SpatialInput> Transform<I> for RandomShortestSize {
-    fn apply_with_rng(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_with_rng(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         if self.min_sizes.iter().any(|&size| size <= 0)
             || self.max_size.is_some_and(|size| size <= 0)
         {
@@ -162,7 +165,7 @@ impl ScaleJitter {
 }
 
 impl<I: SpatialInput> Transform<I> for ScaleJitter {
-    fn apply_with_rng(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_with_rng(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         if self.target_size.iter().any(|&size| size <= 0)
             || !valid_range(self.scale_range, f64::MIN_POSITIVE, f64::MAX)
         {
@@ -199,7 +202,7 @@ impl Default for RandomZoomOut {
 }
 
 impl<I: SpatialInput> Transform<I> for RandomZoomOut {
-    fn apply_with_rng(&self, input: &I, rng: &mut dyn RngCore) -> Result<I> {
+    fn apply_with_rng(&self, input: &I, rng: &mut dyn Rng) -> Result<I> {
         if !valid_range(self.side_range, 1.0, f64::MAX) || !self.fill.is_finite() {
             return Err(f::invalid("invalid zoom-out range or fill"));
         }
@@ -210,8 +213,8 @@ impl<I: SpatialInput> Transform<I> for RandomZoomOut {
                 unreachable!();
             };
             let (extra_x, extra_y) = (width - w, height - h);
-            let x = (rng.gen_range(0.0..1.0) * extra_x as f64) as i64;
-            let y = (rng.gen_range(0.0..1.0) * extra_y as f64) as i64;
+            let x = (rng.random_range(0.0..1.0) * extra_x as f64) as i64;
+            let y = (rng.random_range(0.0..1.0) * extra_y as f64) as i64;
             [x, y, extra_x - x, extra_y - y]
         } else {
             [0; 4]
@@ -228,7 +231,7 @@ pub struct PadToShortEdge {
 }
 
 impl<I: SpatialInput> Transform<I> for PadToShortEdge {
-    fn apply_with_rng(&self, input: &I, _: &mut dyn RngCore) -> Result<I> {
+    fn apply_with_rng(&self, input: &I, _: &mut dyn Rng) -> Result<I> {
         if self.size <= 0 {
             return Err(f::invalid("pad-to-short-edge size must be positive"));
         }
@@ -285,7 +288,7 @@ impl Default for ElasticTransform {
 }
 
 impl ElasticTransform {
-    pub fn displacement(&self, [h, w]: [i64; 2], rng: &mut dyn RngCore) -> Result<Tensor> {
+    pub fn displacement(&self, [h, w]: [i64; 2], rng: &mut dyn Rng) -> Result<Tensor> {
         if h <= 0
             || w <= 0
             || self.alpha.into_iter().chain(self.sigma).any(|v| !v.is_finite() || v < 0.0)
@@ -298,7 +301,7 @@ impl ElasticTransform {
         for axis in 0..2 {
             let mut noise = Vec::new();
             noise.try_reserve_exact(len).map_err(io::Error::other)?;
-            noise.extend((0..len).map(|_| rng.gen_range(-1.0f32..1.0)));
+            noise.extend((0..len).map(|_| rng.random_range(-1.0f32..1.0)));
             let noise = Tensor::f_from_slice(&noise)?.f_view([1, 1, h, w])?;
             let sigma = self.sigma[axis];
             let noise = if sigma > 0.0 {
@@ -320,20 +323,20 @@ impl ElasticTransform {
 }
 
 impl Transform for ElasticTransform {
-    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let displacement = self.displacement(input.spatial_size()?, rng)?;
         elastic_transform(input, &displacement, self.interpolation, self.fill.as_deref())
     }
 }
 
 impl Transform<Video> for ElasticTransform {
-    fn apply_with_rng(&self, input: &Video, rng: &mut dyn RngCore) -> Result<Video> {
+    fn apply_with_rng(&self, input: &Video, rng: &mut dyn Rng) -> Result<Video> {
         Video::new(self.apply_with_rng(input.tensor(), rng)?)
     }
 }
 
 impl Transform<DynamicImage> for ElasticTransform {
-    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         use f::PilImageMode;
         let img = f::pil_to_tensor(input)?;
         let result = self.apply_with_rng(&img, rng)?;
@@ -347,7 +350,7 @@ impl Transform<DynamicImage> for ElasticTransform {
 }
 
 impl Transform<Sample> for ElasticTransform {
-    fn apply_with_rng(&self, input: &Sample, rng: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, rng: &mut dyn Rng) -> Result<Sample> {
         let displacement = self.displacement(input.canvas_size(), rng)?;
         input.elastic_transform(&displacement, self.interpolation, self.fill.as_deref())
     }
@@ -373,7 +376,7 @@ impl Default for RandomIoUCrop {
 }
 
 impl Transform<Sample> for RandomIoUCrop {
-    fn apply_with_rng(&self, input: &Sample, rng: &mut dyn RngCore) -> Result<Sample> {
+    fn apply_with_rng(&self, input: &Sample, rng: &mut dyn Rng) -> Result<Sample> {
         if !valid_range(self.scale, f64::MIN_POSITIVE, 1.0)
             || !valid_range(self.aspect_ratio, f64::MIN_POSITIVE, f64::MAX)
             || self.sampler_options.is_empty()
@@ -413,8 +416,8 @@ impl Transform<Sample> for RandomIoUCrop {
                 {
                     continue;
                 }
-                let left = (rng.gen_range(0.0..1.0) * (w - cw) as f64) as i64;
-                let top = (rng.gen_range(0.0..1.0) * (h - ch) as f64) as i64;
+                let left = (rng.random_range(0.0..1.0) * (w - cw) as f64) as i64;
+                let top = (rng.random_range(0.0..1.0) * (h - ch) as f64) as i64;
                 let crop = [left as f64, top as f64, (left + cw) as f64, (top + ch) as f64];
                 let mut best = 0.0f64;
                 let selected: Vec<i64> = values

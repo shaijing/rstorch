@@ -10,7 +10,7 @@ use rth::{Device, Result, RthError, Tensor, nn};
 use serde::Deserialize;
 use sha2::{Digest, Sha256};
 
-use crate::datasets::resources::download_url;
+use crate::datasets::resources::{digest_hex, download_url};
 use crate::transforms::{InterpolationMode, Size, presets};
 
 #[derive(Debug, Deserialize)]
@@ -189,7 +189,7 @@ impl ModelWeights {
             }
             sha.update(&bytes[..count]);
         }
-        Ok(format!("{:x}", sha.finalize()).starts_with(&prefix.to_ascii_lowercase()))
+        Ok(digest_hex(&sha.finalize()).starts_with(&prefix.to_ascii_lowercase()))
     }
 
     /// Returns a verified cached checkpoint, downloading it when required.

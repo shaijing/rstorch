@@ -1,7 +1,7 @@
 use std::sync::Mutex;
 
 use image::{ColorType, DynamicImage, codecs::jpeg::JpegEncoder};
-use rand::{Rng, RngCore, distributions::Open01, seq::SliceRandom};
+use rand::{Rng, RngExt, distr::Open01, seq::SliceRandom};
 use rth::{Device, Kind, Result, RthError, Tensor};
 
 use crate::{
@@ -19,7 +19,7 @@ fn probability(p: f64) -> Result<()> {
 /// Samples one transform, optionally with relative weights.
 pub struct RandomChoice<T = Tensor, U = T> {
     transforms: Vec<Box<dyn Transform<T, U>>>,
-    weights: Option<rand::distributions::WeightedIndex<f64>>,
+    weights: Option<rand::distr::weighted::WeightedIndex<f64>>,
 }
 
 impl<T, U> RandomChoice<T, U> {
@@ -39,7 +39,7 @@ impl<T, U> RandomChoice<T, U> {
             ));
         }
         let weights =
-            weights.map(rand::distributions::WeightedIndex::new).transpose().map_err(|_| {
+            weights.map(rand::distr::weighted::WeightedIndex::new).transpose().map_err(|_| {
                 f::invalid("random choice weights must be nonnegative and have a positive sum")
             })?;
         Ok(Self { transforms, weights })
@@ -47,11 +47,11 @@ impl<T, U> RandomChoice<T, U> {
 }
 
 impl<T, U> Transform<T, U> for RandomChoice<T, U> {
-    fn apply_with_rng(&self, input: &T, rng: &mut dyn RngCore) -> Result<U> {
-        use rand::distributions::Distribution;
+    fn apply_with_rng(&self, input: &T, rng: &mut dyn Rng) -> Result<U> {
+        use rand::distr::Distribution;
         let i = match &self.weights {
             Some(weights) => weights.sample(rng),
-            None => rng.gen_range(0..self.transforms.len()),
+            None => rng.random_range(0..self.transforms.len()),
         };
         self.transforms[i].apply_with_rng(input, rng)
     }
@@ -61,7 +61,7 @@ impl<T, U> Transform<T, U> for RandomChoice<T, U> {
 pub struct RandomOrder<T = Tensor>(pub Vec<Box<dyn Transform<T>>>);
 
 impl<T: ImageClone> Transform<T> for RandomOrder<T> {
-    fn apply_with_rng(&self, input: &T, rng: &mut dyn RngCore) -> Result<T> {
+    fn apply_with_rng(&self, input: &T, rng: &mut dyn Rng) -> Result<T> {
         let mut ordered: Vec<_> = self.0.iter().collect();
         ordered.shuffle(rng);
         ordered
@@ -85,9 +85,9 @@ macro_rules! random_color {
         }
 
         impl Transform for $name {
-            fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+            fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
                 probability(self.p)?;
-                if rng.gen_bool(self.p) {
+                if rng.random_bool(self.p) {
                     f::$function(input $(, self.$arg)?)
                 } else {
                     Ok(input.shallow_clone())
@@ -96,9 +96,9 @@ macro_rules! random_color {
         }
 
         impl Transform<DynamicImage> for $name {
-            fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+            fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
                 probability(self.p)?;
-                if rng.gen_bool(self.p) {
+                if rng.random_bool(self.p) {
                     $decoded(input $(, self.$arg)?)
                 } else {
                     Ok(input.clone())
@@ -125,7 +125,7 @@ random_color!(RandomEqualize, equalize, f::pil::equalize);
 #[derive(Debug, Default, Clone, Copy)]
 pub struct RandomChannelPermutation;
 
-fn permute_channels(input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+fn permute_channels(input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
     let [channels, _, _] = f::dimensions(input)?;
     let mut order = (0..channels).collect::<Vec<_>>();
     order.shuffle(rng);
@@ -133,13 +133,13 @@ fn permute_channels(input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
 }
 
 impl Transform for RandomChannelPermutation {
-    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         permute_channels(input, rng)
     }
 }
 
 impl Transform<DynamicImage> for RandomChannelPermutation {
-    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let tensor = f::pil_to_tensor(input)?;
         f::to_pil_image(&permute_channels(&tensor, rng)?, None)
     }
@@ -199,7 +199,7 @@ macro_rules! photometric_backend {
         }
 
         impl Transform<$image> for RandomPhotometricDistort {
-            fn apply_with_rng(&self, input: &$image, rng: &mut dyn RngCore) -> Result<$image> {
+            fn apply_with_rng(&self, input: &$image, rng: &mut dyn Rng) -> Result<$image> {
                 self.distort(input, rng)
             }
         }
@@ -209,7 +209,7 @@ photometric_backend!(Tensor, f);
 photometric_backend!(DynamicImage, f::pil);
 
 impl RandomPhotometricDistort {
-    fn distort<I: PhotometricInput>(&self, input: &I, rng: &mut dyn RngCore) -> Result<I>
+    fn distort<I: PhotometricInput>(&self, input: &I, rng: &mut dyn Rng) -> Result<I>
     where
         RandomChannelPermutation: Transform<I>,
     {
@@ -224,13 +224,15 @@ impl RandomPhotometricDistort {
             {
                 return Err(f::invalid("invalid photometric distortion range"));
             }
-            Ok(rng.gen_bool(self.p).then(|| if lo == hi { lo } else { rng.gen_range(lo..hi) }))
+            Ok(rng
+                .random_bool(self.p)
+                .then(|| if lo == hi { lo } else { rng.random_range(lo..hi) }))
         };
         let brightness = sample(self.brightness, 0.0, f64::MAX)?;
         let contrast = sample(self.contrast, 0.0, f64::MAX)?;
         let saturation = sample(self.saturation, 0.0, f64::MAX)?;
         let hue = sample(self.hue, -0.5, 0.5)?;
-        let contrast_before = rng.gen_bool(0.5);
+        let contrast_before = rng.random_bool(0.5);
         let mut output = input.clone_image();
         if let Some(brightness) = brightness {
             output = output.adjust_brightness(brightness)?;
@@ -247,7 +249,7 @@ impl RandomPhotometricDistort {
         if let Some(contrast) = contrast.filter(|_| !contrast_before) {
             output = output.adjust_contrast(contrast)?;
         }
-        if rng.gen_bool(self.p) {
+        if rng.random_bool(self.p) {
             output = RandomChannelPermutation.apply_with_rng(&output, rng)?;
         }
         Ok(output)
@@ -269,7 +271,7 @@ impl Default for GaussianNoise {
 }
 
 impl Transform for GaussianNoise {
-    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let kind = input.f_kind()?;
         if !matches!(kind, Kind::Uint8 | Kind::Half | Kind::BFloat16 | Kind::Float | Kind::Double) {
             return Err(f::invalid("Gaussian noise requires a byte or floating point image"));
@@ -326,7 +328,7 @@ impl LinearTransformation {
 }
 
 impl Transform for LinearTransformation {
-    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, _: &mut dyn Rng) -> Result<Tensor> {
         let shape = input.size();
         let [c, h, w] = f::dimensions(input)?;
         if c.checked_mul(h).and_then(|ch| ch.checked_mul(w)) != Some(self.features) {
@@ -355,12 +357,12 @@ impl Jpeg {
         Self { quality: [quality; 2] }
     }
 
-    fn sample_quality(&self, rng: &mut dyn RngCore) -> Result<u8> {
+    fn sample_quality(&self, rng: &mut dyn Rng) -> Result<u8> {
         let [lo, hi] = self.quality;
         if lo == 0 || lo > hi || hi > 100 {
             return Err(f::invalid("JPEG quality must be an ordered range in [1, 100]"));
         }
-        Ok(rng.gen_range(lo..=hi))
+        Ok(rng.random_range(lo..=hi))
     }
 }
 
@@ -377,14 +379,14 @@ fn jpeg_bytes(
     let mut compressed = Vec::new();
     let color = if channels == 1 { ColorType::L8 } else { ColorType::Rgb8 };
     JpegEncoder::new_with_quality(&mut compressed, quality)
-        .encode(src, width, height, color)
+        .encode(src, width, height, color.into())
         .map_err(|err| RthError::FileFormat(err.to_string()))?;
     image::load_from_memory_with_format(&compressed, image::ImageFormat::Jpeg)
         .map_err(|err| RthError::FileFormat(err.to_string()))
 }
 
 impl Transform<DynamicImage> for Jpeg {
-    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn RngCore) -> Result<DynamicImage> {
+    fn apply_with_rng(&self, input: &DynamicImage, rng: &mut dyn Rng) -> Result<DynamicImage> {
         let c = match input.color() {
             ColorType::L8 => 1,
             ColorType::Rgb8 => 3,
@@ -395,7 +397,7 @@ impl Transform<DynamicImage> for Jpeg {
 }
 
 impl Transform for Jpeg {
-    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn RngCore) -> Result<Tensor> {
+    fn apply_with_rng(&self, input: &Tensor, rng: &mut dyn Rng) -> Result<Tensor> {
         let [c, h, w] = f::dimensions(input)?;
         if !matches!(c, 1 | 3) || input.f_kind()? != Kind::Uint8 {
             return Err(f::invalid("JPEG accepts only 8-bit grayscale and RGB images"));
@@ -429,9 +431,9 @@ impl Transform for Jpeg {
     }
 }
 
-pub(super) fn standard_normal(rng: &mut dyn RngCore) -> f64 {
+pub(super) fn standard_normal(rng: &mut dyn Rng) -> f64 {
     let u: f64 = rng.sample(Open01);
-    let angle = std::f64::consts::TAU * rng.gen_range(0.0..1.0);
+    let angle = std::f64::consts::TAU * rng.random_range(0.0..1.0);
     (-2.0 * u.ln()).sqrt() * angle.cos()
 }
 
@@ -443,7 +445,7 @@ pub(super) fn alpha_positive(alpha: f64) -> Result<()> {
 }
 
 // Marsaglia and Tsang, sampled in log space to avoid underflow for small alpha.
-fn log_gamma_unit(alpha: f64, rng: &mut dyn RngCore) -> f64 {
+fn log_gamma_unit(alpha: f64, rng: &mut dyn Rng) -> f64 {
     let shape = if alpha < 1.0 { alpha + 1.0 } else { alpha };
     let d = shape - 1.0 / 3.0;
     let c = 1.0 / (3.0 * d.sqrt());
@@ -463,7 +465,7 @@ fn log_gamma_unit(alpha: f64, rng: &mut dyn RngCore) -> f64 {
     }
 }
 
-pub(super) fn dirichlet(weights: &mut [f64], alpha: f64, rng: &mut dyn RngCore) {
+pub(super) fn dirichlet(weights: &mut [f64], alpha: f64, rng: &mut dyn Rng) {
     let mut max = f64::NEG_INFINITY;
     for w in &mut *weights {
         let g = log_gamma_unit(alpha, rng);
@@ -486,7 +488,7 @@ pub(super) fn dirichlet(weights: &mut [f64], alpha: f64, rng: &mut dyn RngCore) 
     }
 }
 
-fn beta(alpha: f64, rng: &mut dyn RngCore) -> Result<f64> {
+fn beta(alpha: f64, rng: &mut dyn Rng) -> Result<f64> {
     alpha_positive(alpha)?;
     let mut weights = [0.0; 2];
     dirichlet(&mut weights, alpha, rng);
@@ -564,7 +566,7 @@ impl Transform<(Tensor, Tensor)> for MixUp {
     fn apply_with_rng(
         &self,
         batch: &(Tensor, Tensor),
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> Result<(Tensor, Tensor)> {
         self.apply_with_weight(&batch.0, &batch.1, beta(self.alpha, rng)?)
     }
@@ -617,12 +619,12 @@ impl Transform<(Tensor, Tensor)> for CutMix {
     fn apply_with_rng(
         &self,
         batch: &(Tensor, Tensor),
-        rng: &mut dyn RngCore,
+        rng: &mut dyn Rng,
     ) -> Result<(Tensor, Tensor)> {
         let [_, h, w] = f::dimensions(&batch.0)?;
         let weight = beta(self.alpha, rng)?;
         let radius = (1.0 - weight).sqrt() / 2.0;
-        let (x, y) = (rng.gen_range(0..w), rng.gen_range(0..h));
+        let (x, y) = (rng.random_range(0..w), rng.random_range(0..h));
         let (dx, dy) = ((w as f64 * radius) as i64, (h as f64 * radius) as i64);
         self.apply_with_box(
             &batch.0,
@@ -641,7 +643,7 @@ impl Transform<(Tensor, Tensor)> for CutMix {
 macro_rules! tensor_media_transform {
     ($media:ty; $($transform:ident),+ $(,)?) => {
         $(impl Transform<$media> for $transform {
-            fn apply_with_rng(&self, input: &$media, rng: &mut dyn RngCore) -> Result<$media> {
+            fn apply_with_rng(&self, input: &$media, rng: &mut dyn Rng) -> Result<$media> {
                 <$media>::new(self.apply_with_rng(input.tensor(), rng)?)
             }
         })+
@@ -660,7 +662,7 @@ macro_rules! media_augmentations {
 
         impl Transform<($media, Tensor)> for MixUp {
             fn apply_with_rng(
-                &self, batch: &($media, Tensor), rng: &mut dyn RngCore,
+                &self, batch: &($media, Tensor), rng: &mut dyn Rng,
             ) -> Result<($media, Tensor)> {
                 let (output, labels) = self.apply_with_rng(
                     &(batch.0.tensor().shallow_clone(), batch.1.shallow_clone()), rng,
@@ -671,7 +673,7 @@ macro_rules! media_augmentations {
 
         impl Transform<($media, Tensor)> for CutMix {
             fn apply_with_rng(
-                &self, batch: &($media, Tensor), rng: &mut dyn RngCore,
+                &self, batch: &($media, Tensor), rng: &mut dyn Rng,
             ) -> Result<($media, Tensor)> {
                 let (output, labels) = self.apply_with_rng(
                     &(batch.0.tensor().shallow_clone(), batch.1.shallow_clone()), rng,

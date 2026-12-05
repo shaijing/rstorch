@@ -232,7 +232,7 @@ fn extracts_zip_and_tar_archives() -> Result<()> {
     let tar_path = root.path().join("fixture.tar");
     let bytes = b"fixture archive";
     let mut zip = zip::ZipWriter::new(File::create(&zip_path)?);
-    zip.start_file("nested/example.txt", zip::write::FileOptions::default())?;
+    zip.start_file("nested/example.txt", zip::write::SimpleFileOptions::default())?;
     zip.write_all(bytes)?;
     zip.finish()?;
 
