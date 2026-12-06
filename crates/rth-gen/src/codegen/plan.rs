@@ -375,7 +375,7 @@ pub(crate) fn functions_with_rules(
     mut report: Option<&mut String>,
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
     let mut declarations = schema::parse(yaml)?;
-    rules::add_fallbacks(&mut declarations)?;
+    pipeline.prepare_declarations(&mut declarations)?;
     let mut groups = BTreeMap::<_, Vec<_>>::new();
     for mut op in methods() {
         rules::verify(&op.function).map_err(|error| format!("{}: {error}", op.name))?;

@@ -2,6 +2,9 @@
 
 use std::path::PathBuf;
 
+#[cfg(feature = "codegen")]
+use crate::RulePipeline;
+
 /// CPU and CUDA variants of the official LibTorch archives.
 #[derive(Clone, Copy, Debug, Eq, PartialEq)]
 pub enum LibTorchBuild {
@@ -52,12 +55,14 @@ pub struct LibTorch {
     pub installation: Option<LibTorchInstallation>,
     #[cfg(feature = "codegen")]
     pub declarations: &'static str,
+    #[cfg(feature = "codegen")]
+    compatibility: &'static [fn(&mut RulePipeline)],
     supported_builds: [&'static [LibTorchBuild]; 4],
 }
 
 // Generate the version keys and their corresponding registry entries together.
 macro_rules! register_libtorch {
-    ($($version:ident($number:literal, $cxx_standard:literal) { $($target:ident => [$($build:ident),*]),* $(,)? }),* $(,)?) => {
+    ($($version:ident($number:literal, $cxx_standard:literal) [$($configure:path),* $(,)?] { $($target:ident => [$($build:ident),*]),* $(,)? }),* $(,)?) => {
         /// Releases registered with a declaration snapshot and download metadata.
         #[derive(Clone, Copy, Debug, Eq, PartialEq)]
         pub enum LibTorchVersion {
@@ -73,6 +78,8 @@ macro_rules! register_libtorch {
                 installation: None,
                 #[cfg(feature = "codegen")]
                 declarations: include_str!(concat!("../declarations/Declarations-v", $number, ".yaml")),
+                #[cfg(feature = "codegen")]
+                compatibility: &[$($configure),*],
                 supported_builds: {
                     let mut builds: [&[LibTorchBuild]; 4] = [&[]; 4];
                     $(builds[LibTorchTarget::$target as usize] = &[$(LibTorchBuild::$build),*];)*
@@ -84,25 +91,25 @@ macro_rules! register_libtorch {
 }
 
 register_libtorch! {
-    V2_11_0("2.11.0", 17) {
+    V2_11_0("2.11.0", 17) [RulePipeline::add_tensor_metadata_fallbacks] {
         LinuxX86_64 => [Cpu, Cuda126, Cuda128, Cuda129, Cuda130],
         WindowsX86_64 => [Cpu, Cuda126, Cuda128, Cuda130],
         WindowsArm64 => [Cpu],
         MacosArm64 => [Cpu],
     },
-    V2_12_0("2.12.0", 20) {
+    V2_12_0("2.12.0", 20) [] {
         LinuxX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsArm64 => [],
         MacosArm64 => [Cpu],
     },
-    V2_13_0("2.13.0", 20) {
+    V2_13_0("2.13.0", 20) [] {
         LinuxX86_64 => [Cpu, Cuda126, Cuda129, Cuda130, Cuda132],
         WindowsX86_64 => [Cpu, Cuda126, Cuda130, Cuda132],
         WindowsArm64 => [Cpu],
         MacosArm64 => [Cpu],
     },
-    V2_15_0("2.15.0", 20) {
+    V2_15_0("2.15.0", 20) [] {
         LinuxX86_64 => [Cpu, Cuda132, Cuda134],
         WindowsX86_64 => [Cpu, Cuda132, Cuda134],
         WindowsArm64 => [Cpu],
@@ -143,6 +150,16 @@ impl LibTorchTarget {
 }
 
 impl LibTorch {
+    /// Build the shared rule pipeline with this release's compatibility rules.
+    #[cfg(feature = "codegen")]
+    pub fn rule_pipeline(&self) -> RulePipeline {
+        let mut pipeline = RulePipeline::default();
+        for configure in self.compatibility {
+            configure(&mut pipeline);
+        }
+        pipeline
+    }
+
     /// Release archives listed at <https://download.pytorch.org/libtorch/>.
     pub const fn supported_builds(&self, target: LibTorchTarget) -> &'static [LibTorchBuild] {
         self.supported_builds[target as usize]

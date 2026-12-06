@@ -102,9 +102,12 @@ pub trait Rule {
     }
 }
 
-/// The default rules followed by any caller-supplied rules in registration order.
+type DeclarationRule = fn(&mut Vec<Declaration>) -> Result<(), Box<dyn std::error::Error>>;
+
+/// The default rules followed by release and caller-supplied rules in registration order.
 pub struct RulePipeline {
     rules: Vec<Box<dyn Rule>>,
+    declaration_rules: Vec<DeclarationRule>,
     pub(crate) selection: Option<OperatorSelection>,
 }
 
@@ -121,6 +124,7 @@ impl Default for RulePipeline {
                 Box::new(ScalarDefaults),
                 Box::new(OutArguments),
             ],
+            declaration_rules: Vec::new(),
             selection: None,
         }
     }
@@ -136,6 +140,20 @@ impl RulePipeline {
 
     pub(crate) fn includes(&self, operator: &str, overload: &str) -> bool {
         self.selection.as_ref().is_none_or(|selection| selection.includes(operator, overload))
+    }
+
+    pub(crate) fn add_tensor_metadata_fallbacks(&mut self) {
+        self.declaration_rules.push(add_tensor_metadata_fallbacks);
+    }
+
+    pub(crate) fn prepare_declarations(
+        &self,
+        declarations: &mut Vec<Declaration>,
+    ) -> Result<(), Box<dyn std::error::Error>> {
+        for rule in &self.declaration_rules {
+            rule(declarations)?;
+        }
+        Ok(())
     }
 
     pub fn add(&mut self, rule: impl Rule + 'static) {
@@ -404,7 +422,7 @@ impl Rule for OutArguments {
     }
 }
 
-pub(crate) fn add_fallbacks(
+fn add_tensor_metadata_fallbacks(
     declarations: &mut Vec<Declaration>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // PyTorch 2.11 omits these schemas. TensorBase exposes the same C++ members.
@@ -477,7 +495,8 @@ mod tests {
 
     #[test]
     fn caller_rules_run_in_registration_order() {
-        let mut pipeline = RulePipeline::default();
+        let release = crate::LibTorchVersion::V2_11_0.release();
+        let mut pipeline = release.rule_pipeline();
         pipeline.add(DocumentNumel("First doc"));
         pipeline.add(DocumentNumel("Second doc"));
         let bindings = functions_with_rules("[]", &pipeline, None).unwrap();

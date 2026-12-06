@@ -65,7 +65,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-env-changed=RTH_COMPILE_COMMANDS");
     let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
     let release = build_release()?;
-    rth_gen::generate_sys(release.declarations, &out_dir)
+    release
+        .rule_pipeline()
+        .generate_sys(release.declarations, &out_dir)
         .map_err(|err| format!("generate LibTorch bindings: {err}"))?;
     if cfg!(feature = "doc-only") {
         return Ok(());

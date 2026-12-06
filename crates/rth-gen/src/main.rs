@@ -19,7 +19,9 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
         }
     }
 
-    let mut pipeline = RulePipeline::default();
+    let declarations =
+        std::fs::read_to_string(&input).map_err(|err| format!("{}: {err}", input.display()))?;
+    let mut pipeline = RulePipeline::for_declarations(&declarations);
     if let Some(path) = selection {
         let yaml =
             std::fs::read_to_string(&path).map_err(|err| format!("{}: {err}", path.display()))?;
@@ -27,8 +29,6 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
             .map_err(|err| format!("{}: {err}", path.display()))?;
         pipeline = pipeline.with_operator_selection(selection);
     }
-    let declarations =
-        std::fs::read_to_string(&input).map_err(|err| format!("{}: {err}", input.display()))?;
     let result = match out {
         Some(out) if report => pipeline.generate_with_report(&declarations, &out).map(Some),
         Some(out) => pipeline.generate(&declarations, &out).map(|()| None),

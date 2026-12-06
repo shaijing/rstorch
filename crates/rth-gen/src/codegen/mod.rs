@@ -116,7 +116,7 @@ impl<'a> Bindings<'a> {
 
 /// Write the C++ bridge and Rust FFI module to a Cargo build output directory.
 pub fn generate_sys(declarations: &str, out: &Path) -> Result {
-    RulePipeline::default().generate_sys(declarations, out)
+    RulePipeline::for_declarations(declarations).generate_sys(declarations, out)
 }
 
 /// List the generated C++ sources for the native build.
@@ -126,7 +126,7 @@ pub fn cpp_sources(out: &Path) -> impl Iterator<Item = PathBuf> + '_ {
 
 /// Generate the C++ bridge and Rust bindings from one PyTorch declarations snapshot.
 pub fn generate(declarations: &str, out: &Path) -> Result {
-    RulePipeline::default().generate(declarations, out)
+    RulePipeline::for_declarations(declarations).generate(declarations, out)
 }
 
 /// Generate bindings and return a tab-separated report of operator selection.
@@ -134,7 +134,7 @@ pub fn generate_with_report(
     declarations: &str,
     out: &Path,
 ) -> std::result::Result<String, Box<dyn std::error::Error>> {
-    RulePipeline::default().generate_with_report(declarations, out)
+    RulePipeline::for_declarations(declarations).generate_with_report(declarations, out)
 }
 
 fn generate_bindings(functions: &Functions, out: &Path) -> Result {
@@ -158,10 +158,19 @@ fn generate_bindings(functions: &Functions, out: &Path) -> Result {
 
 /// Write the tensor API modules to a Cargo build output directory.
 pub fn generate_rth(declarations: &str, out: &Path) -> Result {
-    RulePipeline::default().generate_rth(declarations, out)
+    RulePipeline::for_declarations(declarations).generate_rth(declarations, out)
 }
 
 impl RulePipeline {
+    /// Apply release compatibility rules when the input matches a registered snapshot.
+    pub fn for_declarations(declarations: &str) -> Self {
+        crate::LIBTORCH_RELEASES
+            .iter()
+            .find(|release| release.declarations == declarations)
+            .map(crate::LibTorch::rule_pipeline)
+            .unwrap_or_default()
+    }
+
     /// Generate the C++ bridge and Rust bindings with this rule pipeline.
     pub fn generate(&self, declarations: &str, out: &Path) -> Result {
         generate_bindings(&plan::functions_with_rules(declarations, self, None)?, out)
@@ -685,8 +694,9 @@ mod regression {
     #[test]
     fn overload_probes_use_exact_cpp_signatures_across_registered_releases() {
         for release in LIBTORCH_RELEASES {
-            let bindings = plan::functions(release.declarations)
-                .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+            let bindings =
+                plan::functions_with_rules(release.declarations, &release.rule_pipeline(), None)
+                    .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
             for (symbol, target, params) in [
                 ("add", "add", "const at::Tensor &, const at::Tensor &, const at::Scalar &"),
                 (
@@ -717,8 +727,9 @@ mod regression {
     #[test]
     fn generated_binding_contracts_hold_across_registered_releases() {
         for release in LIBTORCH_RELEASES {
-            let bindings = plan::functions(release.declarations)
-                .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+            let bindings =
+                plan::functions_with_rules(release.declarations, &release.rule_pipeline(), None)
+                    .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
 
             let numel = &bindings["numel"];
             assert_eq!(numel.returns.rust(true), " -> Result<usize, RthError>");
