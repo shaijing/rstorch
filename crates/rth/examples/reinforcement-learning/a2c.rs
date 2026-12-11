@@ -5,7 +5,8 @@
    See https://blog.openai.com/baselines-acktr-a2c/ for a reference
    python implementation.
 */
-use super::vec_gym_env::VecGymEnv;
+use super::{python_error, vec_gym_env::VecGymEnv};
+use anyhow::Context;
 use rth::kind::{FLOAT_CPU, INT64_CPU};
 use rth::{Kind::Float, Tensor, nn, nn::OptimizerConfig};
 
@@ -71,7 +72,8 @@ pub fn train() -> cpython::PyResult<()> {
     let device = rth::Device::cuda_if_available();
     let vs = nn::VarStore::new(device);
     let model = model(&vs.root(), env.action_space());
-    let mut opt = nn::Adam::default().build(&vs, 1e-4).unwrap();
+    let mut opt =
+        nn::Adam::default().build(&vs, 1e-4).context("build optimizer").map_err(python_error)?;
 
     let mut sum_rewards = Tensor::zeros([NPROCS], FLOAT_CPU);
     let mut total_rewards = 0f64;
@@ -90,11 +92,19 @@ pub fn train() -> cpython::PyResult<()> {
             let (critic, actor) = rth::no_grad(|| model(&s_states.get(s)));
             let probs = actor.softmax(-1, Float);
             let actions = probs.multinomial(1, true).squeeze_dim(-1);
-            let step = env.step(Vec::<i64>::try_from(&actions).unwrap())?;
+            let step = env.step(
+                Vec::<i64>::try_from(&actions)
+                    .context("read sampled actions")
+                    .map_err(python_error)?,
+            )?;
 
             sum_rewards += &step.reward;
-            total_rewards += f64::try_from((&sum_rewards * &step.is_done).sum(Float)).unwrap();
-            total_episodes += f64::try_from(step.is_done.sum(Float)).unwrap();
+            total_rewards += f64::try_from((&sum_rewards * &step.is_done).sum(Float))
+                .context("read total rewards")
+                .map_err(python_error)?;
+            total_episodes += f64::try_from(step.is_done.sum(Float))
+                .context("count completed episodes")
+                .map_err(python_error)?;
 
             let masks = Tensor::from(1f32) - step.is_done;
             sum_rewards *= &masks;
@@ -153,7 +163,7 @@ pub fn sample<T: AsRef<std::path::Path>>(weight_file: T) -> cpython::PyResult<()
 
     let mut vs = nn::VarStore::new(rth::Device::Cpu);
     let model = model(&vs.root(), env.action_space());
-    vs.load(weight_file).unwrap();
+    vs.load(weight_file).context("load agent weights").map_err(python_error)?;
 
     let mut frame_stack = FrameStack::new(1, NSTACK);
     let mut obs = frame_stack.update(&env.reset()?, None);
@@ -162,7 +172,9 @@ pub fn sample<T: AsRef<std::path::Path>>(weight_file: T) -> cpython::PyResult<()
         let (_critic, actor) = rth::no_grad(|| model(obs));
         let probs = actor.softmax(-1, Float);
         let actions = probs.multinomial(1, true).squeeze_dim(-1);
-        let step = env.step(Vec::<i64>::try_from(&actions).unwrap())?;
+        let step = env.step(
+            Vec::<i64>::try_from(&actions).context("read sampled actions").map_err(python_error)?,
+        )?;
 
         let masks = Tensor::from(1f32) - step.is_done;
         obs = frame_stack.update(&step.obs, Some(&masks));

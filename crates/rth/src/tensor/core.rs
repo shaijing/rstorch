@@ -11,15 +11,41 @@ pub struct Tensor {
 
 unsafe impl Send for Tensor {}
 
+#[derive(Default)]
+pub(crate) struct NamedTensors {
+    tensors: Vec<(String, Tensor)>,
+    error: Option<RthError>,
+}
+
+impl NamedTensors {
+    pub(crate) fn finish(self) -> crate::Result<Vec<(String, Tensor)>> {
+        match self.error {
+            Some(error) => Err(error),
+            None => Ok(self.tensors),
+        }
+    }
+}
+
 pub(crate) extern "C" fn add_callback(
     data: *mut c_void,
     name: *const c_char,
     c_tensor: *mut CTensor,
 ) {
-    let name = unsafe { std::ffi::CStr::from_ptr(name).to_str().unwrap() };
-    let name = name.replace('|', ".");
-    let v: &mut Vec<(String, Tensor)> = unsafe { &mut *(data as *mut Vec<(String, Tensor)>) };
-    v.push((name, Tensor { c_tensor }))
+    let tensor = Tensor { c_tensor };
+    let output = unsafe { &mut *data.cast::<NamedTensors>() };
+    if output.error.is_some() {
+        return;
+    }
+    let name = unsafe { std::ffi::CStr::from_ptr(name) };
+    match name.to_str() {
+        Ok(name) => output.tensors.push((name.replace('|', "."), tensor)),
+        Err(error) => {
+            output.error = Some(RthError::Context {
+                context: "tensor archive contains an invalid UTF-8 name".into(),
+                source: Box::new(error),
+            });
+        }
+    }
 }
 
 impl Tensor {
@@ -526,5 +552,26 @@ impl Reduction {
             Reduction::Sum => 2,
             Reduction::Other(i) => i,
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::error::Error;
+    use std::mem::ManuallyDrop;
+
+    #[test]
+    fn named_tensor_callback_returns_invalid_utf8_as_an_error() -> crate::Result<()> {
+        let tensor = ManuallyDrop::new(Tensor::f_from_slice(&[1i64])?);
+        let mut output = NamedTensors::default();
+        add_callback(
+            (&mut output as *mut NamedTensors).cast(),
+            b"invalid\xff\0".as_ptr().cast(),
+            tensor.c_tensor,
+        );
+        let error = output.finish().unwrap_err();
+        assert!(error.source().is_some_and(|source| source.is::<std::str::Utf8Error>()));
+        Ok(())
     }
 }

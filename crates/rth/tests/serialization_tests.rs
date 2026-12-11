@@ -224,3 +224,37 @@ fn tensor_archive_path_errors_include_operation_and_source() {
     assert!(err.to_string().contains("archive.ot"));
     assert!(err.source().unwrap().source().unwrap().is::<std::ffi::NulError>());
 }
+
+#[test]
+fn safetensors_copy_failure_preserves_destination() -> anyhow::Result<()> {
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("weights.safetensors");
+    let original = Tensor::f_from_slice(&[7i64])?;
+    Tensor::write_safetensors(&[("original", original)], &path)?;
+    let before = std::fs::read(&path)?;
+
+    let tensor = Tensor::f_zeros([2], (rth::Kind::Float, rth::Device::Meta))?;
+    let error = Tensor::write_safetensors(&[("meta", tensor)], &path).unwrap_err();
+    let error = anyhow::Error::new(error);
+    assert!(error.chain().any(|cause| cause.to_string().contains("copy tensor meta")));
+    assert_eq!(std::fs::read(path)?, before);
+    Ok(())
+}
+
+#[test]
+fn var_store_save_returns_error_for_poisoned_lock() -> anyhow::Result<()> {
+    let store = rth::nn::VarStore::new(rth::Device::Cpu);
+    let variables = store.variables_.clone();
+    let thread = std::thread::spawn(move || {
+        let _guard = variables.lock().unwrap();
+        panic!("poison test variable store");
+    });
+    assert!(thread.join().is_err());
+
+    let directory = tempfile::tempdir()?;
+    let path = directory.path().join("weights.safetensors");
+    let error = store.save(&path).unwrap_err();
+    assert!(error.to_string().contains("variable store lock poisoned"));
+    assert!(!path.exists());
+    Ok(())
+}

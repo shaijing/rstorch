@@ -895,7 +895,12 @@ impl Resource {
                 fs::create_dir_all(root)?;
                 let staging = tempfile::tempdir_in(root)?;
                 resources::extract_archive(source, staging.path())?;
-                let extracted = self.name.strip_suffix(".tar.gz").unwrap();
+                let extracted = self.name.strip_suffix(".tar.gz").ok_or_else(|| {
+                    io::Error::new(
+                        io::ErrorKind::InvalidData,
+                        format!("expected a .tar.gz archive, got {}", self.name),
+                    )
+                })?;
                 match fs::rename(staging.path().join(extracted), &destination) {
                     Ok(()) => Ok(()),
                     Err(_) if destination.is_dir() => Ok(()),

@@ -316,7 +316,8 @@ impl FasterRcnn {
         let maps: Vec<_> = features.iter().map(|(_, x)| x).collect();
         let (proposals, rpn_losses) =
             self.proposal_network.forward(&batch, &maps, Some(&targets))?;
-        let (loss_objectness, loss_rpn_box_reg) = rpn_losses.unwrap();
+        let (loss_objectness, loss_rpn_box_reg) =
+            rpn_losses.ok_or_else(|| invalid("proposal network did not return training losses"))?;
         let mut chosen = Vec::new();
         let mut labels = Vec::new();
         let mut expected = Vec::new();

@@ -1,3 +1,4 @@
+use anyhow::Context;
 use cc::compile_commands::{CompileCommandCollector, json_compilation_database};
 use rth_gen::{LibTorchInstallation, build_release};
 use rth_sys_build::{Builder, cpp_build, has_library, link};
@@ -63,7 +64,7 @@ const STATIC_DEPENDENCIES: &[&str] = &[
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
     println!("cargo:rerun-if-env-changed=RTH_COMPILE_COMMANDS");
-    let out_dir = PathBuf::from(env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR"));
+    let out_dir = PathBuf::from(env::var_os("OUT_DIR").context("Cargo did not set OUT_DIR")?);
     let release = build_release()?;
     release
         .rule_pipeline()

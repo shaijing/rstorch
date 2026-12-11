@@ -4,7 +4,7 @@
    This is mostly a rust port of https://github.com/karpathy/minGPT
 */
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use rth::data::TextData;
 use rth::nn::{ModuleT, OptimizerConfig};
@@ -141,17 +141,17 @@ fn gpt(p: nn::Path, cfg: Config) -> impl ModuleT + use<> {
 }
 
 /// Generates some sample string using the GPT model.
-fn sample(data: &TextData, gpt: &impl ModuleT, input: Tensor) -> String {
+fn sample(data: &TextData, gpt: &impl ModuleT, input: Tensor) -> Result<String> {
     let mut input = input;
     let mut result = String::new();
     for _index in 0..SAMPLING_LEN {
         let logits = input.apply_t(gpt, false).i((0, -1, ..));
         let sampled_y = logits.softmax(-1, Kind::Float).multinomial(1, true);
-        let last_label = i64::try_from(&sampled_y).unwrap();
+        let last_label = i64::try_from(&sampled_y).context("decode sampled GPT token")?;
         result.push(data.label_to_char(last_label));
         input = Tensor::cat(&[input, sampled_y.view([1, 1])], 1).narrow(1, 1, BLOCK_SIZE);
     }
-    result
+    Ok(result)
 }
 
 #[derive(Parser)]
@@ -221,7 +221,7 @@ pub fn main() -> Result<()> {
                     if idx % 10000 == 0 {
                         println!("Epoch: {}   loss: {:5.3}", epoch, sum_loss / cnt_loss);
                         let input = Tensor::zeros([1, BLOCK_SIZE], (Kind::Int64, device));
-                        println!("Sample: {}", sample(&data, &gpt, input));
+                        println!("Sample: {}", sample(&data, &gpt, input)?);
                         if let Err(err) = vs.save(format!("gpt{idx}.ot")) {
                             println!("error while saving {err}");
                         }
@@ -242,7 +242,7 @@ pub fn main() -> Result<()> {
                 let _filled =
                     input.i((0, BLOCK_SIZE - 1 - idx)).fill_(data.char_to_label(c)? as i64);
             }
-            println!("Sample: {}", sample(&data, &gpt, input));
+            println!("Sample: {}", sample(&data, &gpt, input)?);
         }
     };
 

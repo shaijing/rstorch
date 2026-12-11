@@ -1,5 +1,5 @@
 use super::ReadSeekAdapter;
-use crate::tensor::add_callback;
+use crate::tensor::{NamedTensors, add_callback};
 use crate::utils::with_native_file;
 use crate::{Device, RthError, Tensor};
 use libc::c_void;
@@ -108,13 +108,13 @@ impl Tensor {
     /// It commonly uses the .ot extension.
     pub fn load_multi<T: AsRef<Path>>(path: T) -> Result<Vec<(String, Tensor)>, RthError> {
         with_native_file(path.as_ref(), "load tensor archive from", |path| {
-            let mut v: Vec<(String, Tensor)> = vec![];
+            let mut tensors = NamedTensors::default();
             unsafe_torch_err!(at_load_callback(
                 path.as_ptr(),
-                &mut v as *mut _ as *mut c_void,
+                (&mut tensors as *mut NamedTensors).cast(),
                 add_callback
             ));
-            Ok(v)
+            tensors.finish()
         })
     }
 
@@ -127,14 +127,14 @@ impl Tensor {
         device: Device,
     ) -> Result<Vec<(String, Tensor)>, RthError> {
         with_native_file(path.as_ref(), "load tensor archive from", |path| {
-            let mut v: Vec<(String, Tensor)> = vec![];
+            let mut tensors = NamedTensors::default();
             unsafe_torch_err!(at_load_callback_with_device(
                 path.as_ptr(),
-                &mut v as *mut _ as *mut c_void,
+                (&mut tensors as *mut NamedTensors).cast(),
                 add_callback,
                 device.c_int(),
             ));
-            Ok(v)
+            tensors.finish()
         })
     }
 
@@ -145,13 +145,13 @@ impl Tensor {
     /// PyTorch models and weights using the Python api.
     pub fn loadz_multi<T: AsRef<Path>>(path: T) -> Result<Vec<(String, Tensor)>, RthError> {
         with_native_file(path.as_ref(), "load PyTorch ZIP archive from", |path| {
-            let mut v: Vec<(String, Tensor)> = vec![];
+            let mut tensors = NamedTensors::default();
             unsafe_torch_err!(at_loadz_callback(
                 path.as_ptr(),
-                &mut v as *mut _ as *mut c_void,
+                (&mut tensors as *mut NamedTensors).cast(),
                 add_callback
             ));
-            Ok(v)
+            tensors.finish()
         })
     }
 
@@ -165,14 +165,14 @@ impl Tensor {
         device: Device,
     ) -> Result<Vec<(String, Tensor)>, RthError> {
         with_native_file(path.as_ref(), "load PyTorch ZIP archive from", |path| {
-            let mut v: Vec<(String, Tensor)> = vec![];
+            let mut tensors = NamedTensors::default();
             unsafe_torch_err!(at_loadz_callback_with_device(
                 path.as_ptr(),
-                &mut v as *mut _ as *mut c_void,
+                (&mut tensors as *mut NamedTensors).cast(),
                 add_callback,
                 device.c_int(),
             ));
-            Ok(v)
+            tensors.finish()
         })
     }
 
@@ -184,15 +184,15 @@ impl Tensor {
     ) -> Result<Vec<(String, Tensor)>, RthError> {
         let adapter = ReadSeekAdapter::new(stream);
         let boxed_stream: Box<Box<dyn ReadStream>> = Box::new(Box::new(adapter));
-        let mut v: Vec<(String, Tensor)> = vec![];
+        let mut tensors = NamedTensors::default();
         unsafe_torch_err!(at_load_from_stream_callback(
             Box::into_raw(boxed_stream) as *mut c_void,
-            &mut v as *mut _ as *mut c_void,
+            (&mut tensors as *mut NamedTensors).cast(),
             add_callback,
             false,
             0,
         ));
-        Ok(v)
+        tensors.finish()
     }
 
     /// Loads some named tensors from a stream to a given device
@@ -204,14 +204,14 @@ impl Tensor {
     ) -> Result<Vec<(String, Tensor)>, RthError> {
         let adapter = ReadSeekAdapter::new(stream);
         let boxed_stream: Box<Box<dyn ReadStream>> = Box::new(Box::new(adapter));
-        let mut v: Vec<(String, Tensor)> = vec![];
+        let mut tensors = NamedTensors::default();
         unsafe_torch_err!(at_load_from_stream_callback(
             Box::into_raw(boxed_stream) as *mut c_void,
-            &mut v as *mut _ as *mut c_void,
+            (&mut tensors as *mut NamedTensors).cast(),
             add_callback,
             true,
             device.c_int(),
         ));
-        Ok(v)
+        tensors.finish()
     }
 }

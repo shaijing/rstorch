@@ -23,7 +23,7 @@
 mod coco_classes;
 mod darknet;
 
-use anyhow::Result;
+use anyhow::{Result, ensure};
 use clap::Parser;
 use rth::Tensor;
 use rth::nn::ModuleT;
@@ -61,6 +61,7 @@ pub fn draw_rect(t: &mut Tensor, x1: i64, x2: i64, y1: i64, y2: i64) {
 
 pub fn report(pred: &Tensor, img: &Tensor, w: i64, h: i64) -> Result<Tensor> {
     let (npreds, pred_size) = pred.size2()?;
+    ensure!(pred_size > 5, "YOLO predictions require box coordinates, confidence and class scores");
     let nclasses = (pred_size - 5) as usize;
     // The bounding boxes grouped by (maximum) class index.
     let mut bboxes: Vec<Vec<Bbox>> = (0..nclasses).map(|_| vec![]).collect();
@@ -89,7 +90,7 @@ pub fn report(pred: &Tensor, img: &Tensor, w: i64, h: i64) -> Result<Tensor> {
     }
     // Perform non-maximum suppression.
     for bboxes_for_class in bboxes.iter_mut() {
-        bboxes_for_class.sort_by(|b1, b2| b2.confidence.partial_cmp(&b1.confidence).unwrap());
+        bboxes_for_class.sort_by(|b1, b2| b2.confidence.total_cmp(&b1.confidence));
         let mut current_index = 0;
         for index in 0..bboxes_for_class.len() {
             let mut drop = false;

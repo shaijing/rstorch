@@ -1,3 +1,4 @@
+use anyhow::{Context, Result};
 use std::collections::HashMap;
 
 const SOS_TOKEN: &str = "SOS";
@@ -63,11 +64,16 @@ impl Lang {
         self.word_to_index_and_count.get(word).map(|x| x.0)
     }
 
-    pub fn seq_to_string(&self, seq: &[usize]) -> String {
-        let mut res: Vec<String> = vec![];
-        for s in seq.iter() {
-            res.push(self.index_to_word.get(s).unwrap().to_string());
-        }
-        res.join(" ")
+    pub fn seq_to_string(&self, seq: &[usize]) -> Result<String> {
+        let words = seq
+            .iter()
+            .map(|id| {
+                self.index_to_word
+                    .get(id)
+                    .map(String::as_str)
+                    .with_context(|| format!("unknown token {id} in {} vocabulary", self.name))
+            })
+            .collect::<Result<Vec<_>>>()?;
+        Ok(words.join(" "))
     }
 }

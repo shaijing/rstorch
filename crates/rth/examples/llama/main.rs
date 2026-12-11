@@ -9,7 +9,7 @@
 //
 // In order to convert the llama weights to a .safetensors file, run:
 // python crates/rth/examples/llama/convert_checkpoint.py ..../LLaMA/7B/consolidated.00.pth
-use anyhow::Result;
+use anyhow::{Context, Result, anyhow};
 use clap::Parser;
 use rth::nn::{self, Module};
 use rth::{Device, Kind, Tensor};
@@ -361,19 +361,21 @@ fn main() -> Result<()> {
     // Instead of the standard `VarStore::load`, we use a mmap version that
     // should improve memory efficiency.
     {
-        let file = std::fs::File::open("llama.safetensors")?;
+        let file = std::fs::File::open("llama.safetensors").context("open Llama weights")?;
         let content = unsafe { memmap2::MmapOptions::new().map(&file)? };
         let safetensors = safetensors::SafeTensors::deserialize(&content)?;
 
-        let mut variables = vs.variables_.lock().unwrap();
+        let mut variables =
+            vs.variables_.lock().map_err(|_| anyhow!("Llama variable store lock poisoned"))?;
         for (name, var) in variables.named_variables.iter_mut() {
             let view = safetensors.tensor(name)?;
             let size: Vec<i64> = view.shape().iter().map(|&x| x as i64).collect();
             let kind: Kind = view.dtype().try_into()?;
             // Using from_blob here instead of from_data_size avoids some unnecessary copy.
             let src_tensor =
-                unsafe { Tensor::from_blob(view.data().as_ptr(), &size, &[], kind, Device::Cpu) };
-            var.f_copy_(&src_tensor)?;
+                unsafe { Tensor::f_from_blob(view.data().as_ptr(), &size, &[], kind, Device::Cpu) }
+                    .with_context(|| format!("view Llama weight {name}"))?;
+            var.f_copy_(&src_tensor).with_context(|| format!("copy Llama weight {name}"))?;
         }
     }
     println!("loaded weights in {:?}", start_load.elapsed());

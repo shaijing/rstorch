@@ -78,7 +78,9 @@ pub fn main() -> Result<()> {
         net.forward_t(&image.unsqueeze(0), /* train= */ false).softmax(-1, rth::Kind::Float); // Convert to probability.
 
     // Print the top 5 categories for this image.
-    for (probability, class) in imagenet::top(&output, 5).iter() {
+    for (probability, class) in
+        imagenet::try_top(&output, 5).context("rank ImageNet predictions")?.iter()
+    {
         println!("{:50} {:5.2}%", class, 100.0 * probability)
     }
     Ok(())

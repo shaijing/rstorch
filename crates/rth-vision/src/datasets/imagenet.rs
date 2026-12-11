@@ -18,16 +18,26 @@ lazy_static::lazy_static! {
 }
 
 pub fn normalize(tensor: &Tensor) -> Result<Tensor, RthError> {
-    let mean = IMAGENET_MEAN.lock().unwrap();
-    let std = IMAGENET_STD.lock().unwrap();
-    (tensor.to_kind(Kind::Float) / 255.0).f_sub(&mean)?.f_div(&std)
+    let mean =
+        IMAGENET_MEAN.lock().map_err(|_| RthError::Torch("ImageNet mean lock poisoned".into()))?;
+    let std = IMAGENET_STD
+        .lock()
+        .map_err(|_| RthError::Torch("ImageNet standard deviation lock poisoned".into()))?;
+    tensor.f_to_kind(Kind::Float)?.f_div_scalar(255.0)?.f_sub(&mean)?.f_div(&std)
 }
 
 pub fn unnormalize(tensor: &Tensor) -> Result<Tensor, RthError> {
-    let mean = IMAGENET_MEAN.lock().unwrap();
-    let std = IMAGENET_STD.lock().unwrap();
-    let tensor = (tensor.f_mul(&std)?.f_add(&mean)? * 255.0).clamp(0., 255.0).to_kind(Kind::Uint8);
-    Ok(tensor)
+    let mean =
+        IMAGENET_MEAN.lock().map_err(|_| RthError::Torch("ImageNet mean lock poisoned".into()))?;
+    let std = IMAGENET_STD
+        .lock()
+        .map_err(|_| RthError::Torch("ImageNet standard deviation lock poisoned".into()))?;
+    tensor
+        .f_mul(&std)?
+        .f_add(&mean)?
+        .f_mul_scalar(255.0)?
+        .f_clamp(0., 255.0)?
+        .f_to_kind(Kind::Uint8)
 }
 
 /// Saves an image to a path.
@@ -1215,20 +1225,31 @@ pub const CLASSES: [&str; 1000] = [
     "toilet tissue, toilet paper, bathroom tissue",
 ];
 
-/// Returns the top k classes as well as the associated scores.
+/// Returns the top k classes and their scores.
+///
+/// Panics if the predictions or k are invalid. Use [`try_top`] to handle errors.
 pub fn top(tensor: &Tensor, k: i64) -> Vec<(f64, String)> {
-    let tensor = match tensor.size().as_slice() {
+    try_top(tensor, k).expect("select top ImageNet classes")
+}
+
+/// Returns the top k classes and their scores, or an error for invalid predictions.
+pub fn try_top(tensor: &Tensor, k: i64) -> rth::Result<Vec<(f64, String)>> {
+    let shape = tensor.size();
+    let tensor = match shape.as_slice() {
         [CLASS_COUNT] => tensor.shallow_clone(),
-        [1, CLASS_COUNT] => tensor.view((CLASS_COUNT,)),
-        [1, 1, CLASS_COUNT] => tensor.view((CLASS_COUNT,)),
-        _ => panic!("unexpected tensor shape {tensor:?}"),
+        [1, CLASS_COUNT] | [1, 1, CLASS_COUNT] => tensor.f_view([CLASS_COUNT])?,
+        _ => {
+            return Err(RthError::Shape(format!(
+                "expected {CLASS_COUNT} ImageNet scores, got {shape:?}"
+            )));
+        }
     };
-    let (values, indexes) = tensor.topk(k, 0, true, true);
-    let values = Vec::<f64>::try_from(values).unwrap();
-    let indexes = Vec::<i64>::try_from(indexes).unwrap();
-    values
-        .iter()
-        .zip(indexes.iter())
-        .map(|(&value, &index)| (value, CLASSES[index as usize].to_owned()))
-        .collect()
+    let (values, indexes) = tensor.f_topk(k, 0, true, true)?;
+    let values = Vec::<f64>::try_from(values)?;
+    let indexes = Vec::<i64>::try_from(indexes)?;
+    Ok(values
+        .into_iter()
+        .zip(indexes)
+        .map(|(value, index)| (value, CLASSES[index as usize].to_owned()))
+        .collect())
 }

@@ -15,7 +15,7 @@ use serde::Deserialize;
 
 use super::data::{Dataset, invalid_index};
 use super::folder::{collect_files, has_extension};
-use super::geometry_files::{directories, format_error};
+use super::geometry_files::{directories, file_name, format_error};
 use crate::io::video::VideoReader;
 
 pub use crate::io::video::VideoLayout;
@@ -429,10 +429,9 @@ impl VideoDataset {
             }
         }
         sources.retain(|source| {
-            selected.contains(&(
-                classes[source.label as usize].clone(),
-                source.path.file_name().unwrap().to_os_string(),
-            ))
+            source.path.file_name().is_some_and(|name| {
+                selected.contains(&(classes[source.label as usize].clone(), name.to_os_string()))
+            })
         });
         Self::from_records(classes, sources, options)
     }
@@ -483,7 +482,7 @@ fn scan_classes(root: &Path, extensions: &[&str]) -> Result<(Vec<OsString>, Vec<
     let mut sources = Vec::new();
     for dir in directories(root)? {
         let label = classes.len() as i64;
-        classes.push(dir.file_name().unwrap().to_os_string());
+        classes.push(file_name(&dir)?.to_os_string());
         sources.extend(
             collect_files(&dir, &|path| has_extension(path, extensions))?
                 .into_iter()

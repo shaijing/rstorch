@@ -16,7 +16,7 @@ pub mod index;
 mod iter;
 mod ops;
 
-pub(crate) use core::add_callback;
+pub(crate) use core::{NamedTensors, add_callback};
 pub use core::{Reduction, Tensor};
 pub use index::{IndexOp, NewAxis, TensorIndexer};
 

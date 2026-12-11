@@ -2,10 +2,10 @@
 // exported using the Python JIT API.
 // See https://pytorch.org/tutorials/advanced/cpp_export.html and
 // https://pytorch.org/docs/stable/quantization.html for more details.
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use rth_vision::datasets::imagenet;
-use std::time::SystemTime;
+use std::time::Instant;
 
 const NRUNS: i32 = 10;
 
@@ -37,18 +37,20 @@ pub fn main() -> Result<()> {
     let model = rth::CModule::load(model_file)?;
 
     // Measure the average inference time.
-    let now = SystemTime::now();
+    let now = Instant::now();
     for _ in 1..NRUNS {
         let _output = image.unsqueeze(0).apply(&model);
     }
-    println!("Mean Inference Time: {} ms", now.elapsed().unwrap().as_millis() / NRUNS as u128);
+    println!("Mean Inference Time: {} ms", now.elapsed().as_millis() / NRUNS as u128);
 
     // Apply the forward pass of the model to get the logits.
     let output = image.unsqueeze(0).apply(&model).softmax(-1, rth::Kind::Float);
 
     // Print the top 5 categories for this image.
     println!("Top 5 Predictions:");
-    for (probability, class) in imagenet::top(&output, 5).iter() {
+    for (probability, class) in
+        imagenet::try_top(&output, 5).context("rank ImageNet predictions")?.iter()
+    {
         println!("{:50} {:5.2}%", class, 100.0 * probability)
     }
     Ok(())

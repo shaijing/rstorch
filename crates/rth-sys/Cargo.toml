@@ -26,6 +26,7 @@ ureq = ["rth-sys-build/ureq"]
 libc = "0.2.191"
 
 [build-dependencies]
+anyhow = "^1.0.105"
 cc = { version = "1.13.0", features = ["compile-commands"] }
 rth-gen = { path = "../rth-gen", version = "0.26.0" }
 rth-sys-build = { path = "../rth-sys-build", version = "0.26.0" }

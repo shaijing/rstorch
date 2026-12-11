@@ -1949,6 +1949,7 @@ dependencies = [
 name = "rth-sys"
 version = "0.26.0"
 dependencies = [
+ "anyhow",
  "cc",
  "libc",
  "rth-gen",

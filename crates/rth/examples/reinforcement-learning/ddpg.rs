@@ -1,3 +1,5 @@
+use super::python_error;
+use anyhow::Context;
 /* Deep Deterministic Policy Gradient.
 
    Continuous control with deep reinforcement learning, Lillicrap et al. 2015
@@ -122,20 +124,20 @@ struct Actor {
     learning_rate: f64,
 }
 
-impl Clone for Actor {
-    fn clone(&self) -> Self {
-        let mut new = Self::new(self.num_obs, self.num_actions, self.learning_rate);
-        new.var_store.copy(&self.var_store).unwrap();
-        new
-    }
-}
-
 impl Actor {
-    fn new(num_obs: usize, num_actions: usize, learning_rate: f64) -> Self {
+    fn target(&self) -> anyhow::Result<Self> {
+        let mut target = Self::new(self.num_obs, self.num_actions, self.learning_rate)?;
+        target.var_store.copy(&self.var_store).context("copy actor target weights")?;
+        Ok(target)
+    }
+
+    fn new(num_obs: usize, num_actions: usize, learning_rate: f64) -> anyhow::Result<Self> {
         let var_store = nn::VarStore::new(rth::Device::Cpu);
-        let opt = nn::Adam::default().build(&var_store, learning_rate).unwrap();
+        let opt = nn::Adam::default()
+            .build(&var_store, learning_rate)
+            .context("build actor optimizer")?;
         let p = &var_store.root();
-        Self {
+        Ok(Self {
             network: nn::seq()
                 .add(nn::linear(p / "al1", num_obs as _, 400, Default::default()))
                 .add_fn(|xs| xs.relu())
@@ -149,7 +151,7 @@ impl Actor {
             var_store,
             opt,
             learning_rate,
-        }
+        })
     }
 
     fn forward(&self, obs: &Tensor) -> Tensor {
@@ -167,20 +169,18 @@ struct Critic {
     learning_rate: f64,
 }
 
-impl Clone for Critic {
-    fn clone(&self) -> Self {
-        let mut new = Self::new(self.num_obs, self.num_actions, self.learning_rate);
-        new.var_store.copy(&self.var_store).unwrap();
-        new
-    }
-}
-
 impl Critic {
-    fn new(num_obs: usize, num_actions: usize, learning_rate: f64) -> Self {
+    fn target(&self) -> anyhow::Result<Self> {
+        let mut target = Self::new(self.num_obs, self.num_actions, self.learning_rate)?;
+        target.var_store.copy(&self.var_store).context("copy critic target weights")?;
+        Ok(target)
+    }
+
+    fn new(num_obs: usize, num_actions: usize, learning_rate: f64) -> anyhow::Result<Self> {
         let var_store = nn::VarStore::new(rth::Device::Cpu);
-        let opt = nn::Adam::default().build(&var_store, 1e-3).unwrap();
+        let opt = nn::Adam::default().build(&var_store, 1e-3).context("build critic optimizer")?;
         let p = &var_store.root();
-        Self {
+        Ok(Self {
             network: nn::seq()
                 .add(nn::linear(p / "cl1", (num_obs + num_actions) as _, 400, Default::default()))
                 .add_fn(|xs| xs.relu())
@@ -193,7 +193,7 @@ impl Critic {
             num_actions,
             opt,
             learning_rate,
-        }
+        })
     }
 
     fn forward(&self, obs: &Tensor, actions: &Tensor) -> Tensor {
@@ -238,12 +238,12 @@ impl Agent {
         train: bool,
         gamma: f64,
         tau: f64,
-    ) -> Self {
-        let actor_target = actor.clone();
-        let critic_target = critic.clone();
+    ) -> anyhow::Result<Self> {
+        let actor_target = actor.target()?;
+        let critic_target = critic.target()?;
         let replay_buffer =
             ReplayBuffer::new(replay_buffer_capacity, actor.num_obs, actor.num_actions);
-        Self {
+        Ok(Self {
             actor,
             actor_target,
             critic,
@@ -253,7 +253,7 @@ impl Agent {
             train,
             gamma,
             tau,
-        }
+        })
     }
 
     fn actions(&mut self, obs: &Tensor) -> Tensor {
@@ -307,17 +307,21 @@ pub fn run() -> cpython::PyResult<()> {
     let num_obs = env.observation_space().iter().product::<i64>() as usize;
     let num_actions = env.action_space() as usize;
 
-    let actor = Actor::new(num_obs, num_actions, ACTOR_LEARNING_RATE);
-    let critic = Critic::new(num_obs, num_actions, CRITIC_LEARNING_RATE);
+    let actor = Actor::new(num_obs, num_actions, ACTOR_LEARNING_RATE).map_err(python_error)?;
+    let critic = Critic::new(num_obs, num_actions, CRITIC_LEARNING_RATE).map_err(python_error)?;
     let ou_noise = OuNoise::new(MU, THETA, SIGMA, num_actions);
-    let mut agent = Agent::new(actor, critic, ou_noise, REPLAY_BUFFER_CAPACITY, true, GAMMA, TAU);
+    let mut agent = Agent::new(actor, critic, ou_noise, REPLAY_BUFFER_CAPACITY, true, GAMMA, TAU)
+        .map_err(python_error)?;
 
     for episode in 0..MAX_EPISODES {
         let mut obs = env.reset()?;
 
         let mut total_reward = 0.0;
         for _ in 0..EPISODE_LENGTH {
-            let mut actions = 2.0 * f64::try_from(agent.actions(&obs)).unwrap();
+            let mut actions = 2.0
+                * f64::try_from(agent.actions(&obs))
+                    .context("read sampled action")
+                    .map_err(python_error)?;
             actions = actions.clamp(-2.0, 2.0);
 
             let action_vec = vec![actions];

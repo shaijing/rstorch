@@ -7,6 +7,8 @@
 // https://github.com/openai/spinningup/blob/master/spinup/examples/pg_math/2_rtg_pg.py
 
 use super::gym_env::{GymEnv, Step};
+use super::python_error;
+use anyhow::Context;
 use rth::{Kind::Float, Tensor, nn, nn::OptimizerConfig};
 
 fn model(p: &nn::Path, input_shape: &[i64], nact: i64) -> impl nn::Module + use<> {
@@ -38,7 +40,8 @@ pub fn run() -> cpython::PyResult<()> {
 
     let vs = nn::VarStore::new(rth::Device::Cpu);
     let model = model(&vs.root(), env.observation_space(), env.action_space());
-    let mut opt = nn::Adam::default().build(&vs, 1e-2).unwrap();
+    let mut opt =
+        nn::Adam::default().build(&vs, 1e-2).context("build optimizer").map_err(python_error)?;
 
     for epoch_idx in 0..50 {
         let mut obs = env.reset()?;
@@ -48,7 +51,8 @@ pub fn run() -> cpython::PyResult<()> {
             let action = rth::no_grad(|| {
                 obs.unsqueeze(0).apply(&model).softmax(1, Float).multinomial(1, true)
             });
-            let action = i64::try_from(action).unwrap();
+            let action =
+                i64::try_from(action).context("read sampled action").map_err(python_error)?;
             let step = env.step(action)?;
             steps.push(step.copy_with_obs(&obs));
             obs = if step.is_done { env.reset()? } else { step.obs };

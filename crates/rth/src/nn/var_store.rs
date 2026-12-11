@@ -108,6 +108,10 @@ impl VarStore {
         }
     }
 
+    pub(crate) fn lock_variables(&self) -> Result<MutexGuard<'_, Variables>, RthError> {
+        self.variables_.lock().map_err(|_| RthError::Torch("variable store lock poisoned".into()))
+    }
+
     /// Gets the device for this var-store.
     pub fn device(&self) -> Device {
         self.options.lock().unwrap().0
@@ -165,7 +169,7 @@ impl VarStore {
     /// will be used. Note that saving in pickle format (`.pt` extension) is
     /// not supported by the C++ API of Torch.
     pub fn save<T: AsRef<std::path::Path>>(&self, path: T) -> Result<(), RthError> {
-        let variables = self.variables_.lock().unwrap();
+        let variables = self.lock_variables()?;
         let named_tensors = variables.named_variables.iter().collect::<Vec<_>>();
         match path.as_ref().extension().and_then(|x| x.to_str()) {
             Some("safetensors") => Tensor::write_safetensors(named_tensors.as_slice(), path),
@@ -178,7 +182,7 @@ impl VarStore {
     /// Weight values for all the tensors currently stored in the
     /// var-store gets saved in the given stream.
     pub fn save_to_stream<W: std::io::Write>(&self, stream: W) -> Result<(), RthError> {
-        let variables = self.variables_.lock().unwrap();
+        let variables = self.lock_variables()?;
         let named_tensors = variables.named_variables.iter().collect::<Vec<_>>();
         Tensor::save_multi_to_stream(named_tensors.as_slice(), stream)
     }
@@ -214,7 +218,7 @@ impl VarStore {
 
     fn load_internal<T: AsRef<std::path::Path>>(&mut self, path: T) -> Result<(), RthError> {
         let named_tensors = self.named_tensors(&path)?;
-        let mut variables = self.variables_.lock().unwrap();
+        let mut variables = self.lock_variables()?;
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
                 Some(src) => Self::copy_data_with_precision_update(name, src, var)?,
@@ -267,7 +271,7 @@ impl VarStore {
         let named_tensors = Tensor::load_multi_from_stream_with_device(adapter, self.device())
             .map_err(|err| err.context("load variables from stream"))?;
         let named_tensors: HashMap<_, _> = named_tensors.into_iter().collect();
-        let mut variables = self.variables_.lock().unwrap();
+        let mut variables = self.lock_variables()?;
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
                 Some(src) => Self::copy_data_with_precision_update(name, src, var)?,
@@ -297,7 +301,7 @@ impl VarStore {
         path: T,
     ) -> Result<Vec<String>, RthError> {
         let named_tensors = self.named_tensors(&path)?;
-        let mut variables = self.variables_.lock().unwrap();
+        let mut variables = self.lock_variables()?;
         let mut missing_variables = Vec::new();
         for (name, var) in variables.named_variables.iter_mut() {
             match named_tensors.get(name) {
@@ -376,8 +380,11 @@ impl VarStore {
     /// All the variables in this var store have to exist with the same
     /// name in the source var store, otherwise an error is returned.
     pub fn copy(&mut self, src: &VarStore) -> Result<(), RthError> {
-        let mut variables = self.variables_.lock().unwrap();
-        let src_variables = src.variables_.lock().unwrap();
+        if Arc::ptr_eq(&self.variables_, &src.variables_) {
+            return Ok(());
+        }
+        let mut variables = self.lock_variables()?;
+        let src_variables = src.lock_variables()?;
         let device = self.device();
         for name in variables.named_variables.keys() {
             if !src_variables.named_variables.contains_key(name) {

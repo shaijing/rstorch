@@ -276,3 +276,13 @@ fn inaturalist_returns_multiple_ranks_in_requested_order() -> rth::Result<()> {
     assert_eq!(classes, [1, 0, 0]);
     Ok(())
 }
+
+#[test]
+fn imagenet_try_top_returns_invalid_predictions_as_errors() -> rth::Result<()> {
+    let scores = rth::Tensor::f_zeros([1, 1000], (rth::Kind::Float, rth::Device::Cpu))?;
+    assert_eq!(imagenet::try_top(&scores, 3)?.len(), 3);
+    assert!(imagenet::try_top(&scores, 1001).is_err());
+    let invalid = scores.f_reshape([2, 500])?;
+    assert!(matches!(imagenet::try_top(&invalid, 3), Err(rth::RthError::Shape(_))));
+    Ok(())
+}

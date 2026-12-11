@@ -57,6 +57,7 @@ memmap2 = { version = "0.9.12" }
 regex = { version = "1.13.2" }
 
 [build-dependencies]
+anyhow = "^1.0.105"
 rth-gen = { path = "../rth-gen", version = "0.26.0" }
 
 [lints.cargo]

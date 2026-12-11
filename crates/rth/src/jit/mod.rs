@@ -2,7 +2,7 @@
 use crate::utils::{ptr_to_string, with_native_file};
 use crate::{Device, Kind};
 use crate::{RthError, Tensor, nn::Path};
-use libc::{c_int, c_void};
+use libc::c_int;
 use rth_sys::*;
 use std::borrow::Borrow;
 use std::convert::TryFrom;
@@ -594,13 +594,13 @@ impl CModule {
 
     /// Loads some named tensors from a module
     pub fn named_parameters(&self) -> Result<Vec<(String, Tensor)>, RthError> {
-        let mut v: Vec<(String, Tensor)> = vec![];
+        let mut tensors = crate::tensor::NamedTensors::default();
         unsafe_torch_err!(atm_named_parameters(
             self.c_module.as_ptr(),
-            &mut v as *mut _ as *mut c_void,
+            (&mut tensors as *mut crate::tensor::NamedTensors).cast(),
             crate::tensor::add_callback
         ));
-        Ok(v)
+        tensors.finish()
     }
 
     /// Create a new module by tracing the application of the specified function on

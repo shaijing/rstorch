@@ -292,12 +292,20 @@ impl DenseDetector {
         let levels = self.features(&batch.tensors, true)?;
         let cls = Tensor::cat(&levels.iter().map(|level| &level.logits).collect::<Vec<_>>(), 1);
         let reg = Tensor::cat(&levels.iter().map(|level| &level.boxes).collect::<Vec<_>>(), 1);
-        let ctr = self.centerness.as_ref().map(|_| {
-            Tensor::cat(
-                &levels.iter().map(|level| level.centerness.as_ref().unwrap()).collect::<Vec<_>>(),
-                1,
-            )
-        });
+        let ctr = if self.centerness.is_some() {
+            let scores = levels
+                .iter()
+                .map(|level| {
+                    level
+                        .centerness
+                        .as_ref()
+                        .ok_or_else(|| invalid("missing FCOS centerness scores"))
+                })
+                .collect::<Result<Vec<_>>>()?;
+            Some(Tensor::f_cat(&scores, 1)?)
+        } else {
+            None
+        };
         let anchors =
             Tensor::cat(&levels.iter().map(|level| &level.anchors).collect::<Vec<_>>(), 0);
         let mut classification = cls.sum(None) * 0.;
@@ -309,12 +317,18 @@ impl DenseDetector {
                 DenseArchitecture::RetinaNet | DenseArchitecture::RetinaNetV2 => {
                     match_boxes(&anchors, &target.boxes, 0.4, 0.5, true)?
                 }
-                DenseArchitecture::Fcos => match_fcos(
-                    &anchors,
-                    &target.boxes,
-                    levels[0].anchors.size()[0],
-                    levels.last().unwrap().anchors.size()[0],
-                ),
+                DenseArchitecture::Fcos => {
+                    let [first, ..] = levels.as_slice() else {
+                        return Err(invalid("FCOS requires at least one feature level"));
+                    };
+                    let last = levels.last().unwrap_or(first);
+                    match_fcos(
+                        &anchors,
+                        &target.boxes,
+                        first.anchors.size()[0],
+                        last.anchors.size()[0],
+                    )
+                }
             };
             let pos = samples.eq(1).nonzero().squeeze_dim(1);
             let valid = samples.ge(0).nonzero().squeeze_dim(1);

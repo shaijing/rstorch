@@ -1,12 +1,16 @@
-fn main() {
-    let out_dir = std::env::var_os("OUT_DIR").expect("Cargo sets OUT_DIR");
-    let release = rth_gen::build_release().expect("select LibTorch release");
+use anyhow::{Context, Result};
+
+fn main() -> Result<()> {
+    let out_dir = std::env::var_os("OUT_DIR").context("Cargo did not set OUT_DIR")?;
+    let release =
+        rth_gen::build_release().map_err(anyhow::Error::msg).context("select LibTorch release")?;
     release
         .rule_pipeline()
         .generate_rth(release.declarations, std::path::Path::new(&out_dir))
-        .expect("generate rth tensor methods");
+        .map_err(|error| anyhow::anyhow!("{error}"))
+        .context("generate rth tensor methods")?;
 
-    let os = std::env::var("CARGO_CFG_TARGET_OS").expect("Unable to get TARGET_OS");
+    let os = std::env::var("CARGO_CFG_TARGET_OS").context("read Cargo target OS")?;
     match os.as_str() {
         "linux" | "windows" => {
             if let Some(lib_path) = std::env::var_os("DEP_RTH_LIBTORCH_LIB") {
@@ -17,4 +21,5 @@ fn main() {
         }
         _ => {}
     }
+    Ok(())
 }

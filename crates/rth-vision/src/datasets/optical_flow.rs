@@ -9,7 +9,7 @@ use rth::{Result, Tensor};
 
 use super::data::{Dataset, invalid_index};
 use super::geometry_files::{
-    check_spatial, decode_rgb, directories, files, format_error, pfm, require_samples,
+    check_spatial, decode_rgb, directories, file_name, files, format_error, pfm, require_samples,
     required_file,
 };
 
@@ -132,8 +132,8 @@ impl FlowDataset {
                     let target = if split == Split::Train {
                         Some(required_file(
                             root.join("training/flow")
-                                .join(scene.file_name().unwrap())
-                                .join(pair[0].file_name().unwrap())
+                                .join(file_name(&scene)?)
+                                .join(file_name(&pair[0])?)
                                 .with_extension("flo"),
                         )?)
                     } else {
@@ -180,8 +180,8 @@ impl FlowDataset {
                     let targets = root
                         .join("optical_flow")
                         .join(split)
-                        .join(group.file_name().unwrap())
-                        .join(scene.file_name().unwrap());
+                        .join(file_name(&group)?)
+                        .join(file_name(&scene)?);
                     for camera in camera.names() {
                         let images = files(&scene.join(camera), "png")?;
                         for (direction, backwards) in [("into_future", false), ("into_past", true)]
@@ -277,8 +277,10 @@ fn kitti_pairs(dir: &Path, annotation: Option<&Path>, suffix: &str) -> Result<Ve
         if !name.ends_with(suffix) {
             continue;
         }
-        let second =
-            required_file(dir.join(format!("{}11.png", name.strip_suffix("10.png").unwrap())))?;
+        let prefix = name
+            .strip_suffix("10.png")
+            .ok_or_else(|| format_error(format!("invalid KITTI frame filename: {name}")))?;
+        let second = required_file(dir.join(format!("{prefix}11.png")))?;
         let target = annotation.map(|root| required_file(root.join(name))).transpose()?;
         records.push(Record { first, second, target });
     }
@@ -301,12 +303,13 @@ fn group_sequence(paths: Vec<PathBuf>) -> Result<BTreeMap<String, Vec<PathBuf>>>
 
 fn read_flo(path: &Path) -> Result<Tensor> {
     let bytes = fs::read(path)?;
-    if !bytes.starts_with(b"PIEH") || bytes.len() < 12 {
-        return Err(format_error("invalid Middlebury .flo header"));
-    }
-    let w = i32::from_le_bytes(bytes[4..8].try_into().unwrap());
-    let h = i32::from_le_bytes(bytes[8..12].try_into().unwrap());
-    let payload = &bytes[12..];
+    let [b'P', b'I', b'E', b'H', w0, w1, w2, w3, h0, h1, h2, h3, payload @ ..] = bytes.as_slice()
+    else {
+        return Err(format_error("invalid Middlebury .flo header")
+            .path_context(&path.display().to_string()));
+    };
+    let w = i32::from_le_bytes([*w0, *w1, *w2, *w3]);
+    let h = i32::from_le_bytes([*h0, *h1, *h2, *h3]);
     if w <= 0
         || h <= 0
         || (w as usize).checked_mul(h as usize).and_then(|n| n.checked_mul(8))
@@ -315,7 +318,7 @@ fn read_flo(path: &Path) -> Result<Tensor> {
         return Err(format_error("Middlebury .flo dimensions do not match its payload"));
     }
     let values: Vec<_> =
-        payload.chunks_exact(4).map(|v| f32::from_le_bytes(v.try_into().unwrap())).collect();
+        payload.as_chunks::<4>().0.iter().copied().map(f32::from_le_bytes).collect();
     Tensor::f_from_slice(&values)?.f_view([i64::from(h), i64::from(w), 2])?.f_permute([2, 0, 1])
 }
 

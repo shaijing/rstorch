@@ -9,6 +9,11 @@ pub(super) fn format_error(message: impl Into<String>) -> RthError {
     RthError::FileFormat(message.into())
 }
 
+pub(super) fn file_name(path: &Path) -> Result<&OsStr> {
+    path.file_name()
+        .ok_or_else(|| format_error(format!("path has no filename: {}", path.display())))
+}
+
 pub(super) fn files(dir: &Path, extension: &str) -> Result<Vec<PathBuf>> {
     entries(dir, |p| p.is_file() && p.extension() == Some(OsStr::new(extension)))
 }

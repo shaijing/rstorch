@@ -232,7 +232,9 @@ fn write(out: &Path, name: &str, contents: &str) -> io::Result<()> {
     let path = out.join(name);
     // Preserve mtimes when a build script reruns without a signature change.
     if fs::read(&path).as_deref().ok() != Some(contents.as_bytes()) {
-        fs::create_dir_all(path.parent().unwrap())?;
+        if let Some(parent) = path.parent().filter(|parent| !parent.as_os_str().is_empty()) {
+            fs::create_dir_all(parent)?;
+        }
         fs::write(path, contents)?;
     }
     Ok(())

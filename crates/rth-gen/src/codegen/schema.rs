@@ -216,8 +216,11 @@ impl Declaration {
             .arguments
             .iter()
             .enumerate()
-            .map(|(index, arg)| (arg.value.name.expect("validated schema argument"), ArgId(index)))
-            .collect();
+            .map(|(index, arg)| {
+                let name = arg.value.name.ok_or_else(|| error("unnamed schema argument"))?;
+                Ok((name, ArgId(index)))
+            })
+            .collect::<Result<_, String>>()?;
         for arg in &mut self.arguments {
             let mut take = |name| {
                 inputs.remove(name).ok_or_else(|| {

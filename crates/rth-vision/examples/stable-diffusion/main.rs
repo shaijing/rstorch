@@ -38,6 +38,7 @@
 //   cargo run --release --example tensor-tools cp ./data/unet.npz ./data/unet.ot
 // TODO: fix tensor_tools so that it works properly there.
 // TODO: Split this file, probably in a way similar to huggingface/diffusers.
+use anyhow::Context;
 use clap::Parser;
 use rth::{Device, Kind, Tensor, kind, nn, nn::Module};
 use std::collections::{HashMap, HashSet};
@@ -380,10 +381,10 @@ impl Tokenizer {
         pairs
     }
 
-    fn bpe(&self, token: &str) -> Vec<usize> {
+    fn bpe(&self, token: &str) -> anyhow::Result<Vec<usize>> {
         let mut word: Vec<String> = token.chars().map(|x| x.to_string()).collect();
         if word.is_empty() {
-            return Vec::new();
+            return Ok(Vec::new());
         }
         let last_index = word.len() - 1;
         word[last_index] = format!("{}</w>", word[last_index]);
@@ -422,15 +423,21 @@ impl Tokenizer {
             }
             word = new_word
         }
-        word.iter().map(|x| *self.encoder.get(x).unwrap()).collect()
+        word.iter()
+            .map(|piece| {
+                self.encoder
+                    .get(piece)
+                    .copied()
+                    .with_context(|| format!("missing BPE token {piece:?} in the vocabulary"))
+            })
+            .collect()
     }
 
     fn encode(&self, s: &str, pad_size_to: Option<usize>) -> anyhow::Result<Vec<usize>> {
         let s = s.to_lowercase();
         let mut bpe_tokens: Vec<usize> = vec![self.start_of_text_token];
-        for token in self.re.captures_iter(&s) {
-            let token = token.get(0).unwrap().as_str();
-            bpe_tokens.extend(self.bpe(token))
+        for token in self.re.find_iter(&s) {
+            bpe_tokens.extend(self.bpe(token.as_str())?);
         }
         match pad_size_to {
             None => bpe_tokens.push(self.end_of_text_token),

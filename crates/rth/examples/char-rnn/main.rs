@@ -4,7 +4,7 @@
    It has been heavily inspired by https://github.com/karpathy/char-rnn
 */
 
-use anyhow::Result;
+use anyhow::{Context, Result};
 use rth::data::TextData;
 use rth::nn::{LSTM, Linear, Module, OptimizerConfig, RNN};
 use rth::{Device, Kind, Tensor, nn};
@@ -17,7 +17,7 @@ const EPOCHS: i64 = 100;
 const SAMPLING_LEN: i64 = 1024;
 
 /// Generates some sample string using the LSTM + Linear model.
-fn sample(data: &TextData, lstm: &LSTM, linear: &Linear, device: Device) -> String {
+fn sample(data: &TextData, lstm: &LSTM, linear: &Linear, device: Device) -> Result<String> {
     let labels = data.labels();
     let mut state = lstm.zero_state(1);
     let mut last_label = 0i64;
@@ -31,10 +31,10 @@ fn sample(data: &TextData, lstm: &LSTM, linear: &Linear, device: Device) -> Stri
             .squeeze_dim(0)
             .softmax(-1, Kind::Float)
             .multinomial(1, false);
-        last_label = i64::try_from(sampled_y).unwrap();
+        last_label = i64::try_from(sampled_y).context("decode sampled LSTM token")?;
         result.push(data.label_to_char(last_label))
     }
-    result
+    Ok(result)
 }
 
 pub fn main() -> Result<()> {
@@ -62,7 +62,7 @@ pub fn main() -> Result<()> {
             cnt_loss += 1.0;
         }
         println!("Epoch: {}   loss: {:5.3}", epoch, sum_loss / cnt_loss);
-        println!("Sample: {}", sample(&data, &lstm, &linear, device));
+        println!("Sample: {}", sample(&data, &lstm, &linear, device)?);
     }
     Ok(())
 }

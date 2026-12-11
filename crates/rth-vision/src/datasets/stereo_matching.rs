@@ -9,7 +9,7 @@ use rth::{Result, Tensor};
 
 use super::data::{Dataset, invalid_index};
 use super::geometry_files::{
-    check_spatial, decode_rgb, directories, files, format_error, pfm, require_samples,
+    check_spatial, decode_rgb, directories, file_name, files, format_error, pfm, require_samples,
     required_file,
 };
 use super::optical_flow::{RenderPass, Split};
@@ -106,7 +106,7 @@ impl StereoDataset {
         let dir = root.as_ref().join("Kitti2012").join(kitti_split(split));
         let mut records = Vec::new();
         for left in files(&dir.join("colored_0"), "png")? {
-            let name = left.file_name().unwrap();
+            let name = file_name(&left)?;
             if !name.to_string_lossy().ends_with("_10.png") {
                 continue;
             }
@@ -121,7 +121,7 @@ impl StereoDataset {
         let dir = root.as_ref().join("Kitti2015").join(kitti_split(split));
         let mut records = Vec::new();
         for left in files(&dir.join("image_2"), "png")? {
-            let name = left.file_name().unwrap();
+            let name = file_name(&left)?;
             let right = dir.join("image_3").join(name);
             let targets = ["disp_occ_0", "disp_occ_1"]
                 .map(|component| (split == Split::Train).then(|| dir.join(component).join(name)));
@@ -149,7 +149,8 @@ impl StereoDataset {
                 calibration.map(|_| "disp0.pfm"),
                 calibration.map(|_| "disp1.pfm"),
                 |path| {
-                    let name = path.file_name().unwrap().to_string_lossy();
+                    let Some(name) = path.file_name() else { return false };
+                    let name = name.to_string_lossy();
                     match calibration {
                         None => true,
                         Some(Calibration::Perfect) => name.ends_with("-perfect"),
@@ -218,9 +219,14 @@ impl StereoDataset {
         for pass in pass.names() {
             let frames = root.join(format!("frames_{pass}pass"));
             for scene in at_depth(&frames, depth)? {
-                let targets = root.join("disparity").join(scene.strip_prefix(&frames).unwrap());
+                let relative =
+                    scene.strip_prefix(&frames).map_err(|error| rth::RthError::Context {
+                        context: format!("{} is outside {}", scene.display(), frames.display()),
+                        source: Box::new(error),
+                    })?;
+                let targets = root.join("disparity").join(relative);
                 for left in files(&scene.join("left"), "png")? {
-                    let name = left.file_name().unwrap();
+                    let name = file_name(&left)?;
                     let right = scene.join("right").join(name);
                     let left_target = targets.join("left").join(name).with_extension("pfm");
                     let right_target = targets.join("right").join(name).with_extension("pfm");
@@ -239,11 +245,11 @@ impl StereoDataset {
         for pass in passes {
             let left_root = root.join(format!("{pass}_left"));
             for scene in directories(&left_root)? {
-                let name = scene.file_name().unwrap();
+                let name = file_name(&scene)?;
                 let right_root = root.join(format!("{pass}_right")).join(name);
                 let disparity = root.join("disparities").join(name);
                 for left in files(&scene, "png")? {
-                    let name = left.file_name().unwrap();
+                    let name = file_name(&left)?;
                     let right = right_root.join(name);
                     let target = disparity.join(name);
                     records.push(record(left, right, Some(target), None)?);
@@ -274,11 +280,15 @@ impl StereoDataset {
         let partition = if split == Split::Train { "two_view_training" } else { "two_view_test" };
         let mut records = Vec::new();
         for scene in directories(&root.join(partition))? {
-            let target = (split == Split::Train).then(|| {
-                root.join("two_view_training_gt")
-                    .join(scene.file_name().unwrap())
-                    .join("disp0GT.pfm")
-            });
+            let target = (split == Split::Train)
+                .then(|| {
+                    Ok::<_, rth::RthError>(
+                        root.join("two_view_training_gt")
+                            .join(file_name(&scene)?)
+                            .join("disp0GT.pfm"),
+                    )
+                })
+                .transpose()?;
             records.push(record(scene.join("im0.png"), scene.join("im1.png"), target, None)?);
         }
         Self::new(records, Encoding::Eth3d, "ETH3DStereo")
@@ -446,9 +456,9 @@ fn read_target(path: &Path, encoding: Encoding) -> Result<Disparity> {
                 .parent()
                 .and_then(Path::parent)
                 .ok_or_else(|| format_error("missing Sintel disparity directory"))?;
-            let other = |dir: &str| {
-                root.join(dir).join(scene.file_name().unwrap()).join(path.file_name().unwrap())
-            };
+            let scene_name = file_name(scene)?;
+            let frame_name = file_name(path)?;
+            let other = |dir: &str| root.join(dir).join(scene_name).join(frame_name);
             let occlusion = mask(&other("occlusions"), false)?;
             let out_of_frame = mask(&other("outofframe"), false)?;
             check_spatial(&occlusion, &values)?;

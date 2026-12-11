@@ -5,6 +5,7 @@
 use crate::nn::VarStore;
 use crate::{Kind, RthError, Tensor};
 
+use std::cell::RefCell;
 use std::convert::{TryFrom, TryInto};
 use std::path::Path;
 
@@ -61,14 +62,19 @@ impl<'a> TryFrom<TensorView<'a>> for Tensor {
 
 struct SafeView<'a> {
     tensor: &'a Tensor,
+    name: &'a str,
     shape: Vec<usize>,
     dtype: Dtype,
+    data_len: usize,
+    error: &'a RefCell<Option<RthError>>,
 }
 
-impl<'a> TryFrom<&'a Tensor> for SafeView<'a> {
-    type Error = RthError;
-
-    fn try_from(tensor: &'a Tensor) -> Result<Self, Self::Error> {
+impl<'a> SafeView<'a> {
+    fn new(
+        name: &'a str,
+        tensor: &'a Tensor,
+        error: &'a RefCell<Option<RthError>>,
+    ) -> Result<Self, RthError> {
         if tensor.is_sparse() {
             return Err(RthError::Convert("Cannot save sparse tensors".to_string()));
         }
@@ -77,9 +83,14 @@ impl<'a> TryFrom<&'a Tensor> for SafeView<'a> {
             return Err(RthError::Convert("Cannot save non contiguous tensors".to_string()));
         }
 
-        let dtype = tensor.kind().try_into()?;
+        let kind = tensor.f_kind()?;
+        let dtype = kind.try_into()?;
         let shape = tensor.size().iter().map(|&x| x as usize).collect();
-        Ok(Self { tensor, shape, dtype })
+        let data_len = tensor
+            .numel()
+            .checked_mul(kind.elt_size_in_bytes())
+            .ok_or_else(|| RthError::Shape("safetensors byte count overflows".into()))?;
+        Ok(Self { tensor, name, shape, dtype, data_len, error })
     }
 }
 
@@ -92,14 +103,21 @@ impl View for SafeView<'_> {
     }
 
     fn data(&self) -> std::borrow::Cow<'_, [u8]> {
-        let mut data = vec![0; self.data_len()];
-        let numel = self.tensor.numel();
-        self.tensor.f_copy_data_u8(&mut data, numel).unwrap();
-        data.into()
+        if self.error.borrow().is_some() {
+            return (&[][..]).into();
+        }
+        let mut data = vec![0; self.data_len];
+        match self.tensor.f_copy_data_u8(&mut data, self.tensor.numel()) {
+            Ok(()) => data.into(),
+            Err(error) => {
+                self.error.replace(Some(error.context(format!("copy tensor {}", self.name))));
+                (&[][..]).into()
+            }
+        }
     }
 
     fn data_len(&self) -> usize {
-        self.tensor.numel() * self.tensor.kind().elt_size_in_bytes()
+        self.data_len
     }
 }
 
@@ -120,15 +138,30 @@ impl crate::Tensor {
         tensors: &[(S, T)],
         path: P,
     ) -> Result<(), RthError> {
+        let path = path.as_ref();
+        let error = RefCell::new(None);
         let views = tensors
             .iter()
             .map(|(name, tensor)| {
-                Ok::<(&str, SafeView), RthError>((name.as_ref(), tensor.as_ref().try_into()?))
+                let name = name.as_ref();
+                Ok((
+                    name,
+                    SafeView::new(name, tensor.as_ref(), &error)
+                        .map_err(|e| e.context(format!("prepare tensor {name}")))?,
+                ))
             })
-            .collect::<Result<Vec<_>, _>>()?;
-        safetensors::tensor::serialize_to_file(views, None, path.as_ref())
-            .map_err(|e| wrap_err(path, e))?;
-        Ok(())
+            .collect::<Result<Vec<_>, RthError>>()?;
+        let parent =
+            path.parent().filter(|p| !p.as_os_str().is_empty()).unwrap_or_else(|| Path::new("."));
+        // View::data is infallible. Publish the staged file only after all tensor copies succeed.
+        let staging = tempfile::tempdir_in(parent).map_err(|e| wrap_err(path, e.into()))?;
+        let staged_file = staging.path().join("tensors");
+        let result = safetensors::tensor::serialize_to_file(views, None, &staged_file);
+        if let Some(error) = error.into_inner() {
+            return Err(error.context(format!("write safetensors to {}", path.display())));
+        }
+        result.map_err(|e| wrap_err(path, e))?;
+        std::fs::rename(staged_file, path).map_err(|e| wrap_err(path, e.into()))
     }
 }
 
@@ -137,7 +170,7 @@ impl VarStore {
     pub fn read_safetensors<T: AsRef<Path>>(&self, path: T) -> Result<(), RthError> {
         let file = std::fs::read(&path).map_err(|e| wrap_err(&path, e.into()))?;
         let safetensors = SafeTensors::deserialize(&file).map_err(|e| wrap_err(&path, e))?;
-        for (name, tensor) in self.variables_.lock().unwrap().named_variables.iter_mut() {
+        for (name, tensor) in self.lock_variables()?.named_variables.iter_mut() {
             let view = safetensors.tensor(name).map_err(|e| wrap_err(&path, e))?;
             let data: Tensor = view.try_into()?;
             tensor.f_copy_(&data)?
@@ -147,7 +180,7 @@ impl VarStore {
 
     pub fn fill_safetensors<P: AsRef<Path>>(&self, path: P) -> Result<(), RthError> {
         for (name, tensor) in Tensor::read_safetensors(path)? {
-            if let Some(s) = self.variables_.lock().unwrap().named_variables.get_mut(&name) {
+            if let Some(s) = self.lock_variables()?.named_variables.get_mut(&name) {
                 s.f_copy_(&tensor)?
             }
         }

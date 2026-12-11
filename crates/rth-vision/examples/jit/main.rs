@@ -1,7 +1,7 @@
 // This example illustrates how to use a PyTorch model trained and exported using the
 // Python JIT API.
 // See https://pytorch.org/tutorials/advanced/cpp_export.html for more details.
-use anyhow::Result;
+use anyhow::{Context, Result};
 use clap::Parser;
 use rth_vision::datasets::imagenet;
 
@@ -23,7 +23,9 @@ pub fn main() -> Result<()> {
     let output = image.unsqueeze(0).apply(&model).softmax(-1, rth::Kind::Float);
 
     // Print the top 5 categories for this image.
-    for (probability, class) in imagenet::top(&output, 5).iter() {
+    for (probability, class) in
+        imagenet::try_top(&output, 5).context("rank ImageNet predictions")?.iter()
+    {
         println!("{:50} {:5.2}%", class, 100.0 * probability)
     }
     Ok(())

@@ -23,6 +23,11 @@ enum Command {
     Ddpg,
 }
 
+fn python_error(error: anyhow::Error) -> cpython::PyErr {
+    let gil = cpython::Python::acquire_gil();
+    cpython::PyErr::new::<cpython::exc::RuntimeError, _>(gil.python(), format!("{error:#}"))
+}
+
 fn main() -> cpython::PyResult<()> {
     let args = Args::parse();
     match args.command {
