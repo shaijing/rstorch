@@ -2,6 +2,7 @@
 name = "rth-vision"
 version = "0.26.0"
 edition.workspace = true
+rust-version.workspace = true
 
 description = "Computer vision models, datasets, and image utilities for rstorch."
 readme = "../../README.md"

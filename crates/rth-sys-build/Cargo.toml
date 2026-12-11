@@ -2,6 +2,7 @@
 name = "rth-sys-build"
 version = "0.26.0"
 edition.workspace = true
+rust-version.workspace = true
 license = "MIT OR Apache-2.0"
 description = "Build-time support for the rth-sys LibTorch bindings"
 repository = "https://github.com/shaijing/tch-rs"

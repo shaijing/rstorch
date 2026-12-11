@@ -73,7 +73,7 @@ fn webp_exif(bytes: &[u8]) -> Option<&[u8]> {
         let end = 8usize.checked_add(length)?;
         let body = remaining.get(8..end)?;
         if kind == b"EXIF" {
-            return Some(body.strip_prefix(b"Exif\0\0").unwrap_or(body));
+            return Some(body.trim_prefix(b"Exif\0\0"));
         }
         remaining = remaining.get(end.checked_add(length % 2)?..)?;
     }

@@ -59,19 +59,12 @@ impl StreamHandle {
     }
 
     pub fn with_current<T>(&self, f: impl FnOnce() -> T) -> Result<T, String> {
-        struct RestoreStream(*mut c_void);
-
-        impl Drop for RestoreStream {
-            fn drop(&mut self) {
-                unsafe { at_cuda_stream_unguard(self.0) };
-            }
-        }
-
         let guard = checked(unsafe { at_cuda_stream_guard(self.0) })?;
         if guard.is_null() {
             return Err("LibTorch returned a null stream guard".into());
         }
-        let _guard = RestoreStream(guard);
+        let _guard =
+            std::mem::DropGuard::new(guard, |guard| unsafe { at_cuda_stream_unguard(guard) });
         Ok(f())
     }
 }

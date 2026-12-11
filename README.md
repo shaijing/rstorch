@@ -8,8 +8,8 @@ RsTorch provides Rust bindings for LibTorch, the C++ API of PyTorch. Use
 
 ## Quick start
 
-RsTorch requires LibTorch 2.13.0. From the workspace root, install PyTorch
-into the project's `.venv` and run the basic example:
+RsTorch requires Rust 1.100 or later and LibTorch 2.13.0. From the workspace
+root, install PyTorch into the project's `.venv` and run the basic example:
 
 ```sh
 uv sync --locked

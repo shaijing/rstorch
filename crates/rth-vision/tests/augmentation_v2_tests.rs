@@ -1,5 +1,3 @@
-use std::convert::Infallible;
-
 use rand::{SeedableRng, TryRng, rngs::StdRng};
 use rth::{Device, Kind, Result, Tensor};
 use rth_vision::{
@@ -17,7 +15,7 @@ use rth_vision::{
 struct ZeroRng;
 
 impl TryRng for ZeroRng {
-    type Error = Infallible;
+    type Error = !;
 
     fn try_next_u32(&mut self) -> std::result::Result<u32, Self::Error> {
         Ok(0)

@@ -51,9 +51,11 @@ impl CudaGraph {
                 .ok_or_else(|| RthError::Torch("CUDA graph allocation failed".into()))?;
             let mut graph = Self { handle, captured: false };
             unsafe_torch_err!(ffi::at_cuda_graph_capture_begin(handle.as_ptr(), mode as i32));
-            let guard = CaptureGuard(Some(handle));
+            let guard = std::mem::DropGuard::new(handle, |handle| {
+                let _ = end_capture(handle);
+            });
             let result = f();
-            let end = guard.finish();
+            let end = end_capture(std::mem::DropGuard::dismiss(guard));
             let value = result?;
             end?;
             graph.captured = true;
@@ -88,23 +90,6 @@ impl CudaGraph {
 impl Drop for CudaGraph {
     fn drop(&mut self) {
         unsafe { ffi::at_cuda_graph_free(self.handle.as_ptr()) };
-    }
-}
-
-struct CaptureGuard(Option<NonNull<c_void>>);
-
-impl CaptureGuard {
-    fn finish(mut self) -> Result<()> {
-        let handle = self.0.take().unwrap();
-        end_capture(handle)
-    }
-}
-
-impl Drop for CaptureGuard {
-    fn drop(&mut self) {
-        if let Some(handle) = self.0.take() {
-            let _ = end_capture(handle);
-        }
     }
 }
 

@@ -358,9 +358,20 @@ impl Tensor {
         data: Vec<T>,
         shape: &[i64],
     ) -> Result<Self, RthError> {
-        unsafe extern "C" fn release<T>(owner: *mut c_void) {
+        Self::f_from_owned_vec_in(data, shape)
+    }
+
+    /// Moves a Rust vector and its allocator into CPU tensor storage without copying.
+    /// Native tensor aliases keep the allocation alive. The storage cannot be resized.
+    /// LibTorch may release the allocation on another thread.
+    pub fn f_from_owned_vec_in<T, A>(data: Vec<T, A>, shape: &[i64]) -> Result<Self, RthError>
+    where
+        T: rth_sys::tensor::TensorElement,
+        A: std::alloc::Allocator + Send + 'static,
+    {
+        unsafe extern "C" fn release<T, A: std::alloc::Allocator>(owner: *mut c_void) {
             // The native constructor consumes exactly one owner created below.
-            unsafe { drop(Box::from_raw(owner.cast::<Vec<T>>())) };
+            unsafe { drop(Box::from_raw(owner.cast::<Vec<T, A>>())) };
         }
 
         if data.is_empty() {
@@ -377,7 +388,7 @@ impl Tensor {
             shape.len(),
             T::KIND,
             owner,
-            release::<T>,
+            release::<T, A>,
         ));
         Ok(Tensor { c_tensor })
     }

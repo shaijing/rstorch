@@ -187,7 +187,7 @@ impl crate::Tensor {
             let mut reader = zip.by_index(i)?;
             let name = {
                 let name = reader.name()?;
-                name.strip_suffix(NPY_SUFFIX).unwrap_or(&name).to_owned()
+                name.trim_suffix(NPY_SUFFIX).to_owned()
             };
             let header = read_header(&mut reader)?;
             let header = Header::parse(&header)?;

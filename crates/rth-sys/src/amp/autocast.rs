@@ -34,17 +34,6 @@ pub fn with_autocast<T>(
     cache_enabled: Option<bool>,
     f: impl FnOnce() -> T,
 ) -> Result<T, String> {
-    struct Restore {
-        device: c_int,
-        previous: AutocastState,
-    }
-
-    impl Drop for Restore {
-        fn drop(&mut self) {
-            unsafe { at_autocast_exit(self.device, &self.previous) };
-        }
-    }
-
     let mut previous = AutocastState::default();
     unsafe {
         at_autocast_enter(
@@ -58,6 +47,8 @@ pub fn with_autocast<T>(
     if let Some(error) = crate::take_last_error() {
         return Err(error);
     }
-    let _guard = Restore { device, previous };
+    let _guard = std::mem::DropGuard::new(previous, |previous| unsafe {
+        at_autocast_exit(device, &previous)
+    });
     Ok(f())
 }

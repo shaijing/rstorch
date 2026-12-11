@@ -141,7 +141,7 @@ impl<'a> Alias<'a> {
         let (before, after) = annotation.split_once("->").unwrap_or((annotation, ""));
         let before = before.trim();
         let writes = before.ends_with('!');
-        let before: Vec<_> = before.strip_suffix('!').unwrap_or(before).split('|').collect();
+        let before: Vec<_> = before.trim_suffix('!').split('|').collect();
         let after = after.trim();
         let after: Vec<_> = if after.is_empty() { vec![] } else { after.split('|').collect() };
         let valid_set = |set: &[&str]| {

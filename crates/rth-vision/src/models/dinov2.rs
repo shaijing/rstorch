@@ -168,8 +168,7 @@ impl DinoVisionTransformer {
         );
         let head = nn::linear(vs / "head", 2 * embed_dim, NUM_CLASSES, Default::default());
         let norm = nn::layer_norm(vs / "norm", vec![embed_dim], Default::default());
-        let blocks =
-            (0..depth).map(|i| Block::new(vs / "blocks" / i, embed_dim, num_heads)).collect();
+        let blocks = Vec::from_fn(depth, |i| Block::new(vs / "blocks" / i, embed_dim, num_heads));
         Self { patch_embed, cls_token, pos_embed, blocks, norm, head }
     }
 

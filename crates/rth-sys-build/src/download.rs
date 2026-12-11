@@ -97,7 +97,7 @@ fn select_libtorch_build(
         None => "cpu".to_owned(),
         Some(requested) => {
             let requested = requested.trim().to_ascii_lowercase();
-            let cuda = requested.strip_prefix("cu").unwrap_or(&requested);
+            let cuda = requested.trim_prefix("cu");
             let mut parts = cuda.split('.');
             let major = parts.next().unwrap_or_default();
             match parts.next() {

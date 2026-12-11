@@ -567,3 +567,43 @@ fn tensor_owned_buffer_stays_live_through_native_aliases() -> rth::Result<()> {
     assert_eq!(empty.size(), [0, 3]);
     Ok(())
 }
+
+#[test]
+fn tensor_owned_buffer_releases_custom_allocator_once() -> rth::Result<()> {
+    use std::alloc::{AllocError, Allocator, Layout, System};
+    use std::ptr::NonNull;
+    use std::sync::Arc;
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    struct CountingAllocator(Arc<AtomicUsize>);
+
+    // Every allocation is forwarded to System with the same pointer and layout.
+    unsafe impl Allocator for CountingAllocator {
+        fn allocate(&self, layout: Layout) -> Result<NonNull<[u8]>, AllocError> {
+            System.allocate(layout)
+        }
+
+        unsafe fn deallocate(&self, ptr: NonNull<u8>, layout: Layout) {
+            unsafe { System.deallocate(ptr, layout) };
+            self.0.fetch_add(1, Ordering::Relaxed);
+        }
+    }
+
+    let releases = Arc::new(AtomicUsize::new(0));
+    let mut data = Vec::with_capacity_in(2, CountingAllocator(Arc::clone(&releases)));
+    data.extend([3i64, 7]);
+    let pointer = data.as_ptr();
+    let tensor = Tensor::f_from_owned_vec_in(data, &[2])?;
+    assert_eq!(tensor.data_ptr().cast_const().cast::<i64>(), pointer);
+    let alias = tensor.shallow_clone();
+    drop(tensor);
+    assert_eq!(releases.load(Ordering::Relaxed), 0);
+    std::thread::spawn(move || drop(alias)).join().unwrap();
+    assert_eq!(releases.load(Ordering::Relaxed), 1);
+
+    let mut data = Vec::with_capacity_in(1, CountingAllocator(Arc::clone(&releases)));
+    data.push(11i64);
+    assert!(Tensor::f_from_owned_vec_in(data, &[2]).is_err());
+    assert_eq!(releases.load(Ordering::Relaxed), 2);
+    Ok(())
+}
