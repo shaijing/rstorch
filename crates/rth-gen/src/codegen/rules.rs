@@ -198,8 +198,8 @@ impl RulePipeline {
 }
 
 pub(crate) fn verify(function: &Function) -> Result<(), String> {
-    crate::codegen::abi::verify_call(function)?;
-    function.returns.verify(&function.arguments).map_err(str::to_owned)
+    function.verify()?;
+    crate::codegen::abi::Signature::lower(function).verify(function)
 }
 
 struct OperatorFamilies;

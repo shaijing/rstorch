@@ -15,6 +15,9 @@ pub(crate) struct Declaration {
     pub arguments: Vec<DeclarationArg>,
     pub returns: Vec<ReturnType>,
     schema_string: Option<String>,
+    /// `None` means the declaration has no dispatcher schema (legacy input).
+    #[serde(skip)]
+    pub dispatcher_arity: Option<usize>,
     schema_order_arguments: Option<Vec<SchemaArgument>>,
 }
 
@@ -57,7 +60,7 @@ pub(crate) struct DeclarationArg {
 
 /// Index in dispatcher schema order, scoped to one operator overload.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(crate) struct ArgId(usize);
+pub(crate) struct ArgId(pub(crate) usize);
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
 pub(crate) enum ParameterSource {
@@ -129,13 +132,19 @@ impl ReturnAlias {
 
 impl ParameterSource {
     pub(crate) fn contains(self, id: ArgId) -> bool {
+        self.ids().any(|source| source == id)
+    }
+
+    pub(crate) fn ids(self) -> impl Iterator<Item = ArgId> {
         match self {
-            Self::Legacy => false,
-            Self::Dispatcher(arg) => arg == id,
+            Self::Legacy => [None; 4],
+            Self::Dispatcher(arg) => [Some(arg), None, None, None],
             Self::TensorOptions { dtype, layout, device, pin_memory } => {
-                [dtype, layout, device, pin_memory].contains(&id)
+                [Some(dtype), Some(layout), Some(device), Some(pin_memory)]
             }
         }
+        .into_iter()
+        .flatten()
     }
 }
 
@@ -260,6 +269,7 @@ impl Declaration {
                 self.name
             ));
         }
+        self.dispatcher_arity = Some(schema.arguments.len());
         Ok(())
     }
 }

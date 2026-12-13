@@ -131,19 +131,13 @@ impl Slot {
                 out.push(' ');
             }
             out.push_str(&self.name);
-            if let Suffix::Field(field) = self.suffix {
-                out.push_str(field.suffix());
-            }
+            out.push_str(self.suffix.cpp());
         }
     }
 
     fn rust(&self, out: &mut String) {
         out.push_str(&self.name);
-        match self.suffix {
-            Suffix::None => {}
-            Suffix::RustUnderscore => out.push('_'),
-            Suffix::Field(field) => out.push_str(field.suffix()),
-        }
+        out.push_str(self.suffix.rust());
         write!(out, ": {}", self.ty.rust()).unwrap();
     }
 }
@@ -203,6 +197,17 @@ impl BindingType {
 }
 
 impl Suffix {
+    fn cpp(self) -> &'static str {
+        self.role().suffix()
+    }
+
+    fn rust(self) -> &'static str {
+        match self {
+            Self::RustUnderscore => "_",
+            _ => self.cpp(),
+        }
+    }
+
     fn role(self) -> SlotRole {
         match self {
             Self::Field(role) => role,
@@ -268,38 +273,9 @@ impl Decode {
     }
 }
 
-/// Validate that both adapter directions consume the declared input slots.
-pub(crate) fn verify_call(function: &Function) -> Result<(), String> {
-    use crate::codegen::model::CallTarget;
-    if matches!(function.call, CallTarget::TensorMethod)
-        && !function.args().next().is_some_and(|arg| arg.ty == BindingType::Tensor)
-    {
-        return Err("C++ method requires a leading tensor handle".into());
-    }
-
-    let mut cpp_names = std::collections::BTreeSet::new();
-    for arg in function.args() {
-        let mut slots = Vec::new();
-        arg.ty.slots(&arg.name, &mut slots);
-        let encoded = arg.binding_slots(false);
-        if !slots.iter().map(|slot| slot.suffix.role()).eq(encoded.iter().map(|(role, _)| *role)) {
-            return Err(format!("Rust encoder slot mismatch for {}", arg.name));
-        }
-        Decode::for_type(arg.ty)
-            .verify(arg.ty, arg.ty.layout())
-            .map_err(|error| format!("{}: {error}", arg.name))?;
-        for slot in &slots {
-            let name = format!("{}{}", slot.name, slot.suffix.role().suffix());
-            if !cpp_names.insert(name.clone()) {
-                return Err(format!("duplicate C++ argument slot {name}"));
-            }
-        }
-    }
-    Ok(())
-}
-
 pub(crate) struct Signature {
     slots: Vec<Slot>,
+    input_start: usize,
     anonymous_output: bool,
     result: AbiType,
 }
@@ -333,17 +309,56 @@ impl Signature {
                 ScalarReturn::Double => A::F64,
             },
         };
+        let input_start = slots.len();
         for arg in function.args() {
             arg.ty.slots(&arg.name, &mut slots);
         }
         Self {
             slots,
+            input_start,
             anonymous_output: matches!(
                 function.returns.transport,
                 ReturnTransport::OwnedTensorArray(_)
             ),
             result,
         }
+    }
+
+    /// Validate the shared ABI namespace and the adapters for each input.
+    pub(crate) fn verify(&self, function: &Function) -> Result<(), String> {
+        for (language, suffix) in [("C++", Suffix::cpp as fn(Suffix) -> _), ("Rust", Suffix::rust)]
+        {
+            let mut names = std::collections::BTreeSet::new();
+            for slot in &self.slots {
+                let name = format!("{}{}", slot.name, suffix(slot.suffix));
+                if !names.insert(name.clone()) {
+                    return Err(format!("duplicate {language} ABI slot {name}"));
+                }
+            }
+        }
+        let mut inputs = &self.slots[self.input_start..];
+        for arg in function.args() {
+            let mismatch = || format!("Rust encoder slot mismatch for {}", arg.name);
+            let (slots, rest) =
+                inputs.split_at_checked(arg.ty.layout().len()).ok_or_else(mismatch)?;
+            inputs = rest;
+            let encoded = arg.binding_slots(false);
+            if !slots
+                .iter()
+                .map(|slot| (slot.name.as_str(), slot.suffix.role()))
+                .eq(encoded.iter().map(|(role, _)| (arg.name.as_str(), *role)))
+            {
+                return Err(mismatch());
+            }
+            let layout: Vec<_> = slots.iter().map(|slot| (slot.ty, slot.suffix)).collect();
+            Decode::for_type(arg.ty)
+                .verify(arg.ty, &layout)
+                .map_err(|error| format!("{}: {error}", arg.name))?;
+        }
+        if !inputs.is_empty() {
+            return Err("ABI has unconsumed input slots".into());
+        }
+        Ok(())
     }
 
     pub(crate) fn cpp(&self, name: &str, definition: bool) -> String {
@@ -392,6 +407,7 @@ mod tests {
     fn lowers_tuple_outputs_before_expanded_inputs() {
         let function = Function {
             name: "example".into(),
+            dispatcher_arity: None,
             arguments: [
                 ("shape", BindingType::IntList),
                 ("scale", BindingType::DoubleOption),
@@ -422,6 +438,7 @@ mod tests {
     fn renders_fixed_output_without_input_slots() {
         let function = Function {
             name: "factory".into(),
+            dispatcher_arity: None,
             arguments: vec![],
             returns: ReturnTransport::OwnedTensorArray(1).into(),
             call: CallTarget::TorchNamespace,

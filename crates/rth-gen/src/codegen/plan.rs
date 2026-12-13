@@ -15,6 +15,9 @@ struct Operator {
     name: String,
     overload: String,
     dispatcher: (String, String),
+    // Keep overload naming independent of arguments exposed solely to preserve
+    // C++ call positions after applying the default-argument policy.
+    policy_arity: usize,
     function: Function,
 }
 
@@ -198,41 +201,55 @@ fn lower(
         .arguments
         .iter()
         .any(|arg| arg.name == "self" && arg.dynamic_type == "at::Tensor" && !arg.is_nullable);
+    let policies: Vec<_> = declaration
+        .arguments
+        .iter()
+        .map(|arg| {
+            if arg.has_default {
+                pipeline.default_argument_policy(
+                    &candidate,
+                    &DefaultArgument {
+                        name: &arg.name,
+                        dynamic_type: &arg.dynamic_type,
+                        has_tensor_self,
+                    },
+                )
+            } else {
+                DefaultArgumentPolicy::Inherit
+            }
+        })
+        .collect();
     let mut arguments = Vec::new();
-    for arg in declaration.arguments {
-        let policy = if arg.has_default {
-            pipeline.default_argument_policy(
-                &candidate,
-                &DefaultArgument {
-                    name: &arg.name,
-                    dynamic_type: &arg.dynamic_type,
-                    has_tensor_self,
-                },
-            )
-        } else {
-            DefaultArgumentPolicy::Inherit
-        };
+    let mut has_later_explicit = false;
+    let mut policy_arity = 0;
+    // C++ applies defaults only to a trailing suffix. Walk backwards so an
+    // earlier, supported parameter is exposed if a later one must be passed.
+    for (arg, policy) in declaration.arguments.into_iter().zip(policies).rev() {
+        if has_later_explicit && policy == DefaultArgumentPolicy::Omit {
+            return Err(format!("cannot omit non-trailing C++ default for {}", arg.name));
+        }
         let default = arg.has_default && policy != DefaultArgumentPolicy::Expose;
         let cpp_type = arg.cpp_type.unwrap_or_else(|| arg.dynamic_type.clone());
-        let ty = match BindingType::parse(&arg.dynamic_type, arg.is_nullable) {
-            Some(ty)
-                if default
-                    && (policy == DefaultArgumentPolicy::Omit
-                        || match ty {
-                            BindingType::Scalar => !arg.is_nullable && !explicit_scalars,
-                            BindingType::MemoryFormat | BindingType::RequiredMemoryFormat => {
-                                expanded != Some("memory_format")
-                            }
-                            BindingType::Generator => {
-                                expanded != Some("generator")
-                                    && !matches!(declaration.name.as_str(), "normal" | "normal_out")
-                            }
-                            _ => false,
-                        }) =>
-            {
+        let parsed = BindingType::parse(&arg.dynamic_type, arg.is_nullable);
+        let prefers_default = default
+            && (policy == DefaultArgumentPolicy::Omit
+                || match parsed {
+                    Some(BindingType::Scalar) => !arg.is_nullable && !explicit_scalars,
+                    Some(BindingType::MemoryFormat | BindingType::RequiredMemoryFormat) => {
+                        expanded != Some("memory_format")
+                    }
+                    Some(BindingType::Generator) => {
+                        expanded != Some("generator")
+                            && !matches!(declaration.name.as_str(), "normal" | "normal_out")
+                    }
+                    _ => false,
+                });
+        let ty = match parsed {
+            Some(_) if prefers_default && !has_later_explicit => {
                 arguments.push(ArgumentPlan {
                     cpp_type,
                     source: arg.source,
+                    has_cpp_default: arg.has_default,
                     passing: ArgumentPassing::CppDefault,
                 });
                 if let Some(defaults) = defaults.as_deref_mut() {
@@ -257,16 +274,23 @@ fn lower(
                 BindingType::DeviceOption
             }
             Some(ty) => ty,
-            None if default => {
+            None if default && !has_later_explicit => {
                 arguments.push(ArgumentPlan {
                     cpp_type,
                     source: arg.source,
+                    has_cpp_default: arg.has_default,
                     passing: ArgumentPassing::UnsupportedCppDefault,
                 });
                 if let Some(defaults) = defaults.as_deref_mut() {
                     defaults.push((arg.name, arg.dynamic_type, "unsupported argument type"));
                 }
                 continue;
+            }
+            None if default => {
+                return Err(format!(
+                    "cannot omit non-trailing C++ default for {}: {}",
+                    arg.name, arg.dynamic_type
+                ));
             }
             None => {
                 return Err(format!(
@@ -288,8 +312,15 @@ fn lower(
         arguments.push(ArgumentPlan {
             cpp_type,
             source: arg.source,
+            has_cpp_default: arg.has_default,
             passing: ArgumentPassing::Explicit(Arg { name, ty, access: arg.access }),
         });
+        has_later_explicit = true;
+        policy_arity += usize::from(!prefers_default);
+    }
+    arguments.reverse();
+    if let Some(defaults) = defaults {
+        defaults.reverse();
     }
 
     let name: String = match declaration.operator_name.to_ascii_lowercase().as_str() {
@@ -322,6 +353,7 @@ fn lower(
         rust_doc: None,
         name: declaration.name,
         arguments,
+        dispatcher_arity: declaration.dispatcher_arity,
         overload_probe,
         returns,
         call,
@@ -330,6 +362,7 @@ fn lower(
         name,
         overload,
         dispatcher: (declaration.operator_name, declaration.overload_name),
+        policy_arity,
         function,
     })
 }
@@ -347,8 +380,10 @@ fn methods() -> impl Iterator<Item = Operator> {
         name: name.to_ascii_lowercase(),
         overload: "".into(),
         dispatcher: (name.to_ascii_lowercase(), String::new()),
+        policy_arity: 1 + usize::from(arg.is_some()),
         function: Function {
             name: name.into(),
+            dispatcher_arity: None,
             arguments: std::iter::once(("self", Tensor))
                 .chain(arg)
                 .map(|(name, ty)| Arg { name: name.into(), ty, access: Access::Unknown }.into())
@@ -419,7 +454,7 @@ pub(crate) fn functions_with_rules(
         let single = group.len() == 1;
         let has_base = group.iter().any(|op| op.overload.is_empty());
         // The stable sort preserves declaration order for equally ranked overloads.
-        group.sort_by_key(|op| (op.function.name.len(), op.function.args().count()));
+        group.sort_by_key(|op| (op.function.name.len(), op.policy_arity));
         for (index, Operator { overload, dispatcher, function, .. }) in
             group.into_iter().enumerate()
         {
@@ -450,6 +485,68 @@ pub(crate) fn functions_with_rules(
 mod tests {
     use super::{ArgumentPassing, ReturnItem, ReturnTransport, functions};
     use crate::codegen::schema::ReturnAlias;
+
+    const POSITIONAL_DEFAULTS: &str = r#"
+- name: positional_defaults
+  operator_name: positional_defaults
+  overload_name: ''
+  deprecated: false
+  method_of: [namespace]
+  schema_string: aten::positional_defaults(Tensor self, Scalar scale=1, bool flag=False, Scalar bias=0) -> Tensor
+  arguments:
+  - {name: self, dynamic_type: 'at::Tensor'}
+  - {name: scale, dynamic_type: 'at::Scalar', default: 1}
+  - {name: flag, dynamic_type: 'bool', default: false}
+  - {name: bias, dynamic_type: 'at::Scalar', default: 0}
+  returns:
+  - {dynamic_type: 'at::Tensor'}
+"#;
+
+    #[test]
+    fn only_omits_a_trailing_suffix_of_cpp_defaults() {
+        let mut bindings = functions(POSITIONAL_DEFAULTS).unwrap();
+        let function = bindings.get_mut("positional_defaults").unwrap();
+        assert_eq!(function.cpp_call(), "torch::positional_defaults(*self, *scale, (bool)flag)");
+        assert!(matches!(function.arguments[3].passing, ArgumentPassing::CppDefault));
+
+        function.arguments[1].passing = ArgumentPassing::CppDefault;
+        assert!(function.verify().unwrap_err().contains("follows an omitted C++ default"));
+        function.arguments[0].passing = ArgumentPassing::CppDefault;
+        assert!(function.verify().unwrap_err().contains("cannot omit a required C++ parameter"));
+
+        let unsupported =
+            POSITIONAL_DEFAULTS.replace("'at::Scalar', default: 1", "Unknown, default: 1");
+        let report = super::RulePipeline::default().analyze(&unsupported).unwrap();
+        assert!(report.contains("cannot omit non-trailing C++ default for scale: Unknown"));
+    }
+
+    #[test]
+    fn verifies_dispatcher_coverage_including_omitted_arguments() {
+        let mut bindings = functions(POSITIONAL_DEFAULTS).unwrap();
+        let function = bindings.get_mut("positional_defaults").unwrap();
+        let mut bias = function.arguments.pop().unwrap();
+        assert_eq!(function.verify().unwrap_err(), "dispatcher parameter #4 is not bound");
+
+        bias.source = function.arguments[2].source;
+        function.arguments.push(bias);
+        assert!(
+            function
+                .verify()
+                .unwrap_err()
+                .contains("dispatcher parameter #3 is bound more than once")
+        );
+    }
+
+    #[test]
+    fn rejects_abi_output_collisions() {
+        // C++ and Rust can collide independently because Rust adds an underscore
+        // to unexpanded inputs but not to the fixed output slot.
+        for (name, diagnostic) in [("out__", "C++"), ("out_", "Rust")] {
+            let collision = POSITIONAL_DEFAULTS.replace("self", name);
+            let error = functions(&collision).err().unwrap().to_string();
+            assert!(error.contains(&format!("duplicate {diagnostic} ABI slot out__")), "{error}");
+        }
+    }
 
     #[test]
     fn keeps_defaulted_alpha_and_explicit_alpha_linked_to_the_same_source() {

@@ -175,7 +175,9 @@ impl ReturnPlan {
 
 pub(crate) struct Function {
     pub name: String,
+    /// Full C++ parameter order, including arguments omitted from the bridge.
     pub arguments: Vec<ArgumentPlan>,
+    pub dispatcher_arity: Option<usize>,
     pub returns: ReturnPlan,
     pub call: CallTarget,
     pub prefixed: bool,
@@ -191,6 +193,7 @@ pub(crate) struct OverloadProbe {
 pub(crate) struct ArgumentPlan {
     pub cpp_type: String,
     pub source: ParameterSource,
+    pub has_cpp_default: bool,
     pub passing: ArgumentPassing,
 }
 
@@ -205,12 +208,82 @@ impl From<Arg> for ArgumentPlan {
         Self {
             cpp_type: String::new(),
             source: ParameterSource::Legacy,
+            has_cpp_default: false,
             passing: ArgumentPassing::Explicit(arg),
         }
     }
 }
 
 impl Function {
+    /// Check the schema-to-call contract before lowering to ABI slots.
+    pub(crate) fn verify(&self) -> Result<(), String> {
+        if matches!(self.call, CallTarget::TensorMethod)
+            && !self
+                .arguments
+                .first()
+                .and_then(ArgumentPlan::explicit)
+                .is_some_and(|arg| arg.ty == BindingType::Tensor)
+        {
+            return Err("C++ method requires a leading tensor handle".into());
+        }
+
+        let mut covered = self.dispatcher_arity.map(|arity| vec![false; arity]);
+        let mut omitted = false;
+        for (index, argument) in self.arguments.iter().enumerate() {
+            let parameter = || format!("C++ parameter #{}", index + 1);
+            match (&mut covered, argument.source) {
+                (None, ParameterSource::Legacy) => {}
+                (Some(covered), source) if source != ParameterSource::Legacy => {
+                    for id in source.ids() {
+                        let seen = covered.get_mut(id.0).ok_or_else(|| {
+                            format!(
+                                "{}: dispatcher parameter #{} is out of range",
+                                parameter(),
+                                id.0 + 1
+                            )
+                        })?;
+                        if std::mem::replace(seen, true) {
+                            return Err(format!(
+                                "{}: dispatcher parameter #{} is bound more than once",
+                                parameter(),
+                                id.0 + 1
+                            ));
+                        }
+                    }
+                }
+                _ => {
+                    return Err(format!(
+                        "{}: source disagrees with dispatcher schema presence",
+                        parameter()
+                    ));
+                }
+            }
+            if let Some(arg) = argument.explicit() {
+                if omitted {
+                    return Err(format!("parameter {} follows an omitted C++ default", arg.name));
+                }
+                if self.dispatcher_arity.is_some()
+                    && (arg.ty == BindingType::TensorOptions)
+                        != matches!(argument.source, ParameterSource::TensorOptions { .. })
+                {
+                    return Err(format!(
+                        "{}: TensorOptions requires a grouped dispatcher source",
+                        arg.name
+                    ));
+                }
+            } else {
+                if !argument.has_cpp_default {
+                    return Err(format!("{}: cannot omit a required C++ parameter", parameter()));
+                }
+                omitted = true;
+            }
+        }
+        if let Some(index) = covered.as_ref().and_then(|ids| ids.iter().position(|seen| !seen)) {
+            return Err(format!("dispatcher parameter #{} is not bound", index + 1));
+        }
+        self.returns.verify(&self.arguments).map_err(str::to_owned)
+    }
+
     /// Parameters emitted in the order of the C++ signature.
     pub(crate) fn args(&self) -> impl Iterator<Item = &Arg> {
         self.arguments.iter().filter_map(ArgumentPlan::explicit)
@@ -220,14 +293,7 @@ impl Function {
 impl ArgumentPlan {
     fn explicit(&self) -> Option<&Arg> {
         match &self.passing {
-            ArgumentPassing::Explicit(arg) => {
-                // A dispatcher parameter group must lower as one C++ TensorOptions parameter.
-                debug_assert!(
-                    !matches!(self.source, ParameterSource::TensorOptions { .. })
-                        || arg.ty == BindingType::TensorOptions
-                );
-                Some(arg)
-            }
+            ArgumentPassing::Explicit(arg) => Some(arg),
             ArgumentPassing::CppDefault | ArgumentPassing::UnsupportedCppDefault => None,
         }
     }

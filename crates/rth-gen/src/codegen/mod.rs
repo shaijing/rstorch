@@ -1,4 +1,15 @@
 //! Generates the ATen bridges from PyTorch operator declarations.
+//!
+//! - `schema` assigns dispatcher parameter IDs without changing C++ parameter
+//!   order. `TensorOptions` binds four dispatcher IDs to one C++ parameter.
+//! - `model` records the full C++ call plan. Omitted defaults must form a suffix;
+//!   dispatcher return aliases describe storage, not ABI handle ownership.
+//! - `abi` lowers only explicit parameters and the return transport to a shared
+//!   C++/Rust signature. Return out-slots precede expanded input slots.
+//!
+//! The plan and its ABI are verified before and after binding rewrites, before
+//! any generator writes output. Schema-less declarations and built-in methods
+//! have no dispatcher IDs, but still obey the call and ABI contracts.
 
 mod abi;
 mod args;
@@ -732,6 +743,16 @@ mod regression {
             let bindings =
                 plan::functions_with_rules(release.declarations, &release.rule_pipeline(), None)
                     .unwrap_or_else(|error| panic!("PyTorch {}: {error}", release.number));
+
+            // Passing dx explicitly must not swap which overload owns the base name.
+            assert_eq!(
+                bindings["cumulative_trapezoid"].cpp_call(),
+                "torch::cumulative_trapezoid(*y, *dx, dim)"
+            );
+            assert_eq!(
+                bindings["cumulative_trapezoid_x"].cpp_call(),
+                "torch::cumulative_trapezoid(*y, *x, dim)"
+            );
 
             let numel = &bindings["numel"];
             assert_eq!(numel.returns.rust(true), " -> Result<usize, RthError>");
