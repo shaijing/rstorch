@@ -1,5 +1,6 @@
 //! Select supported operators, plan public variants and resolve overload names.
 
+use super::audit::{Decision, Reason, Record, Skip};
 use crate::codegen::model::{
     Arg, ArgumentPassing, ArgumentPlan, BindingType, CallTarget, Function, OverloadProbe,
     ReturnItem, ReturnPlan, ReturnTransport, ScalarReturn,
@@ -12,6 +13,7 @@ use std::collections::{BTreeMap, BTreeSet, btree_map::Entry};
 use std::fmt::Write as _;
 
 struct Operator {
+    record: Option<usize>,
     name: String,
     overload: String,
     dispatcher: (String, String),
@@ -25,6 +27,7 @@ fn variants(
     declaration: Declaration,
     pipeline: &RulePipeline,
     report: &mut Option<&mut String>,
+    mut records: Option<&mut Vec<Record>>,
 ) -> Result<Vec<Operator>, String> {
     if declaration.dispatcher_arity.is_none()
         && let Some(report) = report.as_deref_mut()
@@ -65,7 +68,10 @@ fn variants(
     {
         Some("memory_format")
     } else if !matches!(declaration.name.as_str(), "normal" | "normal_out")
-        && declaration.arguments.iter().any(|a| a.dynamic_type == "at::Generator" && a.has_default)
+        && declaration
+            .arguments
+            .iter()
+            .any(|a| a.dynamic_type == "at::Generator" && a.default.is_some())
     {
         Some("generator")
     } else {
@@ -73,8 +79,19 @@ fn variants(
     };
     let mut operators = Vec::new();
     for expanded in [None].into_iter().chain(option.map(Some)) {
-        let mut defaults = report.is_some().then(Vec::new);
-        let mut result = lower(declaration.clone(), expanded, pipeline, defaults.as_mut());
+        let mut row = if records.is_some() {
+            Some(Record::new(
+                &declaration.operator_name,
+                &declaration.overload_name,
+                expanded,
+                Some(&declaration),
+            )?)
+        } else {
+            None
+        };
+        let mut defaults = (report.is_some() || row.is_some()).then(Vec::new);
+        let mut result =
+            lower(declaration.clone(), expanded, pipeline, defaults.as_mut(), row.as_mut());
         if let Ok(operator) = &mut result {
             let identity = || format!("{} (overload {:?})", operator.name, operator.overload);
             rules::verify(&operator.function)
@@ -86,6 +103,22 @@ fn variants(
                 generated_name: &mut operator.name,
                 function: &mut operator.function,
             })?;
+        }
+        if let (Some(records), Some(mut row)) = (records.as_deref_mut(), row) {
+            match &mut result {
+                Ok(op) => {
+                    op.record = Some(records.len());
+                    for (name, ty, reason) in defaults.iter().flatten() {
+                        row.omitted(name, ty, reason);
+                    }
+                }
+                Err(Skip(reason, message)) => {
+                    row.decision = Decision::Skipped;
+                    row.reason = *reason;
+                    row.detail = Some(message.clone());
+                }
+            }
+            records.push(row);
         }
         if let Some(report) = report.as_deref_mut() {
             let identity = format!(
@@ -114,7 +147,9 @@ fn variants(
                             .unwrap();
                     }
                 }
-                Err(reason) => writeln!(report, "{identity}\tskipped\t\t\t{reason}").unwrap(),
+                Err(Skip(_, reason)) => {
+                    writeln!(report, "{identity}\tskipped\t\t\t{reason}").unwrap()
+                }
             }
         }
         operators.extend(result);
@@ -127,17 +162,18 @@ fn lower(
     expanded: Option<&str>,
     pipeline: &RulePipeline,
     mut defaults: Option<&mut Vec<(String, String, &'static str)>>,
-) -> Result<Operator, String> {
+    mut audit: Option<&mut Record>,
+) -> Result<Operator, Skip> {
     if declaration.deprecated {
-        return Err("deprecated declaration".into());
+        return Err(Skip(Reason::Deprecated, "deprecated declaration".into()));
     }
     let candidate = Candidate {
         operator: &declaration.operator_name,
         overload: &declaration.overload_name,
         variant: expanded,
     };
-    if !pipeline.select(&candidate, true) {
-        return Err("excluded by operator selection policy".into());
+    if !pipeline.select(&candidate, true, audit.as_deref_mut()) {
+        return Err(Skip(Reason::Policy, "excluded by operator selection policy".into()));
     }
 
     let call = if declaration.method_of.contains(&MethodOf::Namespace) {
@@ -149,7 +185,7 @@ fn lower(
     } else if declaration.method_of.contains(&MethodOf::Tensor) {
         CallTarget::TensorMethod
     } else {
-        return Err("no supported C++ call target".into());
+        return Err(Skip(Reason::CallTarget, "no supported C++ call target".into()));
     };
 
     let probe = matches!(
@@ -175,7 +211,12 @@ fn lower(
             "at::QScheme" => ReturnTransport::Direct(ScalarReturn::QScheme),
             "const at::Scalar &" | "at::Scalar" => ReturnTransport::OwnedScalar,
             "at::TensorList" => ReturnTransport::OwnedTensorList,
-            _ => return Err(format!("unsupported return type {}", value.dynamic_type)),
+            _ => {
+                return Err(Skip(
+                    Reason::ReturnType,
+                    format!("unsupported return type {}", value.dynamic_type),
+                ));
+            }
         },
         values => {
             let fields = values
@@ -184,7 +225,10 @@ fn lower(
                     "at::Tensor" => Ok(ReturnItem::OwnedTensor),
                     "at::TensorList" => Ok(ReturnItem::OwnedTensorList),
                     "int64_t" | "c10::SymInt" => Ok(ReturnItem::Int64),
-                    _ => Err(format!("unsupported tuple return type {}", value.dynamic_type)),
+                    _ => Err(Skip(
+                        Reason::ReturnType,
+                        format!("unsupported tuple return type {}", value.dynamic_type),
+                    )),
                 })
                 .collect::<Result<Vec<_>, _>>()?;
             ReturnTransport::Tuple(fields)
@@ -213,7 +257,7 @@ fn lower(
         .arguments
         .iter()
         .map(|arg| {
-            if arg.has_default {
+            if arg.default.is_some() {
                 pipeline.default_argument_policy(
                     &candidate,
                     &DefaultArgument {
@@ -221,6 +265,7 @@ fn lower(
                         dynamic_type: &arg.dynamic_type,
                         has_tensor_self,
                     },
+                    audit.as_deref_mut(),
                 )
             } else {
                 DefaultArgumentPolicy::Inherit
@@ -234,9 +279,12 @@ fn lower(
     // earlier, supported parameter is exposed if a later one must be passed.
     for (arg, policy) in declaration.arguments.into_iter().zip(policies).rev() {
         if has_later_explicit && policy == DefaultArgumentPolicy::Omit {
-            return Err(format!("cannot omit non-trailing C++ default for {}", arg.name));
+            return Err(Skip(
+                Reason::NonTrailingDefault,
+                format!("cannot omit non-trailing C++ default for {}", arg.name),
+            ));
         }
-        let default = arg.has_default && policy != DefaultArgumentPolicy::Expose;
+        let default = arg.default.is_some() && policy != DefaultArgumentPolicy::Expose;
         let cpp_type = arg.cpp_type.unwrap_or_else(|| arg.dynamic_type.clone());
         let parsed = BindingType::parse(&arg.dynamic_type, arg.is_nullable);
         let prefers_default = default
@@ -257,7 +305,7 @@ fn lower(
                 arguments.push(ArgumentPlan {
                     cpp_type,
                     source: arg.source,
-                    has_cpp_default: arg.has_default,
+                    has_cpp_default: arg.default.is_some(),
                     passing: ArgumentPassing::CppDefault,
                 });
                 if let Some(defaults) = defaults.as_deref_mut() {
@@ -286,7 +334,7 @@ fn lower(
                 arguments.push(ArgumentPlan {
                     cpp_type,
                     source: arg.source,
-                    has_cpp_default: arg.has_default,
+                    has_cpp_default: arg.default.is_some(),
                     passing: ArgumentPassing::UnsupportedCppDefault,
                 });
                 if let Some(defaults) = defaults.as_deref_mut() {
@@ -295,15 +343,18 @@ fn lower(
                 continue;
             }
             None if default => {
-                return Err(format!(
-                    "cannot omit non-trailing C++ default for {}: {}",
-                    arg.name, arg.dynamic_type
+                return Err(Skip(
+                    Reason::NonTrailingDefault,
+                    format!(
+                        "cannot omit non-trailing C++ default for {}: {}",
+                        arg.name, arg.dynamic_type
+                    ),
                 ));
             }
             None => {
-                return Err(format!(
-                    "unsupported required argument {}: {}",
-                    arg.name, arg.dynamic_type
+                return Err(Skip(
+                    Reason::ArgumentType,
+                    format!("unsupported required argument {}: {}", arg.name, arg.dynamic_type),
                 ));
             }
         };
@@ -320,7 +371,7 @@ fn lower(
         arguments.push(ArgumentPlan {
             cpp_type,
             source: arg.source,
-            has_cpp_default: arg.has_default,
+            has_cpp_default: arg.default.is_some(),
             passing: ArgumentPassing::Explicit(Arg { name, ty, access: arg.access }),
         });
         has_later_explicit = true;
@@ -367,6 +418,7 @@ fn lower(
         call,
     };
     Ok(Operator {
+        record: None,
         name,
         overload,
         dispatcher: (declaration.operator_name, declaration.overload_name),
@@ -385,6 +437,7 @@ fn methods() -> impl Iterator<Item = Operator> {
     ]
     .into_iter()
     .map(|(name, arg)| Operator {
+        record: None,
         name: name.to_ascii_lowercase(),
         overload: "".into(),
         dispatcher: (name.to_ascii_lowercase(), String::new()),
@@ -415,7 +468,16 @@ pub(crate) fn functions(
 pub(crate) fn functions_with_rules(
     yaml: &str,
     pipeline: &RulePipeline,
+    report: Option<&mut String>,
+) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
+    collect(yaml, pipeline, report, None)
+}
+
+pub(super) fn collect(
+    yaml: &str,
+    pipeline: &RulePipeline,
     mut report: Option<&mut String>,
+    mut records: Option<&mut Vec<Record>>,
 ) -> Result<BTreeMap<String, Function>, Box<dyn std::error::Error>> {
     let mut declarations = schema::parse(yaml)?;
     pipeline.prepare_declarations(&mut declarations)?;
@@ -429,6 +491,10 @@ pub(crate) fn functions_with_rules(
             generated_name: &mut op.name,
             function: &mut op.function,
         })?;
+        if let Some(records) = records.as_deref_mut() {
+            op.record = Some(records.len());
+            records.push(Record::new(&op.dispatcher.0, &op.dispatcher.1, None, None)?);
+        }
         if pipeline.selection.is_some()
             && let Some(report) = report.as_deref_mut()
         {
@@ -446,7 +512,7 @@ pub(crate) fn functions_with_rules(
         groups.entry(op.name.clone()).or_default().push(op);
     }
     for declaration in declarations {
-        for op in variants(declaration, pipeline, &mut report)? {
+        for op in variants(declaration, pipeline, &mut report, records.as_deref_mut())? {
             groups.entry(op.name.clone()).or_default().push(op);
         }
     }
@@ -463,7 +529,7 @@ pub(crate) fn functions_with_rules(
         let has_base = group.iter().any(|op| op.overload.is_empty());
         // The stable sort preserves declaration order for equally ranked overloads.
         group.sort_by_key(|op| (op.function.name.len(), op.policy_arity));
-        for (index, Operator { overload, dispatcher, function, .. }) in
+        for (index, Operator { overload, dispatcher, function, record, .. }) in
             group.into_iter().enumerate()
         {
             let name = if single || overload.is_empty() || (index == 0 && !has_base) {
@@ -473,7 +539,11 @@ pub(crate) fn functions_with_rules(
             } else {
                 format!("{operator}_{overload}")
             };
-            if !pipeline.includes(&dispatcher.0, &dispatcher.1) {
+            let selected = pipeline.includes(&dispatcher.0, &dispatcher.1);
+            if let (Some(records), Some(i)) = (records.as_deref_mut(), record) {
+                records[i].finish(&name, &function, selected);
+            }
+            if !selected {
                 continue;
             }
             match functions.entry(name) {

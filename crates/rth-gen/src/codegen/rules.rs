@@ -160,19 +160,42 @@ impl RulePipeline {
         self.rules.push(Box::new(rule));
     }
 
-    pub(crate) fn select(&self, candidate: &Candidate<'_>, selected: bool) -> bool {
-        self.rules.iter().fold(selected, |selected, rule| rule.select(candidate, selected))
+    pub(super) fn select(
+        &self,
+        candidate: &Candidate<'_>,
+        selected: bool,
+        mut audit: Option<&mut super::audit::Record>,
+    ) -> bool {
+        self.rules.iter().fold(selected, |selected, rule| {
+            let next = rule.select(candidate, selected);
+            if next != selected
+                && let Some(row) = audit.as_deref_mut()
+            {
+                row.changes
+                    .push(serde_json::json!({"rule":rule.name(),"before":selected,"after":next}));
+            }
+            next
+        })
     }
 
-    pub(crate) fn default_argument_policy(
+    pub(super) fn default_argument_policy(
         &self,
         candidate: &Candidate<'_>,
         argument: &DefaultArgument<'_>,
+        mut audit: Option<&mut super::audit::Record>,
     ) -> DefaultArgumentPolicy {
         self.rules.iter().fold(DefaultArgumentPolicy::Inherit, |policy, rule| {
             match rule.default_argument_policy(candidate, argument) {
                 DefaultArgumentPolicy::Inherit => policy,
-                decision => decision,
+                decision => {
+                    if let Some(row) = audit.as_deref_mut() {
+                        row.changes.push(serde_json::json!({
+                            "rule": rule.name(), "parameter": argument.name,
+                            "before": format!("{policy:?}"), "after": format!("{decision:?}"),
+                        }));
+                    }
+                    decision
+                }
             }
         })
     }
@@ -472,7 +495,7 @@ mod tests {
             ("convolution_backward", "out", true),
         ] {
             let candidate = Candidate { operator, overload, variant: None };
-            assert_eq!(pipeline.select(&candidate, true), expected, "{operator}.{overload}");
+            assert_eq!(pipeline.select(&candidate, true, None), expected, "{operator}.{overload}");
         }
     }
 

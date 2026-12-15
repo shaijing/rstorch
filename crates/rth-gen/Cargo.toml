@@ -9,7 +9,7 @@ repository = "https://github.com/shaijing/tch-rs"
 
 [features]
 default = ["codegen"]
-codegen = ["dep:serde", "dep:serde_yaml"]
+codegen = ["dep:serde", "dep:serde_yaml", "dep:serde_json", "dep:sha2"]
 
 [[bin]]
 name = "rth-gen"
@@ -18,3 +18,5 @@ required-features = ["codegen"]
 [dependencies]
 serde = { version = "1", features = ["derive"], optional = true }
 serde_yaml = { version = "0.9", optional = true }
+serde_json = { version = "1", optional = true }
+sha2 = { version = "0.11", optional = true }

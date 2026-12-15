@@ -1,6 +1,6 @@
 //! Parser for the dispatcher schema embedded in Declarations.yaml.
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct FunctionSchema<'a> {
     pub name: &'a str,
     pub overload: &'a str,
@@ -8,28 +8,28 @@ pub(crate) struct FunctionSchema<'a> {
     pub returns: Vec<Value<'a>>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct Argument<'a> {
     pub value: Value<'a>,
     pub keyword_only: bool,
     pub default: Option<&'a str>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct Value<'a> {
     pub name: Option<&'a str>,
     pub ty: SchemaType<'a>,
     pub alias: Option<Alias<'a>>,
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) enum SchemaType<'a> {
     Base(&'a str),
     Optional(Box<Self>),
     List { element: Box<Self>, size: Option<usize> },
 }
 
-#[derive(Debug, PartialEq, Eq)]
+#[derive(Debug, PartialEq, Eq, serde::Serialize)]
 pub(crate) struct Alias<'a> {
     pub before: Vec<&'a str>,
     pub after: Vec<&'a str>,

@@ -13,6 +13,7 @@
 
 mod abi;
 mod args;
+mod audit;
 mod model;
 mod plan;
 mod rules;

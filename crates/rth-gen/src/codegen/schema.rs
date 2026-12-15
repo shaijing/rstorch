@@ -15,7 +15,7 @@ pub(crate) struct Declaration {
     pub method_of: Vec<MethodOf>,
     pub arguments: Vec<DeclarationArg>,
     pub returns: Vec<ReturnType>,
-    schema_string: Option<String>,
+    pub(super) schema_string: Option<String>,
     /// `None` means the declaration has no dispatcher schema (legacy input).
     #[serde(skip)]
     pub dispatcher_arity: Option<usize>,
@@ -63,8 +63,8 @@ pub(crate) struct DeclarationArg {
     nullable: Option<bool>,
     #[serde(skip)]
     pub is_nullable: bool,
-    #[serde(default, rename = "default", deserialize_with = "present")]
-    pub has_default: bool,
+    #[serde(default, rename = "default", deserialize_with = "default_value")]
+    pub default: Option<serde_yaml::Value>,
 }
 
 /// Index in dispatcher schema order, scoped to one operator overload.
@@ -92,6 +92,12 @@ pub(crate) enum Access {
     Unknown,
     Read,
     Write,
+}
+
+fn default_value<'de, D: serde::Deserializer<'de>>(
+    value: D,
+) -> Result<Option<serde_yaml::Value>, D::Error> {
+    serde_yaml::Value::deserialize(value).map(Some)
 }
 
 fn present<'de, D: serde::Deserializer<'de>>(value: D) -> Result<bool, D::Error> {

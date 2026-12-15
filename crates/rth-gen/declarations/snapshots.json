@@ -1,0 +1,31 @@
+{
+  "v2.11.0": {
+    "commit": null,
+    "sha256": "495ffc1dc01e1ecc5b2bd4a1601c80420da3b7c1e6f7395be9463fd87369a50d"
+  },
+  "v2.12.0": {
+    "commit": null,
+    "sha256": "53f8c29d88a54323637a69d44028f05103464794e4e07c24ec857874d471866b"
+  },
+  "v2.13.0": {
+    "torch": "2.13.0+cu130",
+    "commit": "cf30153c4c131c8164ee7798e5022d810682e2cb",
+    "python": "3.14.10",
+    "pyyaml": "6.0.3",
+    "ignored": [
+      "MPS",
+      "SparseMPS",
+      "SparseCsrMPS",
+      "XPU",
+      "MTIA"
+    ],
+    "schemas": 3101,
+    "native_sha256": "63bd04646fa7ee7a496a8f3095204ae0c8cfcde5b1282789ea92f9faa713491c",
+    "tags_sha256": "013f0f6de0b8503050999db8f68e82bc9f1b009d9955d54dd13e6a648ca2c5c0",
+    "sha256": "576a9c036eb362cb3c8b819259e2daa2e2a2ae762ec6e73e1ff228526c875811"
+  },
+  "v2.15.0": {
+    "commit": null,
+    "sha256": "49075908d0f5af3ef4422e5ce00ddc0b747f31dd76f8e2958cbf45d236cb4931"
+  }
+}

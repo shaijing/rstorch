@@ -74,6 +74,33 @@ jobs:
           # Report existing lint warnings while keeping compilation errors fatal.
           args: --examples --tests --all-features --workspace
 
+  binding-review:
+    name: Review generated API changes
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo build --locked -p rth-gen
+      - run: python3 -B -m unittest discover -s crates/rth-gen/tools
+      - name: Compare adjacent declaration snapshots
+        run: |
+          mkdir -p target/binding-review
+          before=""
+          for input in $(ls crates/rth-gen/declarations/Declarations-v*.yaml | sort -V); do
+            version=$(basename "$input" .yaml)
+            after="target/binding-review/$version.json"
+            target/debug/rth-gen "$input" --audit > "$after"
+            if [ -n "$before" ]; then
+              python3 crates/rth-gen/tools/review.py "$before" "$after" \
+                --review "target/binding-review/$version-review.json" \
+                > "target/binding-review/$version-diff.json"
+            fi
+            before=$after
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: binding-review
+          path: target/binding-review/
+
   native-bindings:
     name: Generated bindings (LibTorch ${{ matrix.libtorch }})
     runs-on: ubuntu-latest

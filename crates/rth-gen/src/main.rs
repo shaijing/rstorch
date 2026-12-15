@@ -2,11 +2,12 @@ use rth_gen::{OperatorSelection, RulePipeline};
 use std::path::PathBuf;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
-    const USAGE: &str = "usage: rth-gen DECLARATIONS_YAML (OUTPUT_DIRECTORY [--report] | --check) [--operator-selection YAML]";
+    const USAGE: &str = "usage: rth-gen DECLARATIONS_YAML (OUTPUT_DIRECTORY [--report] | --check | --audit) [--operator-selection YAML]";
     let mut args = std::env::args_os().skip(1);
     let input = PathBuf::from(args.next().ok_or(USAGE)?);
     let target = args.next().ok_or(USAGE)?;
-    let out = (target != "--check").then(|| PathBuf::from(target));
+    let audit = target == "--audit";
+    let out = (!audit && target != "--check").then(|| PathBuf::from(target));
     let mut report = false;
     let mut selection = None;
     while let Some(flag) = args.next() {
@@ -32,6 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let result = match out {
         Some(out) if report => pipeline.generate_with_report(&declarations, &out).map(Some),
         Some(out) => pipeline.generate(&declarations, &out).map(|()| None),
+        None if audit => pipeline.audit(&declarations).map(Some),
         None => pipeline.analyze(&declarations).map(Some),
     };
     if let Some(report) = result.map_err(|err| format!("{}: {err}", input.display()))? {

@@ -17,6 +17,7 @@ fn generated_call_uses_the_expected_add_overload_and_tensor_options() -> rth::Re
     let left = Tensor::f_zeros([2], (Kind::Int64, Device::Cpu))?;
     let right = Tensor::from_slice(&[2i64, 3]);
     assert!(left.f_add(&right)?.equal(&right));
+    assert!(left.f_add_tensor_with_alpha(&right, 1i64)?.equal(&left.f_add(&right)?));
     let scaled = left.f_add_tensor_with_alpha(&right, 3i64)?;
     assert!(scaled.equal(&Tensor::from_slice(&[6i64, 9])));
     let mut out = Tensor::zeros_like(&left);

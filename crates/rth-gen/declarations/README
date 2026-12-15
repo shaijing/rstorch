@@ -6,3 +6,88 @@ The rth-gen Rust generator is distributed under MIT OR Apache-2.0.
 
 The release registry is in ../src/libtorch.rs. The codegen feature embeds the
 registered snapshots and enables the binding generator.
+
+Binding review
+--------------
+
+Run from the repository root. The normal Cargo build uses the registered
+snapshots. Python is needed only for maintainer tools.
+
+    cargo build --locked -p rth-gen
+    mkdir -p target/binding-review
+    for v in 2.13.0 2.15.0; do
+        target/debug/rth-gen crates/rth-gen/declarations/Declarations-v$v.yaml --audit > target/binding-review/$v.json
+    done
+    python3 crates/rth-gen/tools/review.py target/binding-review/2.13.0.json target/binding-review/2.15.0.json --review target/binding-review/families.json > target/binding-review/diff.json
+    python3 -B -m unittest discover -s crates/rth-gen/tools
+
+The --audit JSON format (version 1) uses namespace, operator, overload and
+variant as its key. Built-in methods have their own namespace. The registered
+version is null for unrecognized input. The hash covers the original YAML.
+The existing --check and --report TSVs keep their columns and semantics.
+
+Each row includes dispatcher AST, selection transitions, default policy
+overrides, C++ defaults, omitted arguments and the final signature after
+overload naming. A missing default key differs from an explicit null.
+Dispatcher defaults retain their original spelling in ast.arguments.
+Only selected rows have signatures. Rule transitions are ordered and include
+re-enabling a candidate. A manifest rejection has reason "manifest".
+Add --operator-selection PATH to audit a selective build.
+
+Diff categories overlap. A rename can also change the ABI. The signature
+section includes parameter names and C++ call expressions, so inspect each
+change before declaring an ABI break. The CI binding-review artifact compares
+adjacent snapshots with the same generator. To inspect a generator change,
+run the old and new generator on the same snapshot and compare their audits.
+
+The family review groups in-place operators with their base spelling and
+uses writable arguments and return aliases to suggest out, mutable and view
+relationships. These are review hints, not proof of storage sharing.
+An explicit alternative means another selected variant of the same overload
+passes that parameter. Handwritten methods and other overloads are outside
+that count.
+
+2.13.0 review baseline
+----------------------
+
+50 policy exclusions were traced to five rules.
+
+* operator-families (30) excludes thnn, symbol-specific and fbgemm families.
+  No general replacement is assumed.
+* forward-operators (16) excludes internal forward helpers and out variants
+  outside the explicit exceptions. Check the public operation separately.
+* copy-bindings (2) reserves copy and copy_ for handwritten Tensor methods
+  in crates/rth/src/tensor/mod.rs and core.rs. Non-blocking variants remain.
+* tensor-metadata (1) keeps the named memory-format variant of is_contiguous.
+* out-arguments (1) avoids a second generator variant for bernoulli.out.
+  Its base binding already exposes the generator.
+
+Of 245 omitted parameters, 80 have a same-overload explicit variant
+(25 Scalar, 4 MemoryFormat and 51 Generator). Review the other 165 by
+use case before introducing methods. Existing methods keep their signatures.
+The 2.15.0 snapshot adds 13 selected identities and removes four (cholesky,
+cholesky.out, qr and qr.Q). Eight retained records change signature fields.
+
+Snapshot reproduction
+---------------------
+
+snapshots.json records the release tag and SHA-256 of each committed input.
+A null commit means historical provenance remains unverified. The 2.13.0
+entry documents a byte-identical reproduction using the listed wheel,
+Python and PyYAML versions. Use a matching torchgen installation per release.
+The script follows torchgen/gen.py's default backend exclusions, invokes
+parse_native_yaml with generated functions enabled, and compares argument
+order, keyword-only flags, types, aliases, defaults and returns with Rust.
+
+    python3 crates/rth-gen/tools/snapshot.py .venv/lib/python3.13/site-packages crates/rth-gen/declarations/Declarations-v2.13.0.yaml
+
+Pass --export target/candidate.yaml to save a fresh candidate without
+overwriting an existing file. For a new release, use the same new path for
+the snapshot argument and --export. Run the comparison again after registering
+the release. Record the printed metadata under its tag in snapshots.json.
+Never replace a historical input solely to make a checksum match.
+
+The script exits unsuccessfully on any mismatch and distinguishes AST,
+binding, other declaration metadata and serialization differences.
+Use a trusted torch installation. The script imports torchgen and reads
+torch/version.py from that installation.
