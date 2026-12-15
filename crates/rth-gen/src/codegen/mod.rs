@@ -20,6 +20,7 @@ mod rules;
 pub use rules::{Binding, Candidate, DefaultArgument, DefaultArgumentPolicy, Rule, RulePipeline};
 mod schema;
 mod schema_ast;
+mod schema_types;
 mod selection;
 
 pub use selection::OperatorSelection;

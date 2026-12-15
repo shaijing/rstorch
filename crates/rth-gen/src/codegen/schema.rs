@@ -1,6 +1,7 @@
 //! Input AST for the Declarations.yaml dialect.
 //! Arguments use C++ API order, which can differ from dispatcher schema order.
 
+use super::{schema_ast::SchemaType, schema_types};
 use crate::codegen::schema_ast::{Alias, FunctionSchema};
 use serde::Deserialize;
 use std::collections::BTreeMap;
@@ -23,6 +24,11 @@ pub(crate) struct Declaration {
 
 #[derive(Clone, Deserialize)]
 struct SchemaArgument {
+    dynamic_type: Option<String>,
+    #[serde(rename = "type")]
+    cpp_type: Option<String>,
+    size: Option<usize>,
+    is_nullable: Option<bool>,
     name: String,
     annotation: Option<String>,
     #[serde(default)]
@@ -52,7 +58,10 @@ pub(crate) struct DeclarationArg {
     pub dynamic_type: String,
     #[serde(rename = "type")]
     pub cpp_type: Option<String>,
-    #[serde(default)]
+    size: Option<usize>,
+    #[serde(rename = "is_nullable")]
+    nullable: Option<bool>,
+    #[serde(skip)]
     pub is_nullable: bool,
     #[serde(default, rename = "default", deserialize_with = "present")]
     pub has_default: bool,
@@ -167,6 +176,9 @@ pub(crate) fn parse(yaml: &str) -> Result<Vec<Declaration>, Box<dyn std::error::
 
 impl Declaration {
     fn bind_schema(&mut self) -> Result<(), String> {
+        for arg in &mut self.arguments {
+            arg.is_nullable = arg.nullable.unwrap_or(false);
+        }
         let Some(text) = &self.schema_string else { return Ok(()) };
         let error = |message| format!("{}: {message} (schema: {text})", self.name);
         let schema = FunctionSchema::parse(text).map_err(error)?;
@@ -185,7 +197,7 @@ impl Declaration {
                 return Err(error("schema argument order disagrees with schema_order_arguments"));
             }
             for (arg, expected) in schema.arguments.iter().zip(arguments) {
-                let metadata_error = |detail| {
+                let metadata_error = |detail: &str| {
                     format!("{}: argument {}: {detail} (schema: {text})", self.name, expected.name)
                 };
                 // torchgen marks out arguments with output instead of kwarg_only.
@@ -194,6 +206,15 @@ impl Declaration {
                         "keyword-only flag disagrees with schema_order_arguments",
                     ));
                 }
+                schema_types::check(
+                    &arg.value.ty,
+                    expected.dynamic_type.as_deref(),
+                    expected.cpp_type.as_deref(),
+                    expected.is_nullable,
+                    expected.size,
+                    false,
+                )
+                .map_err(|e| metadata_error(&e))?;
                 if arg.default.is_some() != expected.has_default {
                     return Err(metadata_error(
                         "default presence disagrees with schema_order_arguments",
@@ -218,7 +239,16 @@ impl Declaration {
         if schema.returns.len() != self.returns.len() {
             return Err(error("schema return arity disagrees with declaration"));
         }
-        for (declaration, value) in self.returns.iter_mut().zip(&schema.returns) {
+        for (i, (declaration, value)) in self.returns.iter_mut().zip(&schema.returns).enumerate() {
+            schema_types::check(
+                &value.ty,
+                Some(&declaration.dynamic_type),
+                declaration.cpp_type.as_deref(),
+                None,
+                None,
+                true,
+            )
+            .map_err(|e| format!("{}: return {i}: {e} (schema: {text})", self.name))?;
             declaration.alias = ReturnAlias::resolve(value.alias.as_ref(), &schema);
         }
         let mut inputs: BTreeMap<_, _> = schema
@@ -247,6 +277,41 @@ impl Declaration {
             } else {
                 ParameterSource::Dispatcher(take(arg.name.as_str())?)
             };
+            let options = SchemaType::Base("TensorOptions");
+            let ty = match arg.source {
+                ParameterSource::Dispatcher(ArgId(i)) => &schema.arguments[i].value.ty,
+                ParameterSource::TensorOptions { dtype, layout, device, pin_memory } => {
+                    for (id, base) in [
+                        (dtype, "ScalarType"),
+                        (layout, "Layout"),
+                        (device, "Device"),
+                        (pin_memory, "bool"),
+                    ] {
+                        let field = &schema.arguments[id.0].value;
+                        if !matches!(&field.ty, SchemaType::Optional(inner) if **inner == SchemaType::Base(base))
+                        {
+                            return Err(format!(
+                                "{}: TensorOptions field {} expects {base}?, got {:?} (schema: {text})",
+                                self.name,
+                                field.name.unwrap_or_default(),
+                                field.ty
+                            ));
+                        }
+                    }
+                    &options
+                }
+                ParameterSource::Legacy => unreachable!(),
+            };
+            arg.is_nullable = schema_types::check(
+                ty,
+                Some(&arg.dynamic_type),
+                arg.cpp_type.as_deref(),
+                arg.nullable,
+                arg.size,
+                false,
+            )
+            .map_err(|e| format!("{}: argument {}: {e} (schema: {text})", self.name, arg.name))?;
+
             arg.access = match arg.source {
                 ParameterSource::Dispatcher(ArgId(index))
                     if schema.arguments[index]
@@ -328,6 +393,13 @@ mod tests {
 "#;
         let declarations = parse(fixture).unwrap();
         let args = &declarations[0].arguments;
+        assert!(
+            parse(&fixture.replace("Device? device", "bool? device"))
+                .err()
+                .unwrap()
+                .to_string()
+                .contains("field device")
+        );
         assert_eq!(args[0].source, ParameterSource::Dispatcher(ArgId(0)));
         assert_eq!(
             args[1].source,

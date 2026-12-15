@@ -26,6 +26,16 @@ fn variants(
     pipeline: &RulePipeline,
     report: &mut Option<&mut String>,
 ) -> Result<Vec<Operator>, String> {
+    if declaration.dispatcher_arity.is_none()
+        && let Some(report) = report.as_deref_mut()
+    {
+        writeln!(
+            report,
+            "{}\t{}\tbase\tunchecked\t\t\tlegacy declaration without dispatcher schema",
+            declaration.operator_name, declaration.overload_name
+        )
+        .unwrap();
+    }
     let option = if [
         "celu",
         "elu",
@@ -164,9 +174,7 @@ fn lower(
             "at::ScalarType" => ReturnTransport::Direct(ScalarReturn::Kind),
             "at::QScheme" => ReturnTransport::Direct(ScalarReturn::QScheme),
             "const at::Scalar &" | "at::Scalar" => ReturnTransport::OwnedScalar,
-            "at::TensorList" | "dynamic_type: const c10::List<c10::optional<Tensor>> &" => {
-                ReturnTransport::OwnedTensorList
-            }
+            "at::TensorList" => ReturnTransport::OwnedTensorList,
             _ => return Err(format!("unsupported return type {}", value.dynamic_type)),
         },
         values => {
@@ -514,10 +522,11 @@ mod tests {
         function.arguments[0].passing = ArgumentPassing::CppDefault;
         assert!(function.verify().unwrap_err().contains("cannot omit a required C++ parameter"));
 
-        let unsupported =
-            POSITIONAL_DEFAULTS.replace("'at::Scalar', default: 1", "Unknown, default: 1");
+        let unsupported = POSITIONAL_DEFAULTS
+            .replace("Scalar scale", "Dimname scale")
+            .replace("'at::Scalar', default: 1", "'at::Dimname', default: 1");
         let report = super::RulePipeline::default().analyze(&unsupported).unwrap();
-        assert!(report.contains("cannot omit non-trailing C++ default for scale: Unknown"));
+        assert!(report.contains("cannot omit non-trailing C++ default for scale: at::Dimname"));
     }
 
     #[test]
