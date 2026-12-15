@@ -11,10 +11,11 @@ Cannot find a libtorch install, you can either:
 - Install libtorch manually and set the LIBTORCH environment variable to appropriate path.
 - Use a system wide install in /usr/lib/libtorch.so.
 - Install PyTorch in the project's .venv or an active virtual environment.
+- Set RTH_PYTHON to the absolute path of a Python interpreter with PyTorch.
 - Use PyTorch from the Python interpreter on PATH by setting LIBTORCH_USE_PYTORCH=1.
 
 See the readme for more details:
-https://github.com/LaurentMazare/tch-rs/blob/main/README.md
+https://github.com/shaijing/tch-rs/blob/main/README.md
 ";
 
 fn installed_cxx_standard(lib_dir: &Path) -> Option<u16> {
@@ -206,8 +207,12 @@ fn discover_installation(
 ) -> Result<LibTorchInstallation> {
     let explicit_pytorch = env_var_rerun("LIBTORCH_USE_PYTORCH").is_ok();
     let standalone_root = env_var_rerun("LIBTORCH").ok().map(PathBuf::from);
-    let interpreter = python::virtualenv_python();
-    let use_pytorch = explicit_pytorch || (standalone_root.is_none() && interpreter.is_some());
+    let interpreter = if explicit_pytorch || standalone_root.is_none() {
+        python::virtualenv_python()
+    } else {
+        None
+    };
+    let use_pytorch = explicit_pytorch || interpreter.is_some();
     let python = if use_pytorch {
         python::probe(interpreter.as_deref(), release.number)?
     } else {

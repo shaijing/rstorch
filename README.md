@@ -16,8 +16,24 @@ uv sync --locked
 cargo run -p rth --example basics
 ```
 
-Cargo detects the project's `.venv` without activation and checks
-`VIRTUAL_ENV` next. Other setup options:
+An external application only needs a direct dependency on `rth` for the
+core API. Install the matching PyTorch wheel in the application's `.venv`
+and run `cargo run` without activating it.
+
+With Cargo's default target directory, the build looks for the consuming
+workspace's `.venv`. When invoked inside a member with a matching `PWD`,
+it checks the member first. It then tries `VIRTUAL_ENV`. The first interpreter
+found must import the expected PyTorch version. A missing or incompatible
+wheel produces an error identifying that interpreter.
+
+For a shared target directory, discovery uses the launch directory from
+`PWD` when available. If the application root is ambiguous (for example
+with an IDE or `--manifest-path` and a custom target), set `RTH_PYTHON`
+to the absolute interpreter path. This overrides automatic Python selection.
+An explicit `LIBTORCH` takes priority over Python unless
+`LIBTORCH_USE_PYTORCH` is set.
+
+Other setup options:
 
 - Set `LIBTORCH` to the extracted LibTorch directory to use a standalone
   installation. On Windows, use the MSVC Rust toolchain and add LibTorch's
@@ -30,7 +46,9 @@ Cargo detects the project's `.venv` without activation and checks
   installation. The default build is CPU. Set `TORCH_CUDA_VERSION=cu130`
   to request CUDA 13.0 where available.
 
-For a standalone install, if the runtime cannot find shared libraries, add
+On Unix, the build exposes the library directory to `cargo run` and
+`cargo test` through a symlink in Cargo's output directory. When running
+an executable directly or deploying it, you may still need to add
 LibTorch's `lib` directory to `LD_LIBRARY_PATH` on Linux or
 `DYLD_LIBRARY_PATH` on macOS.
 
